@@ -224,3 +224,12 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .cbox{margin-top:14px;padding:12px;border-radius:16px;background:#F7F3FE;border:2px dashed var(--p2)}
 .chip.sm{padding:6px 10px;font-size:13px;border-radius:11px}
 .dots i.cdot{width:auto;height:auto;background:none !important;font-size:8px;font-style:normal;line-height:1}
+
+/* 연동 */
+.hbtn.sc{font-size:12px;padding:6px 10px}
+.hbtn.sc.off{color:var(--sub)}
+.hbtn.sc.err{background:#FFF0F2;color:#B0476A}
+.hbtn.sc.busy,.hbtn.sc.pull{color:var(--p4)}
+.gst{display:flex;gap:10px;margin-top:12px}
+.gst .gn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--p3);color:#fff;font-family:'Jua';display:flex;align-items:center;justify-content:center}
+.gst p{margin:4px 0 8px;font-size:13px}

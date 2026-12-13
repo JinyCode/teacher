@@ -76,7 +76,7 @@ function applyClsPreset(force){
 applyClsPreset(false);
 (function migrateGender(){let ch=false;(S.students||[]).forEach(x=>{if(!x.gender){x.gender='남';ch=true}});if(ch)save()})();
 (function migrateDocs(){let ch=false;Object.values(S.attendance||{}).forEach(day=>Object.values(day).forEach(r=>{if(!r.docs){r.docs=r.docNeeded?[{name:'증빙서류',done:!!r.docDone,date:r.docDate||''}]:[];delete r.docNeeded;delete r.docDone;delete r.docDate;ch=true}}));if(ch)save()})();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장에 실패했어요 😢')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장에 실패했어요 😢')}if(window.__syncReady)markDirty()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sortedStudents(){return [...S.students].sort((a,b)=>(+a.no||999)-(+b.no||999))}
@@ -104,7 +104,7 @@ let pin='';
     if(k==='')b.style.visibility='hidden';
     b.onclick=()=>pinKey(k);pad.appendChild(b);
   });
-  if(sessionStorage.getItem('hr_unlocked')==='1')unlock();
+  if(sessionStorage.getItem('hr_unlocked')==='1')setTimeout(unlock,0);
 })();
 function pinKey(k){
   if(k==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
@@ -115,7 +115,7 @@ function pinKey(k){
   }
 }
 function drawPin(){document.querySelectorAll('#pdots i').forEach((el,i)=>el.classList.toggle('f',i<pin.length))}
-function unlock(){document.getElementById('lock').style.display='none';document.getElementById('app').style.display='';document.getElementById('nav').style.display='';render()}
+function unlock(){document.getElementById('lock').style.display='none';document.getElementById('app').style.display='';document.getElementById('nav').style.display='';render();if(typeof startSync==='function')startSync()}
 function lockNow(){sessionStorage.removeItem('hr_unlocked');pin='';drawPin();document.getElementById('lock').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('nav').style.display='none'}
 
 /* ========== 공통 ========== */
@@ -124,7 +124,7 @@ function go(t,s=null){tab=t;sub=s;render();window.scrollTo(0,0)}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1700)}
 function celebrate(x,y){['💜','⭐','🌷','✨'].forEach((e,i)=>{const c=document.createElement('div');c.className='celebrate';c.textContent=e;c.style.left=(x-20+i*14)+'px';c.style.top=(y-10)+'px';c.style.animationDelay=(i*.08)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1300)})}
 function openModal(html){document.getElementById('sheet').innerHTML='<div class="handle"></div>'+html;document.getElementById('modal').classList.add('show')}
-function closeModal(){document.getElementById('modal').classList.remove('show');render()}
+function closeModal(){document.getElementById('modal').classList.remove('show');if(typeof syncState!=='undefined')syncState.needRender=false;render()}
 function chipPick(el){const g=el.dataset.g;M[g]=el.dataset.v;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el))}
 function datenav(val,fnName,label=''){
   const n=diff(today(),val);
@@ -193,7 +193,7 @@ function render(){
   const views={home:viewHome,check:viewCheck,cal:viewCal,att:viewAtt,more:viewMore};
   const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'✅ 출결 관리',more:'🌷 더보기'};
   document.getElementById('htitle').textContent=titles[tab];
-  document.getElementById('hright').innerHTML=tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒 잠금</button>':'';
+  document.getElementById('hright').innerHTML=`<div class="row" style="gap:6px">${typeof syncChip==='function'?syncChip():''}${tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒</button>':''}</div>`;
   document.getElementById('main').innerHTML=views[tab]();
 }
 
@@ -1016,8 +1016,8 @@ function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 
 /* --- 백업·설정 --- */
 function pSettings(){
   const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
-  return `<div class="card"><h3>💾 백업</h3>
-    <p class="muted" style="margin-top:-4px">모든 기록은 <b>이 휴대폰(브라우저)</b>에만 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 꼭 백업 파일을 받아 두세요.</p>
+  return syncCard()+`<div class="card"><h3>💾 백업</h3>
+    <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 위의 GitHub 연동을 켜거나, 기기를 바꾸기 전에 꼭 백업 파일을 받아 두세요.'}</p>
     <p class="muted">현재 데이터: ${size}KB</p>
     <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
     <button class="btn soft full" style="margin-top:10px" onclick="document.getElementById('imp').click()">📤 백업 파일 불러오기</button>
@@ -1046,3 +1046,192 @@ function importData(inp){
   rd.readAsText(f);inp.value='';
 }
 function resetAll(){if(!confirm('정말 모든 데이터를 지울까요?'))return;if(!confirm('되돌릴 수 없어요. 백업은 받아 두셨나요?'))return;localStorage.removeItem(KEY);S=def();save();toast('초기화했어요');go('home')}
+
+/* ========== ☁️ GitHub 실시간 연동 ==========
+   기록(S)을 비공개 저장소의 [데이터기록]/data.json 에 저장해요.
+   - 바뀔 때마다 1초 뒤 GitHub에 올림 (Git 기록에 모든 버전이 남아요)
+   - 15초마다, 그리고 앱을 다시 볼 때마다 새 기록을 받아와요
+   - 휴대폰과 컴퓨터에서 동시에 고쳐도 항목별로 합쳐요
+   - 하루 한 번 backup-날짜.json 도 따로 남겨요
+   토큰은 기기마다 따로 저장되고(localStorage), 코드나 기록에는 들어가지 않아요. */
+const SYNC_KEY='hr_sync_v1', SYNC_META='hr_sync_meta_v1';
+const SYNC_DEFAULT={repo:'CheeseIntheCode/teacher-data',dir:'데이터기록',tok:''};
+const SYNC_POLL_MS=15000;
+let SY=(()=>{try{return Object.assign({},SYNC_DEFAULT,JSON.parse(localStorage.getItem(SYNC_KEY))||{})}catch(e){return {...SYNC_DEFAULT}}})();
+let SM=(()=>{try{return JSON.parse(localStorage.getItem(SYNC_META))||{}}catch(e){return {}}})();
+let syncState={busy:false,status:'',err:'',timer:null,poll:null,pending:null};
+function syncOn(){return !!SY.tok}
+function saveSY(){localStorage.setItem(SYNC_KEY,JSON.stringify(SY))}
+function saveSM(){try{localStorage.setItem(SYNC_META,JSON.stringify(SM))}catch(e){}}
+function b64e(str){return btoa(unescape(encodeURIComponent(str)))}
+function b64d(b){return decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))))}
+function encPath(p){return p.split('/').map(encodeURIComponent).join('/')}
+function dataPath(f){return (SY.dir?SY.dir.replace(/^\/|\/$/g,'')+'/':'')+f}
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/${encPath(path)}${opt.method?'':'?t='+Date.now()}`,{
+    method:opt.method||'GET',cache:'no-store',
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+SY.tok,...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.etag?{'If-None-Match':opt.etag}:{})},
+    body:opt.body?JSON.stringify(opt.body):undefined});
+  if(r.status===304)return {notModified:true};
+  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e}
+  return {json:await r.json(),etag:r.headers.get('ETag')};
+}
+/* 3-way 병합: base(마지막으로 맞춘 상태) 기준으로 바뀐 쪽을 살려요. 둘 다 바꾸면 이 기기 쪽이 이겨요 */
+function jeq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x)}
+function idArr(x){return Array.isArray(x)&&x.length>0&&x.every(o=>isObj(o)&&o.id!=null)}
+function merge3(base,local,remote){
+  if(jeq(local,base))return remote;
+  if(jeq(remote,base))return local;
+  if(jeq(local,remote))return local;
+  if(isObj(local)&&isObj(remote)){
+    const out={};const b=isObj(base)?base:{};
+    new Set([...Object.keys(remote),...Object.keys(local)]).forEach(k=>{const v=merge3(b[k],local[k],remote[k]);if(v!==undefined)out[k]=v});
+    return out;
+  }
+  if((idArr(local)||Array.isArray(local)&&!local.length)&&(idArr(remote)||Array.isArray(remote)&&!remote.length)&&(idArr(local)||idArr(remote))){
+    const bm=new Map((Array.isArray(base)?base:[]).filter(isObj).map(o=>[o.id,o]));
+    const lm=new Map(local.map(o=>[o.id,o])),rm=new Map(remote.map(o=>[o.id,o]));
+    const ids=[...remote.map(o=>o.id),...local.map(o=>o.id).filter(id=>!rm.has(id))];
+    const out=[];ids.forEach(id=>{const v=merge3(bm.get(id),lm.get(id),rm.get(id));if(v!==undefined)out.push(v)});
+    return out;
+  }
+  return local===undefined&&!jeq(remote,base)?remote:local;
+}
+function setSyncStatus(st,err){syncState.status=st;syncState.err=err||'';const el=document.getElementById('syncchip');if(el)el.outerHTML=syncChip();const c=document.getElementById('synccard');if(c&&!document.getElementById('modal').classList.contains('show'))c.outerHTML=syncCard()}
+function syncChip(){
+  if(!syncOn())return `<button id="syncchip" class="hbtn sc off" onclick="go('more','settings')">☁️ 연동 꺼짐</button>`;
+  const m={ok:['☁️','연동됨'],busy:['⏳','저장 중'],pull:['🔄','받는 중'],err:['⚠️','연동 오류'],off:['📴','오프라인']}[syncState.status]||['☁️','연동됨'];
+  return `<button id="syncchip" class="hbtn sc ${syncState.status}" onclick="syncNow(true)" title="${esc(syncState.err||'')}">${m[0]} ${m[1]}</button>`;
+}
+function canApplyNow(){
+  const a=document.activeElement;
+  if(document.getElementById('modal').classList.contains('show'))return false;
+  if(document.getElementById('dpick')?.classList.contains('show'))return false;
+  if(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName))return false;
+  return true;
+}
+function applyRemote(obj){
+  S=Object.assign(def(),obj);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(document.getElementById('app').style.display!=='none'){if(canApplyNow())render();else syncState.needRender=true}
+}
+function markDirty(){
+  if(!syncOn())return;
+  SM.dirty=true;saveSM();
+  clearTimeout(syncState.timer);syncState.timer=setTimeout(()=>syncNow(false),1000);
+}
+async function syncNow(manual){
+  if(!syncOn())return;
+  if(syncState.busy){syncState.again=true;return}
+  if(!navigator.onLine){setSyncStatus('off');return}
+  syncState.busy=true;
+  try{
+    for(let tryN=0;tryN<4;tryN++){
+      setSyncStatus(SM.dirty?'busy':'pull');
+      let remote=null,sha=SM.sha||null,changed=false;
+      try{
+        const r=await gh(dataPath('data.json'),{etag:SM.dirty?null:SM.etag});
+        if(!r.notModified){sha=r.json.sha;remote=JSON.parse(b64d(r.json.content)).S;SM.etag=r.etag;changed=sha!==SM.sha}
+      }catch(e){if(e.status!==404)throw e;sha=null;remote=null;changed=SM.sha!=null}
+      const base=SM.base?JSON.parse(SM.base):(remote?{}:null);
+      if(!SM.dirty){
+        if(changed&&remote){SM.sha=sha;SM.base=JSON.stringify(remote);saveSM();if(!jeq(remote,S))applyRemote(remote)}
+        else if(!remote&&!SM.sha){SM.dirty=true;continue} // 처음: 내 기록 올리기
+        break;
+      }
+      // 올릴 게 있음 → 원격이 바뀌었으면 합치고 올려요
+      let next=S;
+      if(remote&&changed){next=merge3(base,S,remote)}
+      const body={message:`담임 수첩 기록 ${today()} ${new Date().toTimeString().slice(0,5)}`,content:b64e(JSON.stringify({app:'homeroom-diary',v:1,at:new Date().toISOString(),S:next},null,1))};
+      if(sha)body.sha=sha;
+      try{
+        const r=await gh(dataPath('data.json'),{method:'PUT',body});
+        SM.sha=r.json.content.sha;SM.etag=null;SM.base=JSON.stringify(next);SM.dirty=false;SM.lastAt=new Date().toISOString();saveSM();
+        if(!jeq(next,S))applyRemote(next);
+        dailyBackup(next);
+        break;
+      }catch(e){if(e.status===409||e.status===422){SM.etag=null;continue}throw e}
+    }
+    SM.lastCheck=new Date().toISOString();saveSM();
+    setSyncStatus('ok');
+    if(manual)toast('GitHub와 맞췄어요 ☁️');
+  }catch(e){
+    const msg=e.status===401?'토큰이 틀렸거나 만료됐어요':e.status===403||e.status===404?'저장소에 쓸 권한이 없어요 (저장소 이름·토큰 권한 확인)':'인터넷 연결을 확인해 주세요';
+    setSyncStatus(e.status?'err':'off',msg);
+    if(manual)toast('⚠️ '+msg);
+  }finally{
+    syncState.busy=false;
+    if(syncState.again){syncState.again=false;setTimeout(()=>syncNow(false),300)}
+  }
+}
+async function dailyBackup(obj){
+  const t=today();if(SM.daily===t)return;
+  try{
+    const p=dataPath(`backup-${t}.json`);let sha=null;
+    try{const r=await gh(p);sha=r.json.sha}catch(e){if(e.status!==404)throw e}
+    if(!sha)await gh(p,{method:'PUT',body:{message:`담임 수첩 하루 백업 ${t}`,content:b64e(JSON.stringify({app:'homeroom-diary',v:1,at:new Date().toISOString(),S:obj},null,1))}});
+    SM.daily=t;saveSM();
+  }catch(e){}
+}
+function startSync(){
+  clearInterval(syncState.poll);
+  if(!syncOn())return;
+  syncNow(false);
+  syncState.poll=setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},SYNC_POLL_MS);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
+window.addEventListener('focus',()=>syncNow(false));
+window.addEventListener('online',()=>syncNow(false));
+document.addEventListener('focusout',()=>setTimeout(()=>{if(syncState.needRender&&canApplyNow()){syncState.needRender=false;render()}},50));
+
+/* --- 연동 설정 화면 --- */
+function syncCard(){
+  const ymd8=today().replace(/-/g,'');const own=SY.repo.split('/')[0]||'CheeseIntheCode';const rname=SY.repo.split('/')[1]||'teacher-data';
+  const tURL=`https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('teacher-sync-'+ymd8)}&description=${encodeURIComponent('담임 수첩 기록 연동')}&target_name=${encodeURIComponent(own)}&expires_in=366&contents=write`;
+  if(syncOn()){
+    const last=SM.lastAt?new Date(SM.lastAt):null;
+    return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">${syncState.status==='err'||syncState.status==='off'?'⚠️ 확인 필요':'켜짐'}</span></h3>
+      <p class="muted" style="margin-top:-4px"><b>${esc(SY.repo)}</b> 저장소의 <b>${esc(SY.dir)}</b> 폴더에 저장하고 있어요.<br>기록하면 1초 뒤 올라가고, 15초마다 다른 기기의 기록을 받아와요.</p>
+      ${syncState.err?`<div style="background:#FFF0F2;color:#B0476A;border-radius:12px;padding:8px 10px;margin:8px 0">⚠️ ${esc(syncState.err)}</div>`:''}
+      <div class="muted">마지막으로 올린 때: ${last?kdate(fmt(last),false)+' '+last.toTimeString().slice(0,5):'아직 없음'}${SM.daily?` · 하루 백업 ${kdate(SM.daily,false)}`:''}</div>
+      <button class="btn full" style="margin-top:10px" onclick="syncNow(true)">🔄 지금 맞추기</button>
+      <div class="row" style="gap:8px;margin-top:8px"><a class="btn soft sm" style="flex:1;text-align:center;text-decoration:none" href="https://github.com/${esc(SY.repo)}/tree/main/${encPath(SY.dir)}" target="_blank" rel="noopener">📂 GitHub에서 보기</a><button class="btn warn sm" style="flex:1" onclick="syncOff()">이 기기 연동 끄기</button></div>
+    </div>`;
+  }
+  return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">꺼짐</span></h3>
+    <p class="muted" style="margin-top:-4px">켜면 휴대폰과 컴퓨터에서 같은 기록을 써요. 기록은 <b>비공개 저장소</b>의 <b>${esc(SY.dir)}</b> 폴더에 저장돼서 날아가지 않아요. <b>기기마다 한 번씩</b> 연결해 주세요.</p>
+    <div class="gst"><span class="gn">1</span><div><b>비공개 저장소 만들기 (처음 한 번)</b><p class="muted">학생 개인정보가 들어가니 꼭 <b>Private</b>으로 만들어요. 이름은 <b>${esc(rname)}</b>, <b>Add a README file</b> 체크 후 Create.</p>
+      <a class="btn soft sm" style="text-decoration:none;display:inline-block" href="https://github.com/new?name=${encodeURIComponent(rname)}&visibility=private&description=${encodeURIComponent('담임 수첩 기록 (비공개)')}" target="_blank" rel="noopener">GitHub에서 저장소 만들기 ↗</a></div></div>
+    <div class="gst"><span class="gn">2</span><div><b>토큰(열쇠) 만들기</b><p class="muted">버튼을 누르면 이름·기간(1년)·권한이 채워진 화면이 열려요. <b>Repository access</b>에서 <b>Only select repositories</b> → <b>${esc(rname)}</b> 선택 → 맨 아래 <b>Generate token</b> → 나온 글자 복사.</p>
+      <a class="btn soft sm" style="text-decoration:none;display:inline-block" href="${esc(tURL)}" target="_blank" rel="noopener">토큰 만들기 ↗</a></div></div>
+    <div class="gst"><span class="gn">3</span><div style="flex:1"><b>붙여 넣고 연결</b>
+      <input id="sy_tok" type="password" autocomplete="off" placeholder="github_pat_…" style="margin-top:6px">
+      <details style="margin-top:8px"><summary class="muted">저장소·폴더 바꾸기</summary>
+        <label class="lb">저장소 (아이디/이름)</label><input id="sy_repo" value="${esc(SY.repo)}">
+        <label class="lb">폴더</label><input id="sy_dir" value="${esc(SY.dir)}"></details>
+      <button class="btn full" style="margin-top:10px" onclick="syncConnect()">☁️ 연결하기</button></div></div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">토큰은 이 기기에만 저장돼요. 채팅이나 다른 사람에게 보내지 마세요. 공용 컴퓨터에서는 쓰지 마세요.</p>
+  </div>`;
+}
+async function syncConnect(){
+  const tok=document.getElementById('sy_tok').value.trim();
+  if(!tok){toast('토큰을 붙여 넣어 주세요');return}
+  const repo=(document.getElementById('sy_repo')?.value||SY.repo).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
+  const dir=(document.getElementById('sy_dir')?.value||SY.dir).trim()||'데이터기록';
+  SY={repo,dir,tok};
+  try{
+    const r=await fetch(`https://api.github.com/repos/${repo}`,{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok}});
+    if(r.status===401){toast('⚠️ 토큰이 맞지 않아요');SY.tok='';return}
+    if(!r.ok){toast('⚠️ 저장소를 찾을 수 없어요. 이름과 토큰 권한을 확인해 주세요');SY.tok='';return}
+    const j=await r.json();
+    if(!j.private&&!confirm('⚠️ 이 저장소는 공개(Public)예요.\n학생 개인정보가 누구에게나 보일 수 있어요.\n\n그래도 연결할까요?')){SY.tok='';return}
+  }catch(e){toast('⚠️ 인터넷 연결을 확인해 주세요');SY.tok='';return}
+  saveSY();SM={dirty:true};saveSM();
+  toast('연결했어요! 기록을 맞추는 중이에요 ☁️');render();startSync();
+}
+function syncOff(){
+  if(!confirm('이 기기의 GitHub 연동을 끌까요?\n(GitHub에 저장된 기록과 이 기기의 기록은 그대로 남아요)'))return;
+  SY.tok='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
+}
+window.__syncReady=true;
