@@ -42,6 +42,24 @@ function def(){return {
 }}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(def(),d)}catch(e){}return def()}
 let S = load();
+
+/* ========== 우리반 기본 시간표 (2026학년도 2학기 임시 시간표, 08.18) ==========
+   새 시간표가 나오면 아래 내용을 바꾸고 CLS_PRESET_VER 숫자를 올리면 앱에 다시 반영돼요. */
+const CLS_PRESET_VER = 1;
+const CLS_PRESET = {
+  1:['독서 (민경대)','스포 (류영주)','성직 (최종대)','→','통과 (이현지)','국사 (김예진)',''],
+  2:['정보 (김지은)','정보 (김지은)','정보 (김지은)','통과 (이현지)','국사 (김예진)','국사 (김예진)','독서 (민경대)'],
+  3:['미분 (용현중)','미분 (용현중)','기하 (용현중)','통과 (이현지)','기하 (김정태)','기하 (김정태)','기하 (김정태)'],
+  4:['VR (유수민)','VR (유수민)','VR (유수민)','스포 (류영주)','진로 (김형순)','영어 (김형순)','영어 (김형순)'],
+  5:['독서 (민경대)','영어 (김형순)','미분 (김정태)','공강 (심원보)','체1 (김지은)','체2 (김운경)','']
+};
+function applyClsPreset(force){
+  const t=S.timetable=S.timetable||{};
+  if(!force&&t.clsPresetVer===CLS_PRESET_VER)return;
+  t.cls=JSON.parse(JSON.stringify(CLS_PRESET));t.periods=Math.max(t.periods||7,7);
+  t.my=t.my||{};t.swaps=t.swaps||[];t.times=t.times||[];t.clsPresetVer=CLS_PRESET_VER;save();
+}
+applyClsPreset(false);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장에 실패했어요 😢')}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -658,7 +676,7 @@ function baseGrid(which){
   for(let p=1;p<=t.periods;p++){
     h+=`<tr><td class="jua" style="color:var(--p5);text-align:center">${p}</td>${WD.map((w,i)=>{const v=baseCell(which,i+1,p);return `<td><button class="ttc ${v?'':'emp'}" onclick="openCell('${which}',${i+1},${p})">${v?esc(v):'＋'}</button></td>`}).join('')}</tr>`;
   }
-  return h+`</table></div>`;
+  return h+`</table>${which==='cls'?`<button class="btn soft full" style="margin-top:12px" onclick="if(confirm('우리반 기본 시간표를 학교 시간표(2학기 임시, 08.18)로 되돌릴까요?\\n수업 교체 기록은 그대로 남아요.')){applyClsPreset(true);toast('학교 시간표로 되돌렸어요');render()}">📋 학교 시간표로 되돌리기</button>`:''}</div>`;
 }
 function openCell(which,dow,p){
   M={which,dow,p};
