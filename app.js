@@ -45,13 +45,13 @@ let S = load();
 
 /* ========== 우리반 기본 시간표 (2026학년도 2학기 임시 시간표, 08.18) ==========
    새 시간표가 나오면 아래 내용을 바꾸고 CLS_PRESET_VER 숫자를 올리면 앱에 다시 반영돼요. */
-const CLS_PRESET_VER = 1;
+const CLS_PRESET_VER = 2;
 const CLS_PRESET = {
-  1:['독서 (민경대)','스포 (류영주)','성직 (최종대)','→','통과 (이현지)','국사 (김예진)',''],
-  2:['정보 (김지은)','정보 (김지은)','정보 (김지은)','통과 (이현지)','국사 (김예진)','국사 (김예진)','독서 (민경대)'],
-  3:['미분 (용현중)','미분 (용현중)','기하 (용현중)','통과 (이현지)','기하 (김정태)','기하 (김정태)','기하 (김정태)'],
-  4:['VR (유수민)','VR (유수민)','VR (유수민)','스포 (류영주)','진로 (김형순)','영어 (김형순)','영어 (김형순)'],
-  5:['독서 (민경대)','영어 (김형순)','미분 (김정태)','공강 (심원보)','체1 (김지은)','체2 (김운경)','']
+  1:['독서 민경대T','스포 류영주T','성직 최종대T','성직 최종대T','통과 이현지T','국사 김예진T',''],
+  2:['정보 김지은T','정보 김지은T','정보 김지은T','통과 이현지T','국사 김예진T','국사 김예진T','독서 민경대T'],
+  3:['미분 용현중T','미분 용현중T','기하 용현중T','통과 이현지T','기하 김정태T','기하 김정태T','기하 김정태T'],
+  4:['VR 유수민T','VR 유수민T','VR 유수민T','스포 류영주T','진로 김형순T','영어 김형순T','영어 김형순T'],
+  5:['독서 민경대T','영어 김형순T','미분 김정태T','공강 심원보T','체1 김지은T','체2 김운경T','']
 };
 function applyClsPreset(force){
   const t=S.timetable=S.timetable||{};
@@ -681,7 +681,7 @@ function baseGrid(which){
 function openCell(which,dow,p){
   M={which,dow,p};
   openModal(`<h2>${WD[dow-1]}요일 ${p}교시</h2><div class="muted">${which==='cls'?'우리반 기본 시간표':'내 수업 기본 시간표'}</div>
-    <label class="lb">${which==='cls'?'과목 (선생님 이름도 적을 수 있어요)':'반·과목'}</label><input id="cell_v" value="${esc(baseCell(which,dow,p))}" placeholder="${which==='cls'?'예: 국어 (김미산)':'예: 2-3 정보보호관리'}" onkeydown="if(event.key==='Enter')saveCell()">
+    <label class="lb">${which==='cls'?'과목 (선생님 이름도 적을 수 있어요)':'반·과목'}</label><input id="cell_v" value="${esc(baseCell(which,dow,p))}" placeholder="${which==='cls'?'예: 국어 김미산T':'예: 2-3 정보보호관리'}" onkeydown="if(event.key==='Enter')saveCell()">
     <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="document.getElementById('cell_v').value='';saveCell()">비우기</button><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCell()">저장</button></div>`);
   setTimeout(()=>document.getElementById('cell_v')?.focus(),50);
 }
@@ -719,7 +719,7 @@ function openSwap(id){
     <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${w.which==='cls'?'on':''}" data-g="which" data-v="cls" onclick="chipPick(this);swapHint()">🏫 우리반</button><button class="chip ${w.which==='my'?'on':''}" data-g="which" data-v="my" onclick="chipPick(this);swapHint()">👩‍🏫 내 수업</button></div>
     <label class="lb">교시</label><div class="chips">${Array.from({length:TT().periods},(_,i)=>`<button class="chip ${w.period===i+1?'on':''}" data-g="period" data-v="${i+1}" onclick="chipPick(this);swapHint()">${i+1}</button>`).join('')}</div>
     <div id="sw_hint" class="muted" style="margin-top:10px"></div>
-    <label class="lb">바뀐 수업 (비워 두면 '수업 없음')</label><input id="sw_text" value="${esc(w.text)}" placeholder="예: 수학 (박하늘)">
+    <label class="lb">바뀐 수업 (비워 두면 '수업 없음')</label><input id="sw_text" value="${esc(w.text)}" placeholder="예: 수학 박하늘T">
     <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(w.memo||'')}" placeholder="예: 김미산 선생님과 교체, 출장">
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delSwap('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
   swapHint();
