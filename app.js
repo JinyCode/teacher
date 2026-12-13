@@ -127,11 +127,65 @@ function openModal(html){document.getElementById('sheet').innerHTML='<div class=
 function closeModal(){document.getElementById('modal').classList.remove('show');render()}
 function chipPick(el){const g=el.dataset.g;M[g]=el.dataset.v;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el))}
 function datenav(val,fnName,label=''){
+  const n=diff(today(),val);
   return `<div class="datenav">
     <button class="arr" onclick="${fnName}(-1)">◀</button>
-    <div class="d" onclick="document.getElementById('dp_${fnName}').showPicker?document.getElementById('dp_${fnName}').showPicker():document.getElementById('dp_${fnName}').click()">${kdate(val)}${val===today()?' 🌟':''}<small>${label}${val===today()?'오늘':dday(val).replace('D-','').replace('D+','')+'일 '+(diff(today(),val)>0?'후':'전')} · 눌러서 날짜 선택</small>
-      <input type="date" id="dp_${fnName}" value="${val}" onchange="${fnName}(0,this.value)"></div>
+    <button class="d dtap" onclick="pickDate('${val}',v=>${fnName}(0,v))">${kdate(val)}${val===today()?' 🌟':''}<small>${label}${n===0?'오늘':Math.abs(n)+'일 '+(n>0?'후':'전')} · <span class="dhint">📅 눌러서 날짜 선택</span></small></button>
     <button class="arr" onclick="${fnName}(1)">▶</button></div>`;
+}
+
+/* ========== 귀여운 날짜 선택 창 ========== */
+let DP={};
+function pickDate(cur,cb,opts={}){
+  const base=cur||today();const d=parse(base);
+  DP={sel:cur||'',y:d.getFullYear(),m:d.getMonth(),cb,opts,mode:'day'};
+  let el=document.getElementById('dpick');
+  if(!el){el=document.createElement('div');el.id='dpick';document.body.appendChild(el)}
+  el.className='show';renderDP();
+}
+function closeDP(){const el=document.getElementById('dpick');if(el)el.className=''}
+function dpMove(n){if(DP.mode==='month'){DP.y+=n}else{DP.m+=n;if(DP.m<0){DP.m=11;DP.y--}if(DP.m>11){DP.m=0;DP.y++}}renderDP()}
+function dpPick(v){DP.sel=v;renderDP();setTimeout(()=>{closeDP();DP.cb&&DP.cb(v)},170)}
+function dpQuick(k){
+  const t=today();let v=t;
+  if(k==='tom')v=addDays(t,1);
+  if(k==='mon'){const w=parse(t).getDay();v=addDays(t,((8-w)%7)||7)}
+  if(k==='week')v=addDays(t,7);
+  dpPick(v);
+}
+function renderDP(){
+  const el=document.getElementById('dpick');const t=today();
+  let body='';
+  if(DP.mode==='month'){
+    body=`<div class="dp-months">${Array.from({length:12},(_,i)=>`<button class="${DP.y===new Date().getFullYear()&&i===new Date().getMonth()?'now':''} ${i===DP.m?'on':''}" onclick="DP.m=${i};DP.mode='day';renderDP()">${i+1}월</button>`).join('')}</div>`;
+  }else{
+    const first=new Date(DP.y,DP.m,1).getDay();const days=new Date(DP.y,DP.m+1,0).getDate();
+    let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+    for(let d=1;d<=days;d++){
+      const ds=fmt(new Date(DP.y,DP.m,d));const dw=(first+d-1)%7;
+      const has=eventsOn(ds).length||(typeof tasksOn==='function'&&tasksOn(ds).some(k=>!k.done));
+      cells+=`<button class="dp-d ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===DP.sel?'on':''}" onclick="dpPick('${ds}')">${ds===DP.sel?'<i class="pawbg">🐾</i>':''}<b>${d}</b>${has?'<em></em>':''}</button>`;
+    }
+    body=`<div class="dp-grid">${DOW.map((w,i)=>`<span class="dp-w ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>`;
+  }
+  el.innerHTML=`<div class="dp-dim" onclick="closeDP()"></div>
+  <div class="dp-card">
+    <div class="dp-top"><span class="dp-paw">🐾</span><span class="dp-title">${DP.opts.title||'날짜를 골라 주세요'}</span><button class="dp-x" onclick="closeDP()">✕</button></div>
+    <div class="dp-head"><button class="dp-arr" onclick="dpMove(-1)">‹</button>
+      <button class="dp-ym" onclick="DP.mode=DP.mode==='day'?'month':'day';renderDP()">${DP.y}년${DP.mode==='day'?' '+(DP.m+1)+'월':''} <small>${DP.mode==='day'?'▾':'▴'}</small></button>
+      <button class="dp-arr" onclick="dpMove(1)">›</button></div>
+    ${body}
+    <div class="dp-quick"><button onclick="dpQuick('today')">☀️ 오늘</button><button onclick="dpQuick('tom')">🌙 내일</button><button onclick="dpQuick('mon')">🌱 다음 월요일</button><button onclick="dpQuick('week')">⭐ 일주일 뒤</button></div>
+    ${DP.opts.optional?`<button class="dp-clear" onclick="dpPick('')">날짜 지우기</button>`:''}
+  </div>`;
+}
+function dfLabel(v,opt){return v?`<span>📅 ${kdate(v)}</span><small>${v===today()?'오늘':dday(v)}</small>`:`<span class="muted">📅 ${opt?'선택 안 함':'날짜 선택'}</span>`}
+function dateField(id,val,opt=false,onchange=''){
+  return `<input type="hidden" id="${id}" value="${val||''}" ${onchange?`onchange="${onchange}"`:''}><button type="button" class="datefield" id="${id}_btn" onclick="pickField('${id}',${opt?1:0})">${dfLabel(val,opt)}</button>`;
+}
+function pickField(id,opt){
+  const el=document.getElementById(id);
+  pickDate(el.value,v=>{el.value=v;document.getElementById(id+'_btn').innerHTML=dfLabel(v,opt);el.dispatchEvent(new Event('change'))},{optional:!!opt});
 }
 
 function render(){
@@ -334,7 +388,7 @@ function openTask(id,date,cat){
   const k=id?S.tasks.find(x=>x.id===id):{date:date||calSel,cat:cat||'담임',title:'',memo:''};
   M={id:id||null,cat:k.cat};
   openModal(`<h2>${id?'✏️ 업무 수정':'📋 업무 추가'}</h2>
-    <label class="lb">날짜</label><input type="date" id="tk_date" value="${k.date}">
+    <label class="lb">날짜</label>${dateField('tk_date',k.date)}
     <label class="lb">분류</label><div class="chips">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
     <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter')saveTask()">
     <label class="lb">메모 (선택)</label><input id="tk_memo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
@@ -380,8 +434,8 @@ function openEvent(id){
   openModal(`<h2>${id?'✏️ 일정 수정':'🗓️ 새 일정'}</h2>
     <label class="lb">일정 이름</label><input id="ev_title" value="${esc(e.title||'')}" placeholder="예: 2학기 기말고사">
     <label class="lb">종류</label><div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip ${e.cat===k?'on':''}" data-g="cat" data-v="${k}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
-    <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">시작일</label><input type="date" id="ev_date" value="${e.date}"></div>
-    <div style="flex:1"><label class="lb">종료일 (선택)</label><input type="date" id="ev_end" value="${e.endDate||''}"></div></div>
+    <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">시작일</label>${dateField('ev_date',e.date)}</div>
+    <div style="flex:1"><label class="lb">종료일 (선택)</label>${dateField('ev_end',e.endDate||'',true)}</div></div>
     <label class="lb">시간 (선택)</label><input type="time" id="ev_time" value="${e.time||''}">
     <label class="lb">메모·준비물</label><textarea id="ev_memo" placeholder="장소, 준비물 등">${esc(e.memo||'')}</textarea>
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delEvent('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveEvent()">저장</button></div>`);
@@ -520,7 +574,7 @@ function openStudent(id){
     <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">번호</label><input id="s_no" inputmode="numeric" value="${esc(s.no||'')}"></div><div style="flex:2"><label class="lb">이름</label><input id="s_name" value="${esc(s.name||'')}"></div></div>
     <label class="lb">성별</label><div class="chips">${['남','여'].map(k=>`<button class="chip ${M.gender===k?'on':''}" data-g="gender" data-v="${k}" onclick="chipPick(this)">${k==='여'?'👧 여':'👦 남'}</button>`).join('')}</div>
     <label class="lb">학적 상태</label><div class="chips">${Object.keys(STATUS).map(k=>`<button class="chip ${M.status===k?'on':''}" data-g="status" data-v="${k}" onclick="chipPick(this);document.getElementById('s_dwrap').style.display=M.status==='재학'?'none':''">${k}</button>`).join('')}</div>
-    <div id="s_dwrap" style="${M.status==='재학'?'display:none':''}"><label class="lb">전입·전출·자퇴 날짜</label><input type="date" id="s_sdate" value="${s.statusDate||today()}">
+    <div id="s_dwrap" style="${M.status==='재학'?'display:none':''}"><label class="lb">전입·전출·자퇴 날짜</label>${dateField('s_sdate',s.statusDate||today())}
       <p class="muted" style="margin:6px 0 0">전출·자퇴 학생은 출결·제출물·당번 목록에서 빠지고, 지난 기록은 그대로 남아요.</p></div>
     <label class="lb">학생 연락처</label><div class="row"><input id="s_phone" type="tel" value="${esc(s.phone||'')}" placeholder="010-0000-0000">${pick('s_phone')}</div>
     <label class="lb">보호자 연락처</label><div class="row"><input id="s_parent" type="tel" value="${esc(s.parent||'')}" placeholder="010-0000-0000">${pick('s_parent')}</div>
@@ -701,7 +755,7 @@ function openCounsel(id){
   M={id:id||null};
   openModal(`<h2>${id?'✏️ 상담 수정':'💬 상담 기록'}</h2>
     <label class="lb">학생</label><select id="c_sid">${sortedStudents().map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
-    <label class="lb">날짜</label><input type="date" id="c_date" value="${c.date}">
+    <label class="lb">날짜</label>${dateField('c_date',c.date)}
     <label class="lb">상담 내용</label><textarea id="c_content" rows="5">${esc(c.content||'')}</textarea>
     <label class="lb">후속 조치 (선택)</label><input id="c_follow" value="${esc(c.follow||'')}" placeholder="예: 보호자 통화, 2주 후 재상담">
     <label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="c_fdone" style="width:22px;height:22px" ${c.followDone?'checked':''}> 후속 조치 완료</label>
@@ -723,7 +777,7 @@ function pSubmit(){
       return `<button style="width:100%;text-align:left;padding:10px;border-radius:14px;background:var(--p0);margin-bottom:8px" onclick="openSubmit('${s.id}')">
         <div class="row between"><b>${esc(s.title)}</b><span class="muted">${n}/${N}명</span></div>
         ${s.due?`<div class="muted">마감 ${kdate(s.due,false)} · ${dday(s.due)}</div>`:''}<div class="prog"><i style="width:${p}%"></i></div></button>`}).join(''):'<div class="empty">가정통신문 회신, 동의서 등을 추가해 보세요</div>'}
-    <div class="addline"><input id="sub_title" placeholder="제출물 이름"><input id="sub_due" type="date" style="width:150px"><button class="btn sm" onclick="addSubmit()">추가</button></div>
+    <div class="addline"><input id="sub_title" placeholder="제출물 이름"><span style="width:150px;flex:none">${dateField('sub_due','',true)}</span><button class="btn sm" onclick="addSubmit()">추가</button></div>
   </div>`;
 }
 function addSubmit(){const t=document.getElementById('sub_title').value.trim();if(!t){toast('제출물 이름을 입력해 주세요');return}S.submissions.push({id:uid(),title:t,due:document.getElementById('sub_due').value,done:{}});save();render()}
@@ -883,7 +937,7 @@ function openSwap(id){
   M={id:id||null,which:w.which,period:String(w.period)};
   openModal(`<h2>🔄 ${id?'수업 교체 수정':'수업 교체 등록'}</h2>
     <p class="muted">기본 시간표는 그대로 두고, 이 날짜에만 바뀐 수업으로 보여 줘요.</p>
-    <label class="lb">날짜</label><input type="date" id="sw_date" value="${w.date}" onchange="swapHint()">
+    <label class="lb">날짜</label>${dateField('sw_date',w.date,false,'swapHint()')}
     <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${w.which==='cls'?'on':''}" data-g="which" data-v="cls" onclick="chipPick(this);swapHint()">🏫 우리반</button><button class="chip ${w.which==='my'?'on':''}" data-g="which" data-v="my" onclick="chipPick(this);swapHint()">👩‍🏫 내 수업</button></div>
     <label class="lb">교시</label><div class="chips">${Array.from({length:TT().periods},(_,i)=>`<button class="chip ${w.period===i+1?'on':''}" data-g="period" data-v="${i+1}" onclick="chipPick(this);swapHint()">${i+1}</button>`).join('')}</div>
     <div id="sw_hint" class="muted" style="margin-top:10px"></div>
