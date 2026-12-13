@@ -167,3 +167,7 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .dayh{width:100%;padding:6px 0;border-radius:10px;background:var(--p2);color:var(--p5);font-family:'Jua';font-size:15px}
 .ttc{width:100%;min-height:46px;border-radius:10px;background:var(--p0);border:1.5px solid var(--p2);font-size:12px;line-height:1.25;padding:3px 2px;word-break:keep-all;overflow-wrap:anywhere}
 .ttc.emp{color:#CFC4E4}
+
+/* 달력 업무 표시 */
+.cell{position:relative}
+.cell .tkn{position:absolute;right:3px;top:3px;min-width:15px;height:15px;border-radius:8px;color:#fff;font-size:10px;line-height:15px;text-align:center;padding:0 3px;font-weight:bold}
