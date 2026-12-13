@@ -3,6 +3,7 @@
 const CAT_SVG="<svg class=\"cat\" viewBox=\"0 0 120 108\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"#3B3447\"><ellipse cx=\"27\" cy=\"46\" rx=\"11\" ry=\"14\" transform=\"rotate(-25 27 46)\"/><ellipse cx=\"47\" cy=\"24\" rx=\"11.5\" ry=\"15\" transform=\"rotate(-8 47 24)\"/><ellipse cx=\"73\" cy=\"24\" rx=\"11.5\" ry=\"15\" transform=\"rotate(8 73 24)\"/><ellipse cx=\"93\" cy=\"46\" rx=\"11\" ry=\"14\" transform=\"rotate(25 93 46)\"/><path d=\"M60 52C79 52 94 69 92 84C90 97 76 99 60 94C44 99 30 97 28 84C26 69 41 52 60 52Z\"/></g><g fill=\"#F7B6CF\"><ellipse cx=\"28\" cy=\"48\" rx=\"5.5\" ry=\"7.5\" transform=\"rotate(-25 28 48)\"/><ellipse cx=\"47.5\" cy=\"26\" rx=\"5.8\" ry=\"8\" transform=\"rotate(-8 47.5 26)\"/><ellipse cx=\"72.5\" cy=\"26\" rx=\"5.8\" ry=\"8\" transform=\"rotate(8 72.5 26)\"/><ellipse cx=\"92\" cy=\"48\" rx=\"5.5\" ry=\"7.5\" transform=\"rotate(25 92 48)\"/><path d=\"M60 63C72 63 81 73 80 82C79 89 71 90 60 87C49 90 41 89 40 82C39 73 48 63 60 63Z\"/></g><circle cx=\"44\" cy=\"20\" r=\"2.6\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"52\" cy=\"62\" r=\"3\" fill=\"#fff\" opacity=\".55\"/></svg>";
 const TILE_IC={"students": "<svg viewBox=\"0 0 120 108\"><path d=\"M24 50 L17 10 Q18 4 24 7 L52 30 Z\" fill=\"#3B3447\"/>\n<path d=\"M96 50 L103 10 Q102 4 96 7 L68 30 Z\" fill=\"#3B3447\"/>\n<path d=\"M28 39 L24 16 L43 31 Z\" fill=\"#F7B6CF\"/>\n<path d=\"M92 39 L96 16 L77 31 Z\" fill=\"#F7B6CF\"/>\n<ellipse cx=\"60\" cy=\"64\" rx=\"47\" ry=\"40\" fill=\"#3B3447\"/>\n<g class=\"eyes\">\n<ellipse cx=\"41\" cy=\"61\" rx=\"11\" ry=\"12\" fill=\"#FFE58F\"/><ellipse cx=\"79\" cy=\"61\" rx=\"11\" ry=\"12\" fill=\"#FFE58F\"/>\n<ellipse cx=\"42\" cy=\"62\" rx=\"6.5\" ry=\"9\" fill=\"#221C2B\"/><ellipse cx=\"78\" cy=\"62\" rx=\"6.5\" ry=\"9\" fill=\"#221C2B\"/>\n<circle cx=\"39\" cy=\"57\" r=\"3.4\" fill=\"#fff\"/><circle cx=\"75\" cy=\"57\" r=\"3.4\" fill=\"#fff\"/>\n<circle cx=\"45\" cy=\"67\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"81\" cy=\"67\" r=\"1.6\" fill=\"#fff\"/>\n</g>\n<ellipse cx=\"27\" cy=\"79\" rx=\"8\" ry=\"4.5\" fill=\"#F7A8C4\" opacity=\".85\"/><ellipse cx=\"93\" cy=\"79\" rx=\"8\" ry=\"4.5\" fill=\"#F7A8C4\" opacity=\".85\"/>\n<path d=\"M56.5 74 h7 l-3.5 4 z\" fill=\"#F7B6CF\" stroke=\"#F7B6CF\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>\n<path d=\"M53 80 Q56.5 85 60 80 Q63.5 85 67 80\" fill=\"none\" stroke=\"#F7B6CF\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n<g stroke=\"#8E82A6\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M16 72 L4 69\"/><path d=\"M16 77 L5 79\"/><path d=\"M104 72 L116 69\"/><path d=\"M104 77 L115 79\"/></g>\n<g transform=\"translate(86 22) rotate(18)\"><path d=\"M0 0 L-12 -7 L-12 7 Z\" fill=\"#C9B6F0\"/><path d=\"M0 0 L12 -7 L12 7 Z\" fill=\"#C9B6F0\"/><circle r=\"3.6\" fill=\"#E6DDF8\" stroke=\"#9D84D8\" stroke-width=\"1.2\"/></g></svg>", "stats": "<svg viewBox=\"0 0 40 40\"><rect x=\"6\" y=\"20\" width=\"7\" height=\"13\" rx=\"3\" fill=\"#CDEFE3\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"16.5\" y=\"9\" width=\"7\" height=\"24\" rx=\"3\" fill=\"#FAD4E4\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"15\" width=\"7\" height=\"18\" rx=\"3\" fill=\"#C9B6F0\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M7 7l1 2 2 .3-1.5 1.4.4 2.1L7 11.8 5.1 12.8l.4-2.1L4 9.3l2-.3z\" fill=\"#FFE58F\" stroke=\"#E0B84A\" stroke-width=\"1\"/></svg>", "counsel": "<svg viewBox=\"0 0 40 40\"><path d=\"M6 10a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v11a6 6 0 0 1-6 6H17l-7 6v-6.3A6 6 0 0 1 6 21z\" fill=\"#FAD4E4\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M20 21.5s-6-3.5-6-7.3a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 3.8-6 7.3-6 7.3z\" fill=\"#F38FB4\"/></svg>", "submit": "<svg viewBox=\"0 0 40 40\"><rect x=\"5\" y=\"9\" width=\"30\" height=\"22\" rx=\"5\" fill=\"#FFF1B8\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 11l14 11 14-11\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"20\" cy=\"22\" r=\"5\" fill=\"#F7A8C4\" stroke=\"#6E56B0\" stroke-width=\"1.6\"/><path d=\"M20 24.2s-2.4-1.4-2.4-2.9a1.2 1.2 0 0 1 2.4-.4 1.2 1.2 0 0 1 2.4.4c0 1.5-2.4 2.9-2.4 2.9z\" fill=\"#fff\"/></svg>", "notice": "<svg viewBox=\"0 0 40 40\"><path d=\"M7 16h5l13-8v24l-13-8H7a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3z\" fill=\"#CDEFE3\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M11 24l2 8h4l-1.5-8\" fill=\"#fff\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M30 14q3 6 0 12M33 10q6 10 0 20\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "duty": "<svg viewBox=\"0 0 40 40\"><path d=\"M27 4L19 20\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" fill=\"none\" stroke-width=\"3\"/><path d=\"M14 18l10 5-4 12c-5 0-11-3-14-8z\" fill=\"#FFDCCB\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M11 25l9 4.5M13 21.5l9 4.5\" stroke=\"#E5A07F\" stroke-width=\"1.6\"/><path d=\"M32 22l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z\" fill=\"#FFE58F\"/></svg>", "settings": "<svg viewBox=\"0 0 40 40\"><path d=\"M11 30a7 7 0 0 1-1-13.9A10 10 0 0 1 29.5 14 7.5 7.5 0 0 1 30 30z\" fill=\"#D3E6FA\" stroke=\"#6E56B0\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M20 26.5s-5.5-3.2-5.5-6.6a2.8 2.8 0 0 1 5.5-.9 2.8 2.8 0 0 1 5.5.9c0 3.4-5.5 6.6-5.5 6.6z\" fill=\"#F38FB4\"/></svg>"};
 TILE_IC.students=CAT_SVG;
+TILE_IC.timetable='<svg viewBox="0 0 40 40"><rect x="5" y="7" width="26" height="26" rx="6" fill="#E6DDF8" stroke="#6E56B0" stroke-width="2.2"/><path d="M5 15h26M14 15v18M22.5 15v18M5 24h26" stroke="#6E56B0" stroke-width="1.8"/><rect x="14.8" y="15.8" width="7" height="7.4" fill="#FAD4E4"/><circle cx="30" cy="29" r="7.5" fill="#FFF1B8" stroke="#6E56B0" stroke-width="2.2"/><path d="M30 25.5V29l2.4 1.6" fill="none" stroke="#6E56B0" stroke-width="2" stroke-linecap="round"/></svg>';
 const PW = '0205';
 const KEY = 'homeroomDiary_v1';
 const DOW = ['일','월','화','수','목','금','토'];
@@ -36,7 +37,8 @@ function def(){return {
   students:[], checklists:{},
   templates:{jo:['출석 확인','오늘 일정·전달사항 안내'],jong:['청소 상태 확인','가정통신문 배부','내일 준비물 안내']},
   events:[], attendance:{}, counsel:[], submissions:[], notices:[],
-  duties:{roles:[],areas:[],groups:[],startDate:weekStart(today())}
+  duties:{roles:[],areas:[],groups:[],startDate:weekStart(today())},
+  timetable:{periods:7,times:[],cls:{},my:{},swaps:[]}
 }}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(def(),d)}catch(e){}return def()}
 let S = load();
@@ -129,6 +131,8 @@ function viewHome(){
   return `
   <div class="hello"><div class="deco">${CAT_SVG}</div><div class="paws">🐾</div><div class="muted" style="color:#fff;opacity:.9">${d.getFullYear()}년</div>
     <div class="big">${kdate(t)}</div><div style="margin-top:4px">${greet}</div></div>
+
+  ${homeTimetable()}
 
   <div class="card"><h3>📝 오늘 조회·종례 <span class="more" onclick="chkDate=today();go('check')">바로가기 ›</span></h3>
     <div class="row between"><span>${done} / ${all.length} 완료</span><span class="jua" style="color:var(--p5)">${pct}%</span></div>
@@ -242,6 +246,7 @@ function viewCal(){
   <div class="card"><h3>📌 ${kdate(calSel)} <span class="more">${calSel===t?'오늘':dday(calSel)}</span></h3>
     ${sel.length?sel.map(evItem).join(''):'<div class="empty">일정이 없어요. ＋ 버튼으로 추가해 보세요</div>'}
     ${att.length?`<div class="muted" style="margin-top:8px">출결: ${att.map(([sid,r])=>esc(sname(sid))+' '+r.reason+r.kind).join(', ')}</div>`:''}
+    ${swapsOn(calSel).length?`<div class="muted" style="margin-top:8px;cursor:pointer" onclick="ttDate='${calSel}';ttView='day';go('more','timetable')">🔄 수업 교체 ${swapsOn(calSel).length}건 · ${swapsOn(calSel).map(w=>(w.which==='cls'?'우리반 ':'내 수업 ')+w.period+'교시').join(', ')} ›</div>`:''}
   </div>
   <button class="fab" onclick="openEvent()">＋</button>`;
 }
@@ -321,7 +326,7 @@ function clearAtt(sid){delete S.attendance[attDate][sid];if(!Object.keys(S.atten
 
 /* ========== 더보기 ========== */
 function viewMore(){
-  const pages={students:pStudents,counsel:pCounsel,submit:pSubmit,notice:pNotice,duty:pDuty,stats:pStats,settings:pSettings};
+  const pages={timetable:pTimetable,students:pStudents,counsel:pCounsel,submit:pSubmit,notice:pNotice,duty:pDuty,stats:pStats,settings:pSettings};
   if(sub&&pages[sub])return `<button class="back" onclick="go('more')">‹ 더보기</button>`+pages[sub]();
   const tiles=[
     ['students','👩‍🎓','학생 명단',`재적 ${activeStudents().length}명${S.students.length-activeStudents().length?' · 전출·자퇴 '+(S.students.length-activeStudents().length)+'명':''}`],
@@ -330,6 +335,7 @@ function viewMore(){
     ['submit','📮','제출물 체크','동의서·회신·과제'],
     ['notice','📢','전달사항','종례 때 전달할 내용'],
     ['duty','🧹','1인1역·청소','역할과 당번 순환표'],
+    ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
     ['settings','⚙️','백업·설정','데이터 저장·불러오기']
   ];
   return `<div class="tiles">${tiles.map(t=>`<button class="tile" onclick="go('more','${t[0]}')"><div class="e">${TILE_IC[t[0]]}</div><div class="t">${t[2]}</div><div class="s">${t[3]}</div></button>`).join('')}</div>`;
@@ -584,6 +590,137 @@ function saveDuty(){
   S.duties.groups=document.getElementById('d_groups').value.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const i=l.indexOf(':');return i>0?{name:l.slice(0,i).trim(),members:l.slice(i+1).trim()}:{name:l,members:''}});
   S.duties.startDate=weekStart(today());save();toast('청소 당번을 저장했어요 🧹');render();
 }
+
+/* --- 시간표 --- */
+let ttDate=today(), ttView='day';
+const WD=['월','화','수','목','금'];
+function TT(){const t=S.timetable;t.cls=t.cls||{};t.my=t.my||{};t.swaps=t.swaps||[];t.times=t.times||[];t.periods=t.periods||7;return t}
+function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
+function swapsOn(d){return TT().swaps.filter(w=>w.date===d)}
+function dayRows(d){
+  const t=TT();const dow=parse(d).getDay();const rows=[];
+  for(let p=1;p<=t.periods;p++){
+    const r={p,time:t.times[p-1]||''};
+    ['cls','my'].forEach(w=>{const base=(dow>=1&&dow<=5)?baseCell(w,dow,p):'';const sw=t.swaps.find(x=>x.date===d&&x.which===w&&x.period===p);r[w]={base,now:sw?sw.text:base,sw}});
+    rows.push(r);
+  }
+  return rows;
+}
+function curPeriod(d){
+  if(d!==today())return 0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
+  const t=TT();for(let i=0;i<t.periods;i++){const x=(t.times[i]||'').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);if(x){const a=+x[1]*60+ +x[2],b=+x[3]*60+ +x[4];if(m>=a&&m<b)return i+1}}
+  return 0;
+}
+function ttCell(c,mine){
+  if(c.sw)return `<b>${c.now?esc(c.now):'수업 없음'}</b> <span class="tag swaptag">교체</span>${c.base?`<br><s class="muted">${esc(c.base)}</s>`:''}${c.sw.memo?`<br><span class="muted">${esc(c.sw.memo)}</span>`:''}`;
+  return c.now?esc(c.now):`<span class="muted">${mine?'공강':'-'}</span>`;
+}
+function dayTable(d){
+  const rows=dayRows(d);const cp=curPeriod(d);
+  const any=rows.some(r=>r.cls.now||r.my.now||r.cls.sw||r.my.sw);
+  if(!any){const dw=parse(d).getDay();return `<div class="empty">${dw===0||dw===6?'주말이에요 ☕':'시간표가 비어 있어요. 더보기 › 시간표에서 기본 시간표를 입력해 주세요'}</div>`}
+  return `<table class="t tt"><tr><th style="width:52px">교시</th><th>우리반</th><th>내 수업</th></tr>
+    ${rows.map(r=>`<tr class="${r.p===cp?'nowp':''}"><td><span class="jua" style="color:var(--p5)">${r.p}</span>${r.p===cp?' 🐾':''}${r.time?`<br><span class="muted" style="font-size:11px">${esc(r.time)}</span>`:''}</td>
+      <td class="${r.cls.sw?'swp':''}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>`;
+}
+function homeTimetable(){
+  const t=today();const sw=swapsOn(t);
+  return `<div class="card"><h3>🕘 오늘 시간표 ${sw.length?`<span class="tag swaptag" style="font-family:'Gowun Dodum'">교체 ${sw.length}건</span>`:''}<span class="more" onclick="ttDate=today();ttView='day';go('more','timetable')">시간표 ›</span></h3>${dayTable(t)}</div>`;
+}
+function moveTT(n,v){ttDate=v||addDays(ttDate,n);render()}
+function pTimetable(){
+  const tabs=[['day','📅 날짜별'],['cls','🏫 우리반 기본'],['my','👩‍🏫 내 수업 기본'],['set','⚙️ 교시 설정']];
+  const head=`<div class="chips" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="chip ${ttView===k?'on':''}" onclick="ttView='${k}';render()">${l}</button>`).join('')}</div>`;
+  if(ttView==='cls'||ttView==='my')return head+baseGrid(ttView);
+  if(ttView==='set')return head+ttSettings();
+  const t=today();
+  const up=TT().swaps.filter(w=>w.date>=t).sort((a,b)=>(a.date+a.period).localeCompare(b.date+b.period));
+  const past=TT().swaps.filter(w=>w.date<t).length;
+  return head+datenav(ttDate,'moveTT')+`
+  <div class="card"><h3>🕘 ${kdate(ttDate)} 시간표</h3>${dayTable(ttDate)}
+    <button class="btn full" style="margin-top:12px" onclick="openSwap()">🔄 수업 교체 등록</button></div>
+  <div class="card"><h3>🔄 예정된 수업 교체 <span class="more">${up.length}건</span></h3>
+    ${up.length?up.map(swapRow).join(''):'<div class="empty">예정된 교체가 없어요</div>'}
+    ${past?`<div style="text-align:right;margin-top:8px"><button class="btn soft sm" onclick="clearPastSwaps()">지난 교체 ${past}건 정리</button></div>`:''}
+  </div>`;
+}
+function swapRow(w){
+  const dow=parse(w.date).getDay();const base=(dow>=1&&dow<=5)?baseCell(w.which,dow,w.period):'';
+  return `<button class="ev" style="background:var(--p0);width:100%;text-align:left" onclick="openSwap('${w.id}')"><span class="bar" style="background:#F2A7C8"></span>
+    <div style="flex:1"><div class="row between"><b>${kdate(w.date)} ${w.period}교시</b><span class="tag" style="background:${w.which==='cls'?'#F1EBFB':'#E6F7F0'}">${w.which==='cls'?'우리반':'내 수업'}</span></div>
+    <div>${base?`<s class="muted">${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):'수업 없음'}</b></div>${w.memo?`<div class="muted">${esc(w.memo)}</div>`:''}</div></button>`;
+}
+function baseGrid(which){
+  const t=TT();
+  let h=`<div class="card"><h3>${which==='cls'?'🏫 우리반 기본 시간표':'👩‍🏫 내 수업 기본 시간표'}</h3>
+    <p class="muted" style="margin-top:-4px">칸을 눌러 입력해요. 요일 이름을 누르면 그날을 한 번에 입력할 수 있어요.${which==='my'?'<br>예) 2-3 정보보호관리':''}</p>
+    <table class="t ttg"><tr><th></th>${WD.map((w,i)=>`<th><button class="dayh" onclick="openDayBulk('${which}',${i+1})">${w}</button></th>`).join('')}</tr>`;
+  for(let p=1;p<=t.periods;p++){
+    h+=`<tr><td class="jua" style="color:var(--p5);text-align:center">${p}</td>${WD.map((w,i)=>{const v=baseCell(which,i+1,p);return `<td><button class="ttc ${v?'':'emp'}" onclick="openCell('${which}',${i+1},${p})">${v?esc(v):'＋'}</button></td>`}).join('')}</tr>`;
+  }
+  return h+`</table></div>`;
+}
+function openCell(which,dow,p){
+  M={which,dow,p};
+  openModal(`<h2>${WD[dow-1]}요일 ${p}교시</h2><div class="muted">${which==='cls'?'우리반 기본 시간표':'내 수업 기본 시간표'}</div>
+    <label class="lb">${which==='cls'?'과목 (선생님 이름도 적을 수 있어요)':'반·과목'}</label><input id="cell_v" value="${esc(baseCell(which,dow,p))}" placeholder="${which==='cls'?'예: 국어 (김미산)':'예: 2-3 정보보호관리'}" onkeydown="if(event.key==='Enter')saveCell()">
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="document.getElementById('cell_v').value='';saveCell()">비우기</button><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCell()">저장</button></div>`);
+  setTimeout(()=>document.getElementById('cell_v')?.focus(),50);
+}
+function saveCell(){
+  const t=TT();const arr=t[M.which][M.dow]=t[M.which][M.dow]||[];
+  arr[M.p-1]=document.getElementById('cell_v').value.trim();save();closeModal();
+}
+function openDayBulk(which,dow){
+  M={which,dow};const t=TT();const lines=[];for(let p=1;p<=t.periods;p++)lines.push(baseCell(which,dow,p));
+  openModal(`<h2>${WD[dow-1]}요일 한 번에 입력</h2><p class="muted">1교시부터 한 줄에 하나씩 적어요. 수업이 없는 교시는 빈 줄로 두세요.</p>
+    <textarea id="day_bulk" rows="${t.periods+1}">${esc(lines.join('\n'))}</textarea>
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveDayBulk()">저장</button></div>`);
+}
+function saveDayBulk(){
+  const t=TT();const v=document.getElementById('day_bulk').value.split('\n').map(x=>x.trim());
+  t[M.which][M.dow]=Array.from({length:Math.max(t.periods,v.length)},(_,i)=>v[i]||'');
+  if(v.filter(Boolean).length&&v.length>t.periods&&v.slice(t.periods).some(Boolean))t.periods=Math.min(10,v.length);
+  save();toast(WD[M.dow-1]+'요일 시간표를 저장했어요');closeModal();
+}
+function ttSettings(){
+  const t=TT();
+  return `<div class="card"><h3>⚙️ 교시 설정</h3>
+    <label class="lb">하루 교시 수</label><div class="chips">${[5,6,7,8,9].map(n=>`<button class="chip ${t.periods===n?'on':''}" onclick="TT().periods=${n};save();render()">${n}교시</button>`).join('')}</div>
+    <label class="lb">교시별 시간 (선택) — 넣어 두면 지금 몇 교시인지 🐾로 알려줘요</label>
+    ${Array.from({length:t.periods},(_,i)=>`<div class="row" style="margin-bottom:6px"><span class="jua" style="width:48px;color:var(--p5)">${i+1}교시</span><input class="ptime" value="${esc(t.times[i]||'')}" placeholder="예: 09:00-09:50"></div>`).join('')}
+    <button class="btn full" style="margin-top:10px" onclick="saveTimes()">시간 저장</button></div>`;
+}
+function saveTimes(){TT().times=[...document.querySelectorAll('.ptime')].map(x=>x.value.trim());save();toast('교시 시간을 저장했어요');render()}
+function openSwap(id){
+  const w=id?TT().swaps.find(x=>x.id===id):{date:ttDate,which:'cls',period:1,text:'',memo:''};
+  M={id:id||null,which:w.which,period:String(w.period)};
+  openModal(`<h2>🔄 ${id?'수업 교체 수정':'수업 교체 등록'}</h2>
+    <p class="muted">기본 시간표는 그대로 두고, 이 날짜에만 바뀐 수업으로 보여 줘요.</p>
+    <label class="lb">날짜</label><input type="date" id="sw_date" value="${w.date}" onchange="swapHint()">
+    <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${w.which==='cls'?'on':''}" data-g="which" data-v="cls" onclick="chipPick(this);swapHint()">🏫 우리반</button><button class="chip ${w.which==='my'?'on':''}" data-g="which" data-v="my" onclick="chipPick(this);swapHint()">👩‍🏫 내 수업</button></div>
+    <label class="lb">교시</label><div class="chips">${Array.from({length:TT().periods},(_,i)=>`<button class="chip ${w.period===i+1?'on':''}" data-g="period" data-v="${i+1}" onclick="chipPick(this);swapHint()">${i+1}</button>`).join('')}</div>
+    <div id="sw_hint" class="muted" style="margin-top:10px"></div>
+    <label class="lb">바뀐 수업 (비워 두면 '수업 없음')</label><input id="sw_text" value="${esc(w.text)}" placeholder="예: 수학 (박하늘)">
+    <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(w.memo||'')}" placeholder="예: 김미산 선생님과 교체, 출장">
+    <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delSwap('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
+  swapHint();
+}
+function swapHint(){
+  const d=document.getElementById('sw_date').value;const el=document.getElementById('sw_hint');if(!d||!el)return;
+  const dow=parse(d).getDay();const b=(dow>=1&&dow<=5)?baseCell(M.which,dow,+M.period):'';
+  el.innerHTML=`원래 수업: <b>${b?esc(b):(M.which==='my'?'공강':'없음')}</b>`;
+}
+function saveSwap(){
+  const d=document.getElementById('sw_date').value;if(!d){toast('날짜를 골라 주세요');return}
+  const data={date:d,which:M.which,period:+M.period,text:document.getElementById('sw_text').value.trim(),memo:document.getElementById('sw_memo').value.trim()};
+  const t=TT();
+  if(M.id)Object.assign(t.swaps.find(x=>x.id===M.id),data);
+  else{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===data.which&&x.period===data.period));t.swaps.push({id:uid(),...data})}
+  ttDate=d;save();toast(`${kdate(d,false)} ${data.period}교시 교체를 등록했어요 🔄`);closeModal();
+}
+function delSwap(id){if(!confirm('이 수업 교체를 지울까요?\n(기본 시간표로 돌아가요)'))return;TT().swaps=TT().swaps.filter(x=>x.id!==id);save();closeModal()}
+function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 지울까요?'))return;const t=today();TT().swaps=TT().swaps.filter(x=>x.date>=t);save();render()}
 
 /* --- 백업·설정 --- */
 function pSettings(){
