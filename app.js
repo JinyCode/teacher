@@ -163,7 +163,7 @@ function renderDP(){
     let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
     for(let d=1;d<=days;d++){
       const ds=fmt(new Date(DP.y,DP.m,d));const dw=(first+d-1)%7;
-      const has=eventsOn(ds).length||(typeof tasksOn==='function'&&tasksOn(ds).some(k=>!k.done));
+      const has=eventsOn(ds).length||(typeof tasksOn==='function'&&tasksOn(ds).some(k=>!k.done))||(typeof counselsOn==='function'&&counselsOn(ds).some(c=>cStatus(c)==='예정'));
       cells+=`<button class="dp-d ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===DP.sel?'on':''}" onclick="dpPick('${ds}')">${ds===DP.sel?'<i class="pawbg">🐾</i>':''}<b>${d}</b>${has?'<em></em>':''}</button>`;
     }
     body=`<div class="dp-grid">${DOW.map((w,i)=>`<span class="dp-w ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>`;
@@ -240,6 +240,7 @@ function viewHome(){
     <div class="big">${kdate(t)}</div><div style="margin-top:4px">${greet}</div></div>
 
   ${monthDocBanner()}
+  ${homeCounsel()}
   ${homeTasks()}
   ${homeTimetable()}
 
@@ -350,10 +351,10 @@ function viewCal(){
   for(let i=0;i<start;i++)cells+='<div class="cell out"></div>';
   for(let d=1;d<=days;d++){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
-    const evs=eventsOn(ds);const tk=tasksOn(ds);
+    const evs=eventsOn(ds);const tk=tasksOn(ds);const cs=counselsOn(ds);
     const hasAtt=S.attendance[ds]&&Object.keys(S.attendance[ds]).length;
     cells+=`<button class="cell ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''}" onclick="calTap('${ds}')">
-      <span class="n">${d}</span><span class="dots">${evs.slice(0,3).map(e=>`<i style="background:${CATS[e.cat]?.color||'#ccc'}"></i>`).join('')}${hasAtt?'<i style="background:#FFB38A;border-radius:2px"></i>':''}</span>${tk.length?`<span class="tkn" style="background:${tk.every(k=>k.done)?'#E4E1EE':(TASK_CATS[tk.find(k=>!k.done).cat]||TASK_CATS['담임']).color}">${tk.every(k=>k.done)?'✓':tk.filter(k=>!k.done).length}</span>`:''}</button>`;
+      <span class="n">${d}</span><span class="dots">${evs.slice(0,3).map(e=>`<i style="background:${CATS[e.cat]?.color||'#ccc'}"></i>`).join('')}${hasAtt?'<i style="background:#FFB38A;border-radius:2px"></i>':''}${cs.length?'<i class="cdot">💬</i>':''}</span>${tk.length?`<span class="tkn" style="background:${tk.every(k=>k.done)?'#E4E1EE':(TASK_CATS[tk.find(k=>!k.done).cat]||TASK_CATS['담임']).color}">${tk.every(k=>k.done)?'✓':tk.filter(k=>!k.done).length}</span>`:''}</button>`;
   }
   const sel=eventsOn(calSel);
   const att=Object.entries(S.attendance[calSel]||{});
@@ -368,6 +369,7 @@ function viewCal(){
     ${tasksOn(calSel).length?tasksOn(calSel).map(k=>taskItem(k,false)).join(''):'<div class="empty">업무가 없어요</div>'}
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="btn sm" style="flex:1;background:${c.bg};color:${c.fg};box-shadow:0 3px 0 ${c.color}" onclick="openTask(null,calSel,'${key}')">＋ ${c.label}</button>`).join('')}</div>
   </div>
+  ${counselsOn(calSel).length?`<div class="card"><h3>💬 ${kdate(calSel,false)} 상담</h3>${counselsOn(calSel).map(counselCard).join('')}</div>`:''}
   <div class="card"><h3>🗓️ ${kdate(calSel,false)} 일정</h3>
     ${sel.length?sel.map(evItem).join(''):'<div class="empty">일정이 없어요</div>'}
     ${att.length?`<div class="muted" style="margin-top:8px">출결: ${att.map(([sid,r])=>esc(sname(sid))+' '+r.reason+r.kind).join(', ')}</div>`:''}
@@ -410,7 +412,8 @@ function delTask(id){if(!confirm('이 업무를 삭제할까요?'))return;S.task
 function calTap(ds){if(calSel===ds){openTask(null,ds);return}calSel=ds;render()}
 function addChooser(){
   openModal(`<h2>${kdate(calSel)}</h2><p class="muted">무엇을 추가할까요?</p>
-    <div class="row" style="gap:10px;margin-top:10px"><button class="btn" style="flex:1;padding:16px" onclick="openTask(null,calSel)">📋 업무</button><button class="btn soft" style="flex:1;padding:16px" onclick="openEvent()">🗓️ 일정</button></div>`);
+    <div class="row" style="gap:10px;margin-top:10px"><button class="btn" style="flex:1;padding:16px" onclick="openTask(null,calSel)">📋 업무</button><button class="btn soft" style="flex:1;padding:16px" onclick="openEvent()">🗓️ 일정</button></div>
+    <button class="btn soft full" style="margin-top:10px;padding:14px" onclick="openCounsel(null,'req');setTimeout(()=>{const e=document.getElementById('c_date');if(e){e.value=calSel;document.getElementById('c_date_btn').innerHTML=dfLabel(calSel)}},0)">💬 상담 신청 받기</button>`);
 }
 function homeTasks(){
   const t=today();const list=(S.tasks||[]).filter(k=>k.date===t||(!k.done&&k.date<t)).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
@@ -529,7 +532,7 @@ function viewMore(){
   const tiles=[
     ['students','👩‍🎓','학생 명단',`재적 ${activeStudents().length}명${S.students.length-activeStudents().length?' · 전출·자퇴 '+(S.students.length-activeStudents().length)+'명':''}`],
     ['stats','📊','출결 통계','학생별 누적 출결'],
-    ['counsel','💬','상담 기록',`${S.counsel.length}건`],
+    ['counsel','💬','학생 상담',`예정 ${plannedCounsels().length} · 완료 ${(S.counsel||[]).filter(c=>cStatus(c)==='완료').length}`],
     ['submit','📮','제출물 체크','동의서·회신·과제'],
     ['notice','📢','전달사항','종례 때 전달할 내용'],
     ['duty','🧹','1인1역·청소','역할과 당번 순환표'],
@@ -738,34 +741,82 @@ function copyMonthDoc(){
 }
 function fallbackCopy(txt,cb){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');cb()}catch(e){toast('복사하지 못했어요')}ta.remove()}
 
-/* --- 상담 기록 --- */
+/* --- 상담 (신청 → 상담 → 기록) --- */
+let counselTab='plan';
+const C_TIMES=['아침','점심시간','방과후','1교시','2교시','3교시','4교시','5교시','6교시','7교시'];
+const C_TOPICS=['진로','학업','교우관계','가정','건강','생활','기타'];
+function cStatus(c){return c.status||'완료'}
+function plannedCounsels(){return (S.counsel||[]).filter(c=>cStatus(c)==='예정').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
+function counselsOn(d){return (S.counsel||[]).filter(c=>c.date===d&&cStatus(c)!=='취소')}
+function cDday(c){const n=diff(today(),c.date);return n===0?'오늘':n>0?'D-'+n:Math.abs(n)+'일 지남'}
+function counselCard(c){
+  const st=cStatus(c);const n=diff(today(),c.date);
+  if(st==='예정')return `<div class="ev" style="background:${n<0?'#FFF6F7':n===0?'#FFF7DB':'var(--p0)'}"><span class="bar" style="background:${n<0?'#F5A3A3':'#F2A7C8'}"></span>
+    <div style="flex:1" onclick="openCounsel('${c.id}')"><div class="row between"><b>${esc(sname(c.sid))}</b><span class="tag" style="background:${n<0?'#FFC0C8':n===0?'#FFE58F':'var(--p2)'};font-family:Jua">${cDday(c)}</span></div>
+      <div class="muted">📅 ${kdate(c.date)}${c.time?' · '+esc(c.time):''}${c.reqDate?' · '+kdate(c.reqDate,false)+' 신청':''}</div>
+      ${c.topic?`<div style="margin-top:3px">💭 ${esc(c.topic)}</div>`:''}</div>
+    <button class="btn sm" style="align-self:center" onclick="openCounsel('${c.id}','rec')">기록하기</button></div>`;
+  return `<div class="ev" style="background:var(--p0)" onclick="openCounsel('${c.id}')"><span class="bar" style="background:${c.followDone||!c.follow?'#CDEFE3':'#F2A7C8'}"></span>
+    <div style="flex:1"><div class="row between"><b>${esc(sname(c.sid))}</b><span class="muted">${kdate(c.date,false)}${c.time?' '+esc(c.time):''}</span></div>
+    ${c.topic?`<div class="muted">💭 ${esc(c.topic)}</div>`:''}
+    <div style="white-space:pre-wrap;margin-top:4px">${esc(c.content||'')}</div>
+    ${c.follow?`<div class="muted" style="margin-top:4px">${c.followDone?'✅':'🔔'} 후속: ${esc(c.follow)}</div>`:''}</div></div>`;
+}
 function pCounsel(){
-  const list=S.counsel.filter(c=>!counselFilter||c.sid===counselFilter).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<div class="card"><h3>💬 상담 기록</h3>
+  const all=(S.counsel||[]).filter(c=>!counselFilter||c.sid===counselFilter);
+  const plan=all.filter(c=>cStatus(c)==='예정').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  const done=all.filter(c=>cStatus(c)==='완료').sort((a,b)=>b.date.localeCompare(a.date));
+  const follow=done.filter(c=>c.follow&&!c.followDone);
+  const list=counselTab==='plan'?plan:counselTab==='follow'?follow:done;
+  return `<div class="card"><h3>💬 학생 상담</h3>
     <select onchange="counselFilter=this.value;render()"><option value="">전체 학생</option>${sortedStudents().map(s=>`<option value="${s.id}" ${counselFilter===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
-    <div style="margin-top:12px">${list.length?list.map(c=>`<div class="ev" style="background:var(--p0)" onclick="openCounsel('${c.id}')"><span class="bar" style="background:${c.followDone||!c.follow?'#CDEFE3':'#F2A7C8'}"></span>
-      <div style="flex:1"><div class="row between"><b>${esc(sname(c.sid))}</b><span class="muted">${kdate(c.date,false)}</span></div>
-      <div style="white-space:pre-wrap;margin-top:4px">${esc(c.content)}</div>
-      ${c.follow?`<div class="muted" style="margin-top:4px">${c.followDone?'✅':'🔔'} 후속: ${esc(c.follow)}</div>`:''}</div></div>`).join(''):'<div class="empty">상담 기록이 없어요</div>'}</div>
-  </div><button class="fab" onclick="openCounsel()">＋</button>`;
+    <div class="chips" style="margin-top:12px">
+      <button class="chip ${counselTab==='plan'?'on':''}" onclick="counselTab='plan';render()">📅 예정 ${plan.length}</button>
+      <button class="chip ${counselTab==='done'?'on':''}" onclick="counselTab='done';render()">✅ 완료 ${done.length}</button>
+      <button class="chip ${counselTab==='follow'?'on':''}" onclick="counselTab='follow';render()">🔔 후속 조치 ${follow.length}</button></div>
+    <div style="margin-top:12px">${list.length?list.map(counselCard).join(''):`<div class="empty">${counselTab==='plan'?'예정된 상담이 없어요':counselTab==='follow'?'남은 후속 조치가 없어요 👏':'상담 기록이 없어요'}</div>`}</div>
+    <div class="row" style="gap:10px;margin-top:10px"><button class="btn" style="flex:1" onclick="openCounsel(null,'req')">📝 상담 신청 받기</button><button class="btn soft" style="flex:1" onclick="openCounsel(null,'rec')">✏️ 바로 기록</button></div>
+  </div>`;
 }
-function openCounsel(id){
+function openCounsel(id,mode){
   if(!S.students.length){toast('학생을 먼저 등록해 주세요');return}
-  const c=id?S.counsel.find(x=>x.id===id):{date:today(),sid:counselFilter||''};
-  M={id:id||null};
-  openModal(`<h2>${id?'✏️ 상담 수정':'💬 상담 기록'}</h2>
-    <label class="lb">학생</label><select id="c_sid">${sortedStudents().map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
-    <label class="lb">날짜</label>${dateField('c_date',c.date)}
-    <label class="lb">상담 내용</label><textarea id="c_content" rows="5">${esc(c.content||'')}</textarea>
+  const c=id?S.counsel.find(x=>x.id===id):{date:today(),reqDate:today(),sid:counselFilter||'',status:mode==='req'?'예정':'완료'};
+  const st=cStatus(c);
+  if(!mode)mode=st==='예정'?'req':'rec';
+  M={id:id||null,mode};
+  const title=!id?(mode==='req'?'📝 상담 신청 받기':'✏️ 상담 기록'):(st==='예정'&&mode==='rec'?'✏️ 상담 내용 기록':st==='예정'?'📅 예정된 상담':'✏️ 상담 기록 수정');
+  const recPart=`<div class="cbox"><div class="jua" style="color:var(--p5);margin-bottom:2px">📝 상담 후 기록</div>
+    <label class="lb">상담 내용</label><textarea id="c_content" rows="5" placeholder="학생이 이야기한 내용, 선생님의 조언 등">${esc(c.content||'')}</textarea>
     <label class="lb">후속 조치 (선택)</label><input id="c_follow" value="${esc(c.follow||'')}" placeholder="예: 보호자 통화, 2주 후 재상담">
-    <label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="c_fdone" style="width:22px;height:22px" ${c.followDone?'checked':''}> 후속 조치 완료</label>
-    <div class="row" style="margin-top:12px;gap:10px">${id?`<button class="btn warn" onclick="delCounsel('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCounsel()">저장</button></div>`);
+    <label class="row" style="gap:10px;padding:8px 0 0"><input type="checkbox" id="c_fdone" style="width:22px;height:22px" ${c.followDone?'checked':''}> 후속 조치 완료</label></div>`;
+  openModal(`<h2>${title}</h2>
+    <label class="lb">학생</label><select id="c_sid">${sortedStudents().filter(s=>isActive(s)||s.id===c.sid).map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
+    <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">상담 날짜</label>${dateField('c_date',c.date)}</div>
+      <div style="flex:1"><label class="lb">신청한 날</label>${dateField('c_req',c.reqDate||'',true)}</div></div>
+    <label class="lb">시간</label><input id="c_time" value="${esc(c.time||'')}" placeholder="예: 점심시간, 방과후 4시">
+    <div class="chips" style="margin-top:6px">${C_TIMES.map(t=>`<button class="chip sm" onclick="document.getElementById('c_time').value='${t}'">${t}</button>`).join('')}</div>
+    <label class="lb">상담 주제 · 신청 사유</label><input id="c_topic" value="${esc(c.topic||'')}" placeholder="예: 진로 고민, 친구 관계">
+    <div class="chips" style="margin-top:6px">${C_TOPICS.map(t=>`<button class="chip sm" onclick="const el=document.getElementById('c_topic');el.value=el.value?el.value+', ${t}':'${t}'">${t}</button>`).join('')}</div>
+    ${mode==='rec'?recPart:`${id?`<button class="btn mint full" style="margin-top:16px" onclick="saveCounsel(false);openCounsel('${id}','rec')">✏️ 상담 끝! 내용 기록하기</button>`:'<p class="muted" style="margin-top:12px">상담이 끝나면 예정 목록에서 \'기록하기\'를 눌러 내용을 적어요.</p>'}`}
+    <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delCounsel('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCounsel(true)">${mode==='rec'?'상담 완료로 저장':'예정으로 저장'}</button></div>`);
 }
-function saveCounsel(){
-  const content=document.getElementById('c_content').value.trim();if(!content){toast('상담 내용을 입력해 주세요');return}
-  const data={sid:document.getElementById('c_sid').value,date:document.getElementById('c_date').value||today(),content,follow:document.getElementById('c_follow').value.trim(),followDone:document.getElementById('c_fdone').checked};
-  if(M.id)Object.assign(S.counsel.find(x=>x.id===M.id),data);else S.counsel.push({id:uid(),...data});
-  save();toast('상담 기록을 저장했어요');closeModal();
+function saveCounsel(close){
+  const date=document.getElementById('c_date').value||today();
+  const data={sid:document.getElementById('c_sid').value,date,reqDate:document.getElementById('c_req').value,
+    time:document.getElementById('c_time').value.trim(),topic:document.getElementById('c_topic').value.trim()};
+  if(M.mode==='rec'){
+    const content=document.getElementById('c_content').value.trim();if(!content){toast('상담 내용을 입력해 주세요');return false}
+    Object.assign(data,{content,follow:document.getElementById('c_follow').value.trim(),followDone:document.getElementById('c_fdone').checked,status:'완료'});
+  }else data.status='예정';
+  if(M.id)Object.assign(S.counsel.find(x=>x.id===M.id),data);else{const n={id:uid(),...data};S.counsel.push(n);M.id=n.id}
+  save();
+  if(close){toast(data.status==='완료'?'상담 기록을 저장했어요 💬':`${kdate(date,false)} 상담을 예정에 넣었어요 📅`);counselTab=data.status==='완료'?'done':'plan';closeModal()}
+  return true;
+}
+function homeCounsel(){
+  const t=today();const list=plannedCounsels().filter(c=>diff(t,c.date)<=7);
+  if(!list.length)return '';
+  return `<div class="card"><h3>💬 다가오는 상담 <span class="more" onclick="counselTab='plan';go('more','counsel')">상담 ›</span></h3>${list.map(counselCard).join('')}</div>`;
 }
 function delCounsel(id){if(!confirm('이 상담 기록을 삭제할까요?'))return;S.counsel=S.counsel.filter(x=>x.id!==id);save();closeModal()}
 

@@ -219,3 +219,8 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .dp-quick button:active{background:var(--p2)}
 .dp-clear{width:100%;margin-top:8px;padding:9px;border-radius:14px;background:#FFF0F2;color:#B0476A;font-size:14px}
 .datenav input[type=date]{display:none}
+
+/* 상담 */
+.cbox{margin-top:14px;padding:12px;border-radius:16px;background:#F7F3FE;border:2px dashed var(--p2)}
+.chip.sm{padding:6px 10px;font-size:13px;border-radius:11px}
+.dots i.cdot{width:auto;height:auto;background:none !important;font-size:8px;font-style:normal;line-height:1}
