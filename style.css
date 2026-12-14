@@ -518,3 +518,9 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .swsub{margin-top:6px;font-size:13px;color:var(--p5)}
 .swarrow{text-align:center;font-family:'Jua';color:var(--p4);margin:6px 0 -4px}
 .swres{margin-top:12px;padding:10px 12px;border-radius:14px;background:#FFF7DB;color:#6B5212;font-size:13.5px;line-height:1.6}
+
+/* 귀여운 아이콘 */
+i.ic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-0.24em;font-style:normal;line-height:1}
+i.ic svg{width:100%;height:100%;display:block}
+.hicons button span i.ic{width:20px;height:20px}
+.tag i.ic{width:1.1em;height:1.1em}
