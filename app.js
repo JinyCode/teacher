@@ -114,6 +114,21 @@ function pinKey(k){
     else{const p=document.getElementById('pdots');p.classList.add('shake');setTimeout(()=>{p.classList.remove('shake');pin='';drawPin()},420)}
   }
 }
+/* 컴퓨터 키보드로 잠금 풀기: 숫자(키패드 포함)·Backspace·Esc */
+document.addEventListener('keydown',e=>{
+  const lock=document.getElementById('lock');
+  if(!lock||lock.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey)return;
+  let k=null;
+  if(/^[0-9]$/.test(e.key))k=e.key;
+  else if(/^Numpad[0-9]$/.test(e.code))k=e.code.slice(-1);
+  else if(e.key==='Backspace'||e.key==='Delete')k='⌫';
+  else if(e.key==='Escape'){pin='';drawPin();e.preventDefault();return}
+  if(k===null)return;
+  e.preventDefault();
+  const btn=[...document.querySelectorAll('#pad button')].find(b=>b.textContent===k);
+  if(btn){btn.classList.add('press');setTimeout(()=>btn.classList.remove('press'),130)}
+  pinKey(k);
+});
 function drawPin(){document.querySelectorAll('#pdots i').forEach((el,i)=>el.classList.toggle('f',i<pin.length))}
 function unlock(){document.getElementById('lock').style.display='none';document.getElementById('app').style.display='';document.getElementById('nav').style.display='';render();if(typeof startSync==='function')startSync()}
 function lockNow(){sessionStorage.removeItem('hr_unlocked');pin='';drawPin();document.getElementById('lock').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('nav').style.display='none'}
