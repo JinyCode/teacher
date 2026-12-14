@@ -422,22 +422,26 @@ function calMonth(){
   for(let d=1;d<=days;d++){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
     const evs=eventsOn(ds);const hak=evs.some(e=>e.cat==='학사');const oth=evs.some(e=>e.cat!=='학사');
-    const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;
+    const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;
     cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
-      <b>${d}</b><span class="md">${oth?'<i class="e"></i>':''}${tk?'<i class="t"></i>':''}${cs?'<i class="c"></i>':''}</span></button>`;
+      <b>${d}</b><span class="md">${oth?'<i class="e"></i>':''}${tk?'<i class="t"></i>':''}${cs?'<i class="c"></i>':''}${sb?'<i class="s"></i>':''}</span></button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
-    <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span class="muted">· 날짜 두 번 누르면 추가</span></div>
+    <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span class="muted">· 날짜 두 번 누르면 추가</span></div>
   </div>`;
 }
 /* 하루 목록: 일정 → 업무(시간순) → 상담 */
+function subsOn(d){return (S.submissions||[]).filter(x=>x.due===d)}
+function subAgRow(x){const st=subStat(x);const fin=x.closed||!st.missing.length;
+  return `<button class="ag ag-ev" onclick="openSubmit('${x.id}')"><i style="background:#7FCFB3"></i><span class="agt"><b>📮 ${esc(x.title)} 마감</b><small style="color:${fin?'#3C7A66':'#B0476A'}">${fin?(x.closed&&st.missing.length?'마감함 · 미제출 '+st.missing.length+'명':'모두 냈어요 ✓'):'제출 '+st.done.length+'/'+st.total+' · 미제출 '+st.missing.length+'명'}</small></span></button>`}
 function agendaItems(d){
   const evs=eventsOn(d),tk=tasksOn(d),cs=counselsOn(d);
   let h='';
   evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];h+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${esc(e.title)}</b><small>${c.label}${e.time?' · '+e.time:''}${e.endDate&&e.endDate!==e.date?' · '+kdate(e.date,false)+'~'+kdate(e.endDate,false):''}${e.cat==='마감'?' · '+dday(e.endDate||e.date):''}</small></span></button>`});
   tk.forEach(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];h+=`<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}${k.memo?' · '+esc(k.memo):''}</small></span></div>`});
+  subsOn(d).forEach(x=>{h+=subAgRow(x)});
   cs.forEach(c=>{h+=`<button class="ag ag-ev" onclick="openCounsel('${c.id}')"><i style="background:#F2A7C8"></i><span class="agt"><b>💬 ${esc(sname(c.sid))} 상담</b><small>${cStatus(c)}${c.time?' · '+esc(c.time):''}${c.topic?' · '+esc(c.topic):''}</small></span></button>`});
   return h;
 }
@@ -453,7 +457,7 @@ function dayAgenda(d){
 /* 목록 보기 */
 function calList(){
   const t=today();const f=listFilter;
-  const chips=[['all','전체'],['task','📋 업무'],['hak','🏫 학사일정'],['event','🗓️ 일정']].map(([k,l])=>`<button class="chip sm ${f===k?'on':''}" onclick="listFilter='${k}';render()">${l}</button>`).join('');
+  const chips=[['all','전체'],['task','📋 업무'],['hak','🏫 학사일정'],['event','🗓️ 일정'],['sub','📮 제출물']].map(([k,l])=>`<button class="chip sm ${f===k?'on':''}" onclick="listFilter='${k}';render()">${l}</button>`).join('');
   const over=(S.tasks||[]).filter(k=>!k.done&&k.date<t).sort((a,b)=>a.date.localeCompare(b.date));
   let h=`<div class="chips" style="margin-bottom:12px">${chips}</div>`;
   if((f==='all'||f==='task')&&over.length)h+=`<div class="card agenda"><div class="aghead"><h3>⏰ 밀린 업무</h3><span class="tbsum" style="background:#FFF0F2;color:#B0476A">${over.length}개</span></div>${over.map(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<div class="ag ag-tk"><button class="agbox" style="border-color:${c.color}" onclick="togTask('${k.id}',event)"></button><span class="agt" onclick="openTask('${k.id}')"><b>${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label} · ${kdate(k.date,false)}</small></span></div>`}).join('')}</div>`;
@@ -464,6 +468,7 @@ function calList(){
     else{
       const evs=eventsOn(d).filter(e=>f==='hak'?e.cat==='학사':f==='event'?e.cat!=='학사':false);
       const tk=f==='task'?tasksOn(d):[];
+      if(f==='sub')subsOn(d).forEach(x=>{it+=subAgRow(x)});
       evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];it+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${esc(e.title)}</b><small>${c.label}${e.time?' · '+e.time:''}</small></span></button>`});
       tk.forEach(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];it+=`<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}</small></span></div>`});
     }
@@ -471,7 +476,8 @@ function calList(){
     const dw=parse(d).getDay();
     h+=`<div class="lday"><button class="ldh ${dw===0?'sun':dw===6?'sat':''}" onclick="calSel='${d}';const x=parse('${d}');calY=x.getFullYear();calM=x.getMonth();setCalMode('month')"><b>${kdate(d)}</b><span>${i===0?'오늘':i===1?'내일':'D-'+i}</span></button>${it}</div>`;
   }
-  if(!any)h+=`<div class="card"><div class="empty">앞으로 ${listDays}일 동안 ${f==='task'?'업무가':f==='hak'?'학사일정이':f==='event'?'일정이':'할 일이'} 없어요</div></div>`;
+  if(f==='sub'){const nod=(S.submissions||[]).filter(x=>!x.due&&!x.closed&&subStat(x).missing.length);if(nod.length)h+=`<div class="lday"><button class="ldh" onclick="go('more','submit')"><b>마감일 없음</b><span>제출물 ›</span></button>${nod.map(subAgRow).join('').replace(/ 마감<\/b>/g,'</b>')}</div>`}
+  if(!any)h+=`<div class="card"><div class="empty">앞으로 ${listDays}일 동안 ${f==='task'?'업무가':f==='hak'?'학사일정이':f==='event'?'일정이':f==='sub'?'마감하는 제출물이':'할 일이'} 없어요</div></div>`;
   h+=`<div class="row" style="gap:8px;margin-top:4px">${listDays<120?`<button class="btn soft sm" style="flex:1" onclick="listDays+=30;render()">＋30일 더 보기</button>`:''}${f==='hak'?`<button class="btn sm" style="flex:1" onclick="openHakBulk()">📋 학사일정 한 번에 등록</button>`:''}</div>`;
   return h;
 }
