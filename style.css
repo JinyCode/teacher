@@ -484,3 +484,17 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .ckcats button{flex:none;font-size:12.5px;padding:5px 10px;border-radius:12px;background:var(--p0);border:1.5px solid var(--p2);white-space:nowrap}
 .ckcats button.on{background:var(--gb);border-color:var(--gc);font-weight:bold}
 .ckcats{flex-wrap:wrap;overflow:visible}
+
+/* 조·종례 분류 아이콘 */
+.ckicons{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-top:10px}
+.cki{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 6px;border-radius:15px;background:var(--gb);border:2px solid transparent}
+.cki .ie{font-size:22px;line-height:1.1}
+.cki .il{font-size:11px;color:var(--sub)}
+.cki .ib{position:absolute;right:5px;top:3px;min-width:17px;height:17px;border-radius:9px;background:var(--gc);color:#fff;font-size:11px;line-height:17px;text-align:center;padding:0 4px}
+.cki.fin .ib{background:#C9C4D6}
+.cki.on{border-color:var(--gc);box-shadow:0 3px 8px rgba(110,86,176,.2);transform:translateY(-1px)}
+.cki:active{transform:scale(.96)}
+.ckcats{flex-wrap:nowrap;align-items:center;gap:4px}
+.ckcats button{width:34px;height:38px;padding:0;font-size:17px;border-radius:11px;flex:none}
+.ckcats input{flex:1;min-width:0;padding:8px 10px}
+.ckcats .btn{width:auto;height:auto;padding:8px 12px;font-size:13px}

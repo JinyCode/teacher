@@ -428,24 +428,24 @@ function chkCat(x){
 function chkRow(key,x,d,full){
   return `<div class="chk ${x.done?'done':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span>${full?`<button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
 }
+let CK_OPEN=localStorage.getItem('hr_ck_open')||'';
+function ckToggle(c){CK_OPEN=CK_OPEN===c?'':c;localStorage.setItem('hr_ck_open',CK_OPEN);render()}
 function chkGroups(key,d,full){
   const cl=ensureDay(d);const list=cl[key];
   const sw=swapsOn(d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
-  let h='';
-  Object.entries(CK_CATS).forEach(([c,info])=>{
-    const items=list.filter(x=>chkCat(x)===c);
-    const auto=c==='교체'?sw:[];
-    if(!items.length&&!auto.length)return;
-    const dn=items.filter(x=>x.done).length;
-    h+=`<div class="ckg" style="--gc:${info.c};--gb:${info.bg}"><div class="ckgh"><span>${info.e} ${info.label}</span>${items.length?`<small>${dn}/${items.length}</small>`:''}</div>
-      ${auto.map(w=>{const dow=parse(d).getDay();const base=(dow>=1&&dow<=5)?baseCell('cls',dow,w.period):'';return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):'수업 없음'}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
-      ${items.map(x=>chkRow(key,x,d,full)).join('')}</div>`;
-  });
-  return h||`<div class="empty">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
+  const groups=Object.entries(CK_CATS).map(([c,info])=>{const items=list.filter(x=>chkCat(x)===c);const auto=c==='교체'?sw:[];return {c,info,items,auto}}).filter(g=>g.items.length||g.auto.length);
+  if(!groups.length)return `<div class="empty">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
+  const icons=`<div class="ckicons">${groups.map(g=>{const left=g.items.filter(x=>!x.done).length;const n=g.items.length+g.auto.length;
+    return `<button class="cki ${CK_OPEN===g.c?'on':''} ${!left&&!g.auto.length?'fin':''}" style="--gc:${g.info.c};--gb:${g.info.bg}" title="${g.info.label}" onclick="ckToggle('${g.c}')"><span class="ie">${g.info.e}</span><span class="il">${g.info.label.replace(' 관련','').replace('사항','')}</span><b class="ib">${g.auto.length&&!g.items.length?g.auto.length:left?left:'✓'}</b></button>`}).join('')}</div>`;
+  const g=groups.find(x=>x.c===CK_OPEN);
+  const body=g?`<div class="ckg" style="--gc:${g.info.c};--gb:${g.info.bg}"><div class="ckgh"><span>${g.info.e} ${g.info.label}</span>${g.items.length?`<small>${g.items.filter(x=>x.done).length}/${g.items.length}</small>`:''}</div>
+      ${g.auto.map(w=>{const dow=parse(d).getDay();const base=(dow>=1&&dow<=5)?baseCell('cls',dow,w.period):'';return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):'수업 없음'}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
+      ${g.items.map(x=>chkRow(key,x,d,full)).join('')}</div>`:`<p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">아이콘을 누르면 펼쳐져요</p>`;
+  return icons+body;
 }
 function chkAddLine(key,d){
-  return `<div class="ckadd"><div class="ckcats">${Object.entries(CK_CATS).filter(([c])=>c!=='기타').map(([c,i])=>`<button class="${CK_ADD_CAT===c?'on':''}" style="--gc:${i.c};--gb:${i.bg}" onclick="CK_ADD_CAT='${c}';document.querySelectorAll('.ckcats button').forEach(b=>b.classList.toggle('on',b===this));const e=document.getElementById('add_${key}');e.placeholder='${i.label} 추가';e.focus()">${i.e} ${i.label}</button>`).join('')}</div>
-    <div class="addline" style="margin-top:6px"><input id="add_${key}" placeholder="${CK_CATS[CK_ADD_CAT].label} 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${d}';addChk('${key}')}"><button class="btn sm" onclick="chkDate='${d}';addChk('${key}')">추가</button></div></div>`;
+  return `<div class="ckadd"><div class="ckcats">${Object.entries(CK_CATS).filter(([c])=>c!=='기타').map(([c,i])=>`<button class="${CK_ADD_CAT===c?'on':''}" title="${i.label}" style="--gc:${i.c};--gb:${i.bg}" onclick="CK_ADD_CAT='${c}';document.querySelectorAll('.ckcats button').forEach(b=>b.classList.toggle('on',b===this));const e=document.getElementById('add_${key}');e.placeholder='${i.label} 추가';e.focus()">${i.e}</button>`).join('')}
+    <input id="add_${key}" placeholder="${CK_CATS[CK_ADD_CAT].label} 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${d}';CK_OPEN=CK_ADD_CAT;localStorage.setItem('hr_ck_open',CK_OPEN);addChk('${key}')}"><button class="btn sm" onclick="chkDate='${d}';CK_OPEN=CK_ADD_CAT;localStorage.setItem('hr_ck_open',CK_OPEN);addChk('${key}')">추가</button></div></div>`;
 }
 function viewCheck(){
   const cl=ensureDay(chkDate);
