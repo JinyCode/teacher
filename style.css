@@ -426,3 +426,11 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .alist span{font-size:13px;background:#FFF3E4;color:#7A4A1E;border-radius:9px;padding:2px 8px}
 .seg2.small button small{font-family:'Gowun Dodum';font-size:11px;opacity:.75}
 .seg2.small .nowtag{font-size:10px;padding:0 6px}
+
+/* 달력 하루 목록: 업무 접기 */
+.cal-tk{margin-top:6px;border-radius:14px;background:var(--p0)}
+.cal-tkh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;font-family:'Jua';font-size:15px;color:var(--p5)}
+.cal-tkh .tbsum{margin-left:auto}
+.cal-tkh .tbarrow{font-size:14px;color:var(--p4);transition:transform .25s;transform:rotate(-90deg)}
+.cal-tk.open .tbarrow{transform:none}
+.cal-tkb{padding:0 10px 4px}

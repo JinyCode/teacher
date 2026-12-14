@@ -417,6 +417,7 @@ function toggleTaskBox(){TASK_OPEN=!TASK_OPEN;localStorage.setItem('hr_task_open
 /* ========== 📅 달력 (간단 버전) ==========
    [달력] 한 달 보기 + 고른 날의 할 일 한 장
    [목록] 밀린 업무 + 앞으로 30일을 날짜별로 */
+let CAL_TK_OPEN=localStorage.getItem('hr_cal_tk')==='1';
 let calMode=localStorage.getItem('hr_cal_mode')||'month', listFilter='all', listDays=30;
 function setCalMode(m){calMode=m;localStorage.setItem('hr_cal_mode',m);render()}
 function viewCal(){
@@ -443,8 +444,8 @@ function calMonth(){
 function subsOn(d){return (S.submissions||[]).filter(x=>x.due===d)}
 function subAgRow(x){const st=subStat(x);const fin=x.closed||!st.missing.length;
   return `<button class="ag ag-ev" onclick="openSubmit('${x.id}')"><i style="background:#7FCFB3"></i><span class="agt"><b>📮 ${esc(x.title)} 마감</b><small style="color:${fin?'#3C7A66':'#B0476A'}">${fin?(x.closed&&st.missing.length?'마감함 · 미제출 '+st.missing.length+'명':'모두 냈어요 ✓'):'제출 '+st.done.length+'/'+st.total+' · 미제출 '+st.missing.length+'명'}</small></span></button>`}
-function agendaItems(d){
-  const evs=eventsOn(d),tk=tasksOn(d),cs=counselsOn(d);
+function agendaItems(d,noTasks){
+  const evs=eventsOn(d),tk=noTasks?[]:tasksOn(d),cs=counselsOn(d);
   let h='';
   evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];h+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${esc(e.title)}</b><small>${c.label}${e.time?' · '+e.time:''}${e.endDate&&e.endDate!==e.date?' · '+kdate(e.date,false)+'~'+kdate(e.endDate,false):''}${e.cat==='마감'?' · '+dday(e.endDate||e.date):''}</small></span></button>`});
   tk.forEach(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];h+=`<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}${k.memo?' · '+esc(k.memo):''}</small></span></div>`});
@@ -454,10 +455,12 @@ function agendaItems(d){
 }
 function dayAgenda(d){
   const att=Object.keys(S.attendance[d]||{}).length;const sw=swapsOn(d).length;
-  const items=agendaItems(d);const tk=tasksOn(d);const left=tk.filter(k=>!k.done).length;
+  const items=agendaItems(d,true);const tk=tasksOn(d);const left=tk.filter(k=>!k.done).length;
+  const tkBox=tk.length?`<div class="cal-tk ${CAL_TK_OPEN?'open':''}"><button class="cal-tkh" onclick="CAL_TK_OPEN=!CAL_TK_OPEN;localStorage.setItem('hr_cal_tk',CAL_TK_OPEN?'1':'0');render()"><span>📋 업무 ${tk.length}개</span><span class="tbsum">${left?left+'개 남음':'모두 완료 ✓'}</span><span class="tbarrow">▾</span></button>
+    ${CAL_TK_OPEN?`<div class="cal-tkb">${tk.map(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}${k.memo?' · '+esc(k.memo):''}</small></span></div>`}).join('')}</div>`:''}</div>`:'';
   return `<div class="card agenda">
     <div class="aghead"><h3>${kdate(d)}</h3><span class="tbsum">${d===today()?'오늘':dday(d)}${tk.length?` · 업무 ${left?left+'개 남음':'완료 ✓'}`:''}</span><button class="btn sm" onclick="openTask(null,'${d}')">＋ 추가</button></div>
-    ${items||'<div class="empty">비어 있어요 · ＋ 추가로 업무나 일정을 넣어요</div>'}
+    ${items}${tkBox}${!items&&!tkBox?'<div class="empty">비어 있어요 · ＋ 추가로 업무나 일정을 넣어요</div>':''}
     ${att||sw?`<div class="agfoot">${att?`<button onclick="attDate='${d}';go('att')">✅ 출결 ${att}명 ›</button>`:''}${sw?`<button onclick="ttDate='${d}';ttView='day';go('more','timetable')">🔄 수업 교체 ${sw}건 ›</button>`:''}</div>`:''}
   </div>`;
 }
