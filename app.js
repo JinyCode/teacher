@@ -258,8 +258,8 @@ function viewHome(){
   const att=Object.entries(S.attendance[t]||{});
   const pend=pendingDocs();
   const dls=S.events.filter(e=>e.cat==='마감'&&(e.endDate||e.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
-  const ACT=activeStudents();const subDone=s=>ACT.filter(a=>s.done&&s.done[a.id]).length;
-  const subs=S.submissions.filter(s=>ACT.length&&subDone(s)<ACT.length);
+  const ACT=activeStudents();
+  const subs=S.submissions.filter(s=>ACT.length&&!s.closed&&subStat(s).missing.length);
   const d=parse(t);
   const greet=['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   return `
@@ -295,7 +295,7 @@ function viewHome(){
   </div>
 
   ${subs.length?`<div class="card"><h3>📮 제출물 미완료 <span class="more" onclick="go('more','submit')">보기 ›</span></h3>
-    ${subs.map(s=>{const n=subDone(s);return `<div class="row between" style="padding:5px 0"><span>${esc(s.title)}</span><span class="muted">${n}/${ACT.length}명</span></div>`}).join('')}</div>`:''}
+    ${subs.map(s=>{const st=subStat(s);return `<button class="row between" style="padding:6px 0;width:100%;text-align:left" onclick="go('more','submit');setTimeout(()=>openSubmit('${s.id}'),0)"><span>${esc(s.title)}${s.due?` <span class="muted" style="font-size:12px">${dday(s.due)}</span>`:''}</span><span class="muted">미제출 ${st.missing.length}명</span></button>`}).join('')}</div>`:''}
   `;
 }
 function periodText(r){
@@ -1076,27 +1076,94 @@ function homeCounsel(){
 }
 function delCounsel(id){if(!confirm('이 상담 기록을 삭제할까요?'))return;S.counsel=S.counsel.filter(x=>x.id!==id);save();closeModal()}
 
-/* --- 제출물 체크 --- */
+/* --- 제출물 체크 (쉽게 관리) --- */
+let subTab='open', subFilter='all', subMode='done';
+function subStat(s){
+  s.done=s.done||{};s.ex=s.ex||{};
+  const ACT=activeStudents();const ex=ACT.filter(a=>s.ex[a.id]);const tgt=ACT.filter(a=>!s.ex[a.id]);
+  const done=tgt.filter(a=>s.done[a.id]);const missing=tgt.filter(a=>!s.done[a.id]);
+  return {total:tgt.length,done,missing,ex,pct:tgt.length?Math.round(done.length/tgt.length*100):100};
+}
+function subDdayTag(s){
+  if(!s.due)return '';const n=diff(today(),s.due);
+  const bg=n<0?'#FFC0C8':n<=1?'#FFE58F':'var(--p2)';const fg=n<0?'#9B3B4E':n<=1?'#6B5212':'var(--p5)';
+  return `<span class="tag" style="background:${bg};color:${fg};font-family:Jua">${n<0?Math.abs(n)+'일 지남':n===0?'오늘 마감':'D-'+n}</span>`;
+}
 function pSubmit(){
-  const ACT=activeStudents();const N=ACT.length;
-  return `<div class="card"><h3>📮 제출물 체크</h3>
-    ${S.submissions.length?[...S.submissions].reverse().map(s=>{const n=ACT.filter(a=>s.done&&s.done[a.id]).length;const p=N?Math.round(n/N*100):0;
-      return `<button style="width:100%;text-align:left;padding:10px;border-radius:14px;background:var(--p0);margin-bottom:8px" onclick="openSubmit('${s.id}')">
-        <div class="row between"><b>${esc(s.title)}</b><span class="muted">${n}/${N}명</span></div>
-        ${s.due?`<div class="muted">마감 ${kdate(s.due,false)} · ${dday(s.due)}</div>`:''}<div class="prog"><i style="width:${p}%"></i></div></button>`}).join(''):'<div class="empty">가정통신문 회신, 동의서 등을 추가해 보세요</div>'}
-    <div class="addline"><input id="sub_title" placeholder="제출물 이름"><span style="width:150px;flex:none">${dateField('sub_due','',true)}</span><button class="btn sm" onclick="addSubmit()">추가</button></div>
-  </div>`;
+  const all=[...S.submissions].reverse();
+  const isDone=s=>s.closed||!subStat(s).missing.length;
+  const open=all.filter(s=>!isDone(s)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const done=all.filter(isDone);
+  const list=subTab==='open'?open:done;
+  return `<div class="seg2"><button class="${subTab==='open'?'on':''}" onclick="subTab='open';render()">📮 걷는 중 ${open.length}</button><button class="${subTab==='done'?'on':''}" onclick="subTab='done';render()">✅ 다 걷음 ${done.length}</button></div>
+    ${!activeStudents().length?`<div class="card"><div class="empty">학생 명단을 먼저 등록해 주세요<br><br><button class="btn" onclick="go('more','students')">학생 명단 등록하기</button></div></div>`:''}
+    ${list.length?list.map(s=>{const st=subStat(s);
+      return `<div class="card subcard ${s.closed?'closed':''}" onclick="openSubmit('${s.id}')">
+        <div class="row" style="gap:8px"><b class="jua" style="font-size:17px;color:var(--p5);flex:1">${esc(s.title)}</b>${subDdayTag(s)}<button class="subedit" onclick="event.stopPropagation();editSubmit('${s.id}')">✏️</button></div>
+        ${s.memo?`<div class="muted" style="margin-top:2px">${esc(s.memo)}</div>`:''}
+        <div class="row between" style="margin-top:8px"><span style="font-size:14px">제출 <b>${st.done.length}</b> / ${st.total}명${st.ex.length?` <span class="muted">· 면제 ${st.ex.length}</span>`:''}</span><span class="jua" style="color:var(--p5)">${st.pct}%</span></div>
+        <div class="prog"><i style="width:${st.pct}%"></i></div>
+        ${st.missing.length&&!s.closed?`<div class="missing">미제출 ${st.missing.length}명 · ${st.missing.slice(0,6).map(a=>esc(a.name)).join(', ')}${st.missing.length>6?' 외':''}</div>`:s.closed&&st.missing.length?`<div class="muted" style="margin-top:6px">마감함 · 미제출 ${st.missing.length}명</div>`:'<div class="muted" style="margin-top:6px;color:#3C7A66">모두 냈어요 🎉</div>'}
+      </div>`}).join(''):`<div class="card"><div class="empty">${subTab==='open'?'걷고 있는 제출물이 없어요':'다 걷은 제출물이 없어요'}</div></div>`}
+    <button class="fab" onclick="editSubmit()">＋</button>`;
 }
-function addSubmit(){const t=document.getElementById('sub_title').value.trim();if(!t){toast('제출물 이름을 입력해 주세요');return}S.submissions.push({id:uid(),title:t,due:document.getElementById('sub_due').value,done:{}});save();render()}
+function editSubmit(id){
+  const s=id?S.submissions.find(x=>x.id===id):{title:'',due:'',memo:''};M={id:id||null,back:document.getElementById('modal').classList.contains('show')&&id};
+  openModal(`<h2>${id?'✏️ 제출물 수정':'📮 새 제출물'}</h2>
+    <label class="lb">제출물 이름</label><input id="sb_title" value="${esc(s.title)}" placeholder="예: 진로희망서, 체험학습 동의서">
+    <div class="chips" style="margin-top:6px">${['가정통신문 회신','동의서','진로희망서','과제','설문지'].map(t=>`<button class="chip sm" onclick="document.getElementById('sb_title').value='${t}'">${t}</button>`).join('')}</div>
+    <label class="lb">마감일 (선택)</label>${dateField('sb_due',s.due||'',true)}
+    <label class="lb">메모 (선택)</label><input id="sb_memo" value="${esc(s.memo||'')}" placeholder="예: 담임에게 직접 제출, 원본 필요">
+    <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delSubmit('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="${id?`openSubmit('${id}')`:'closeModal()'}">취소</button><button class="btn" style="flex:2" onclick="saveSubmit()">저장</button></div>`);
+  if(!id)setTimeout(()=>document.getElementById('sb_title')?.focus(),80);
+}
+function saveSubmit(){
+  const title=document.getElementById('sb_title').value.trim();if(!title){toast('제출물 이름을 입력해 주세요');return}
+  const data={title,due:document.getElementById('sb_due').value,memo:document.getElementById('sb_memo').value.trim()};
+  let id=M.id;
+  if(id)Object.assign(S.submissions.find(x=>x.id===id),data);
+  else{id=uid();S.submissions.push({id,...data,done:{},ex:{},created:today()});subTab='open'}
+  save();toast(M.id?'수정했어요 ✏️':'제출물을 만들었어요 📮');openSubmit(id);
+}
 function openSubmit(id){
-  const s=S.submissions.find(x=>x.id===id);M={id};
-  const n=activeStudents().filter(a=>s.done[a.id]).length;
-  openModal(`<h2>📮 ${esc(s.title)}</h2><div class="muted" id="sub_cnt">${n} / ${activeStudents().length}명 제출 · 이름을 눌러 체크</div>
-    <div class="subgrid" style="margin-top:12px">${activeStudents().map(st=>`<button class="${s.done[st.id]?'on':''}" onclick="togSub('${st.id}',this)">${esc(st.no)} ${esc(st.name)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="delSubmit('${id}')">삭제</button><button class="btn soft" style="flex:1" onclick="allSub()">전원 제출</button><button class="btn" style="flex:1" onclick="closeModal()">완료</button></div>`);
+  const s=S.submissions.find(x=>x.id===id);if(!s)return;
+  const sh=document.getElementById('sheet');const keep=M&&M.id===id&&document.getElementById('modal').classList.contains('show')?[sh.scrollTop,(sh.querySelector('.subgrid2')||{}).scrollTop||0]:null;
+  M={id};
+  const st=subStat(s);
+  const show=activeStudents().filter(a=>subFilter==='all'||(subFilter==='miss'?!s.done[a.id]&&!s.ex[a.id]:s.done[a.id]));
+  openModal(`<div class="row" style="gap:8px"><h2 style="flex:1;margin:0">📮 ${esc(s.title)}</h2>${subDdayTag(s)}<button class="subedit" onclick="editSubmit('${id}')">✏️ 수정</button></div>
+    ${s.due||s.memo?`<div class="muted" style="margin-top:4px">${s.due?'마감 '+kdate(s.due):''}${s.due&&s.memo?' · ':''}${esc(s.memo||'')}</div>`:''}
+    <div class="sumchips" style="margin-top:12px"><div class="statbox" style="background:#E6F7F0"><b style="color:#2F6B57">${st.done.length}</b><span class="muted">제출</span></div><div class="statbox" style="background:#FFF0F2"><b style="color:#B0476A">${st.missing.length}</b><span class="muted">미제출</span></div><div class="statbox"><b>${st.ex.length}</b><span class="muted">면제</span></div></div>
+    <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <div class="seg2 small" style="flex:1;margin:0"><button class="${subFilter==='all'?'on':''}" onclick="subFilter='all';openSubmit('${id}')">전체</button><button class="${subFilter==='miss'?'on':''}" onclick="subFilter='miss';openSubmit('${id}')">미제출</button><button class="${subFilter==='done'?'on':''}" onclick="subFilter='done';openSubmit('${id}')">제출</button></div>
+      <div class="seg2 small" style="margin:0"><button class="${subMode==='done'?'on':''}" style="padding:8px 10px" onclick="subMode='done';openSubmit('${id}')">✓ 체크</button><button class="${subMode==='ex'?'on':''}" style="padding:8px 10px" onclick="subMode='ex';openSubmit('${id}')">면제</button></div></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">${subMode==='done'?'이름을 누르면 제출 ↔ 미제출이 바뀌어요':'이름을 누르면 면제(전학·해당 없음 등) ↔ 해제가 바뀌어요'}</p>
+    <div class="subgrid2">${show.length?show.map(a=>`<button class="${s.ex[a.id]?'ex':s.done[a.id]?'on':''}" onclick="togSub('${a.id}')"><span class="sn">${esc(a.no||'')}</span>${esc(a.name)}${s.done[a.id]&&!s.ex[a.id]?'<i>✓</i>':''}</button>`).join(''):'<div class="empty" style="grid-column:1/-1">해당 학생이 없어요</div>'}</div>
+    ${st.missing.length?`<div class="row" style="gap:8px;margin-top:12px"><button class="btn soft sm" style="flex:1" onclick="subToJong('${id}')">📢 미제출 학생 종례에 안내</button><button class="btn soft sm" style="flex:1" onclick="subCopy('${id}')">📋 미제출 명단 복사</button></div>`:''}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft sm" style="flex:1" onclick="allSub()">전원 제출</button><button class="btn soft sm" style="flex:1" onclick="toggleClose('${id}')">${s.closed?'다시 걷기':'마감하기'}</button></div>
+    <button class="btn full" style="margin-top:12px" onclick="closeModal()">완료</button>`);
+  if(keep){sh.scrollTop=keep[0];const g=sh.querySelector('.subgrid2');if(g)g.scrollTop=keep[1]}
 }
-function togSub(sid,el){const s=S.submissions.find(x=>x.id===M.id);s.done[sid]=!s.done[sid];el.classList.toggle('on',s.done[sid]);save();document.getElementById('sub_cnt').textContent=`${activeStudents().filter(a=>s.done[a.id]).length} / ${activeStudents().length}명 제출 · 이름을 눌러 체크`}
-function allSub(){const s=S.submissions.find(x=>x.id===M.id);activeStudents().forEach(st=>s.done[st.id]=true);save();openSubmit(M.id)}
+function togSub(sid){
+  const s=S.submissions.find(x=>x.id===M.id);s.done=s.done||{};s.ex=s.ex||{};
+  if(subMode==='ex'){s.ex[sid]=!s.ex[sid];if(s.ex[sid])delete s.done[sid]}
+  else{if(s.ex[sid])delete s.ex[sid];s.done[sid]=!s.done[sid]}
+  save();const st=subStat(s);if(!st.missing.length&&subMode==='done')toast('모두 냈어요 🎉');openSubmit(M.id);
+}
+function allSub(){const s=S.submissions.find(x=>x.id===M.id);activeStudents().forEach(st=>{if(!s.ex||!s.ex[st.id])s.done[st.id]=true});save();openSubmit(M.id)}
+function toggleClose(id){const s=S.submissions.find(x=>x.id===id);s.closed=!s.closed;save();toast(s.closed?'마감했어요 · 다 걷음으로 옮겼어요':'다시 걷는 중으로 옮겼어요');openSubmit(id)}
+function subToJong(id){
+  const s=S.submissions.find(x=>x.id===id);const st=subStat(s);const cl=ensureDay(today());
+  cl.jong.push({id:uid(),text:`📮 ${s.title} 미제출 ${st.missing.length}명 확인${s.due?' (마감 '+kdate(s.due,false)+')':''}`,done:false,sids:st.missing.map(a=>a.id)});
+  save();toast('오늘 종례 할 일에 넣었어요 (미제출 학생 연결) 🌙');
+}
+function subCopy(id){
+  const s=S.submissions.find(x=>x.id===id);const st=subStat(s);
+  const txt=`[${s.title}] 미제출 ${st.missing.length}명${s.due?' · 마감 '+kdate(s.due,false):''}\n${st.missing.map(a=>(a.no?a.no+'번 ':'')+a.name).join(', ')}`;
+  const ok=()=>toast('미제출 명단을 복사했어요 📋');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>fallbackCopy(txt,ok));else fallbackCopy(txt,ok);
+}
 function delSubmit(id){if(!confirm('이 제출물을 삭제할까요?'))return;S.submissions=S.submissions.filter(x=>x.id!==id);save();closeModal()}
 
 /* --- 전달사항 --- */

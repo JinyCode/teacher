@@ -384,3 +384,16 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .ldh span{font-size:12px;color:var(--sub)}
 .mc.hak::before{top:auto;bottom:1px;left:6px;right:6px}
 .mleg i.h{width:12px;height:3px;border-radius:2px}
+
+/* 제출물 */
+.subcard{cursor:pointer}
+.subcard.closed{opacity:.75}
+.subedit{font-size:13px;color:var(--p5);background:var(--p1);border-radius:10px;padding:4px 9px;white-space:nowrap}
+.missing{margin-top:8px;font-size:13px;color:#B0476A;background:#FFF6F7;border-radius:10px;padding:6px 9px}
+.subgrid2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;max-height:44vh;overflow:auto;padding:2px}
+.subgrid2 button{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:13px;background:#fff;border:2px solid var(--p2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subgrid2 button .sn{font-family:'Jua';font-size:11px;color:var(--p4)}
+.subgrid2 button.on{background:#E6F7F0;border-color:#9FD8C4;color:#2F6B57}
+.subgrid2 button.on i{position:absolute;right:4px;top:2px;font-style:normal;font-size:11px;color:#3C7A66}
+.subgrid2 button.ex{background:#F1F0F5;border-color:#E4E1EE;color:#A39CB5;text-decoration:line-through}
+.seg2 button{white-space:nowrap}
