@@ -303,3 +303,5 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .taskbox .tbbody>*{overflow:hidden}
 .taskbox.open .tbbody{grid-template-rows:1fr;margin-top:10px}
 .taskbox:not(.open) .tbbody{display:none}
+.slotb.sp0{background:#FFE9C7;color:#9A5B12}.slotb.sp5{background:#FFE4D1;color:#A0583A}.slotb.sp9{background:#E6DDF8;color:#6E56B0}
+.pchips{grid-template-columns:repeat(4,1fr)}
