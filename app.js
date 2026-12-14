@@ -1406,9 +1406,31 @@ function cleanCard(){
   const by={};q.forEach(x=>{(by[x.sid]=by[x.sid]||[]).push(x)});
   const ids=Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||99)-(+(stu(b)?.no)||99));
   return `<div class="card cleanq"><h3>🧹 조회 지각 · 청소 대기 <span class="tbsum" style="font-family:'Gowun Dodum'">${ids.length}명</span></h3>
-    <p class="muted" style="margin:-4px 0 6px;font-size:12px">청소를 하면 <b>청소 완료</b>를 눌러요 · 클리어돼요</p>
-    ${ids.map(sid=>{const L=by[sid];return `<div class="cqrow"><span class="rn"><b>${esc(sname(sid))}</b><small>${L.map(x=>kdate(x.d,false).replace('월 ','/').replace('일','')).join(' · ')}${L.length>1?` · <b style="color:#B0476A">${L.length}번</b>`:''}</small></span><button class="btn sm cqbtn" onclick="markCleaned('${sid}',event)">🧹 청소 완료</button></div>`}).join('')}
+    <p class="muted" style="margin:-4px 0 6px;font-size:12px">청소를 시키면 <b>🧹 청소</b>를 눌러 어떤 청소였는지 적고 클리어해요</p>
+    ${ids.map(sid=>{const L=by[sid];return `<div class="cqrow"><span class="rn"><b>${esc(sname(sid))}</b><small>${L.map(x=>kdate(x.d,false).replace('월 ','/').replace('일','')).join(' · ')}${L.length>1?` · <b style="color:#B0476A">${L.length}번</b>`:''}</small></span><button class="btn sm cqbtn" onclick="openCleanClear(['${sid}'])">🧹 청소</button></div>`}).join('')}
+    ${ids.length>1?`<button class="btn full cqall" style="margin-top:10px" onclick="openCleanClear(${JSON.stringify(ids).replace(/"/g,"'")})">🧹 ${ids.length}명 한 번에 청소 · 클리어</button>`:''}
   </div>`;
+}
+/* 청소 시키고 클리어: 어떤 청소였는지 기록 */
+function openCleanClear(sids){
+  const qids=[...new Set(cleanQueue().map(x=>x.sid))];M={cc:[...sids]};
+  const tasks=[...new Set(['교실 바닥','칠판','복도','분리수거','창문·창틀','신발장','화장실',...CA().map(a=>a.name)])];
+  openModal(`<h2>🧹 어떤 청소를 시켰나요?</h2><div class="muted">기록하면 조회 지각이 클리어돼요</div>
+    <label class="lb">청소 내용</label><input id="cc_text" placeholder="예: 복도 쓸기, 분리수거">
+    <div class="chips" style="margin-top:6px">${tasks.map(t=>`<button class="chip sm" onclick="const e=document.getElementById('cc_text');e.value=e.value?e.value+', ${t}':'${t}'">${esc(t)}</button>`).join('')}</div>
+    <label class="lb">청소한 학생 <span style="font-size:11px">(누르면 빼거나 넣어요)</span></label>
+    <div class="spick ckp" id="cc_stu">${ccButtons(qids)}</div>
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCleanClear()">🧹 클리어</button></div>`);
+  setTimeout(()=>document.getElementById('cc_text')?.focus(),80);
+}
+function ccButtons(qids){return qids.map(id=>{const n=cleanQueue().filter(x=>x.sid===id).length;return `<button class="${M.cc.includes(id)?'pick':''}" onclick="ccTog('${id}')"><span class="sn">${esc(stu(id)?.no||'')}</span><b>${esc(stu(id)?.name||'')}</b><small>${n>1?n+'번':''}</small></button>`}).join('')}
+function ccTog(id){const i=M.cc.indexOf(id);if(i>=0)M.cc.splice(i,1);else M.cc.push(id);document.getElementById('cc_stu').innerHTML=ccButtons([...new Set(cleanQueue().map(x=>x.sid))])}
+function saveCleanClear(){
+  const task=document.getElementById('cc_text').value.trim();
+  if(!task){toast('어떤 청소를 시켰는지 적어 주세요');return}
+  if(!M.cc.length){toast('청소한 학생을 골라 주세요');return}
+  let n=0;cleanQueue().forEach(x=>{if(M.cc.includes(x.sid)){x.r.cleaned=today();x.r.cleanTask=task;n++}});
+  save();toast(`${M.cc.length}명 클리어 · ${task} 🧹`);closeModal();
 }
 function markCleaned(sid,ev){
   const q=cleanQueue().filter(x=>x.sid===sid);const n=q.length;
@@ -1419,13 +1441,13 @@ function markCleaned(sid,ev){
 function lateBar(d){
   const L=lateList(d);
   return `<div class="latebar"><button class="btn sm latebtn" onclick="openLateCheck('${d}')">⏰ 조회 지각</button>
-    <span class="latesum">${L.length?`<b>${L.length}</b>명 · ${L.map(([sid,r])=>esc(stu(sid)?.name||'')+(r.cleaned?' ✓':'')).join(', ')}`:'<span class="muted">조회 지각한 학생을 골라요</span>'}</span></div>`;
+    <span class="latesum">${L.length?`<b>${L.length}</b>명 · ${L.map(([sid,r])=>esc(stu(sid)?.name||'')+(r.cleaned?` ✓${r.cleanTask?'('+esc(r.cleanTask)+')':''}`:'')).join(', ')}`:'<span class="muted">조회 지각한 학생을 골라요</span>'}</span></div>`;
 }
 function openLateCheck(d){
   M={lateDate:d};const day=JL()[d]||{};const att=S.attendance[d]||{};
   openModal(`<h2>⏰ 조회 지각</h2><div class="muted">${kdate(d)} · 늦은 학생을 눌러요 (다시 누르면 취소)</div>
     <div class="spick" style="grid-template-columns:repeat(4,minmax(0,1fr))">${activeStudents().map(a=>{const r=day[a.id];const abs=att[a.id]&&att[a.id].kind==='결석';
-      return `<button class="${r?'late':abs?'other':''}" ${abs?'disabled':''} onclick="toggleLate('${a.id}')"><span class="sn">${esc(a.no||'')}</span><b>${esc(a.name)}</b><small>${r?(r.cleaned?'🧹 클리어':'⏰ 지각'):abs?'결석':''}</small></button>`}).join('')}</div>
+      return `<button class="${r?'late':abs?'other':''}" ${abs?'disabled':''} onclick="toggleLate('${a.id}')"><span class="sn">${esc(a.no||'')}</span><b>${esc(a.name)}</b><small>${r?(r.cleaned?'🧹 '+esc(r.cleanTask||'클리어'):'⏰ 지각'):abs?'결석':''}</small></button>`}).join('')}</div>
     <button class="btn full" style="margin-top:12px" onclick="closeModal()">완료 (${lateList(d).length}명)</button>`);
 }
 function toggleLate(sid){
