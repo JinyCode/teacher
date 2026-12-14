@@ -511,3 +511,10 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .ckcats .btn{background:var(--p4) !important;color:#fff !important;border:none !important;box-shadow:0 3px 0 var(--p5) !important;height:38px !important;padding:0 14px !important;border-radius:12px !important;font-family:'Jua';font-size:14px !important}
 .cki-s{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
 .cki-s svg{width:100%;height:100%}
+
+/* 수업 맞바꾸기 */
+.swbox{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px;border-radius:16px;background:var(--p0);border:2px solid var(--p2)}
+.swh{flex:none;width:28px;height:28px;border-radius:50%;background:var(--p4);color:#fff;font-family:'Jua';display:flex;align-items:center;justify-content:center}
+.swsub{margin-top:6px;font-size:13px;color:var(--p5)}
+.swarrow{text-align:center;font-family:'Jua';color:var(--p4);margin:6px 0 -4px}
+.swres{margin-top:12px;padding:10px 12px;border-radius:14px;background:#FFF7DB;color:#6B5212;font-size:13.5px;line-height:1.6}

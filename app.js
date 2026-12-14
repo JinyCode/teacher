@@ -418,10 +418,10 @@ const CK_CATS={
 let CK_ADD_CAT='전달';
 const CK_ICON={"학생": "<svg viewBox=\"0 0 32 32\"><path d=\"M6 11l10-5 10 5-10 5z\" fill=\"#6E56B0\"/><path d=\"M10 13v4.5c0 2 2.7 3.5 6 3.5s6-1.5 6-3.5V13\" fill=\"#FDEBF3\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"16\" cy=\"22.5\" r=\"5.5\" fill=\"#FFE4D1\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"22\" r=\".9\" fill=\"#6E56B0\"/><circle cx=\"18\" cy=\"22\" r=\".9\" fill=\"#6E56B0\"/><path d=\"M14.6 24.4q1.4 1 2.8 0\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"/><ellipse cx=\"12.4\" cy=\"23.6\" rx=\"1.1\" ry=\".7\" fill=\"#F7A8C4\"/><ellipse cx=\"19.6\" cy=\"23.6\" rx=\"1.1\" ry=\".7\" fill=\"#F7A8C4\"/><path d=\"M26 11v5\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"26\" cy=\"17\" r=\"1.2\" fill=\"#F2A7C8\"/></svg>", "전달": "<svg viewBox=\"0 0 32 32\"><path d=\"M6 13h4l11-6v18l-11-6H6a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z\" fill=\"#E9F2FC\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M9 19l1.6 6h3.2l-1.3-6\" fill=\"#fff\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M25 12.5q2 3.5 0 7\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M27.5 10q3.5 6 0 12\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"13.5\" cy=\"15.8\" r=\"1.1\" fill=\"#8DB8EC\"/></svg>", "교체": "<svg viewBox=\"0 0 32 32\"><rect x=\"4\" y=\"5\" width=\"11\" height=\"11\" rx=\"3.5\" fill=\"#F1EBFB\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"17\" y=\"16\" width=\"11\" height=\"11\" rx=\"3.5\" fill=\"#FFF1B8\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M19 7.5h4.5a2.5 2.5 0 0 1 2.5 2.5v3\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M23.5 11l2.5 2.5 2.5-2.5\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13 24.5H8.5A2.5 2.5 0 0 1 6 22v-3\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M3.5 21L6 18.5 8.5 21\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"9.5\" y=\"13.6\" font-size=\"7\" text-anchor=\"middle\" fill=\"#6E56B0\" font-family=\"Jua\">1</text><text x=\"22.5\" y=\"24.6\" font-size=\"7\" text-anchor=\"middle\" fill=\"#6E56B0\" font-family=\"Jua\">2</text></svg>", "통신": "<svg viewBox=\"0 0 32 32\"><rect x=\"4\" y=\"9\" width=\"24\" height=\"17\" rx=\"4\" fill=\"#E6F7F0\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M5 11l11 8 11-8\" fill=\"none\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"9\" y=\"4\" width=\"14\" height=\"9\" rx=\"2\" fill=\"#fff\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12 7.5h8M12 10h5\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M16 22.6s-2.8-1.6-2.8-3.4a1.4 1.4 0 0 1 2.8-.4 1.4 1.4 0 0 1 2.8.4c0 1.8-2.8 3.4-2.8 3.4z\" fill=\"#F38FB4\"/></svg>", "기타": "<svg viewBox=\"0 0 32 32\"><path d=\"M10 5h12l-2 8 4 4H8l4-4z\" fill=\"#FBF7E6\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16 17v10\" stroke=\"#6E56B0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"16\" cy=\"9\" r=\"1.2\" fill=\"#E0B84A\"/></svg>"};
 function chkCat(x){
+  if(x.cat==='교체')return '전달';
   if(x.cat&&CK_CATS[x.cat])return x.cat;
   const t=x.text||'';
   if(/가정통신|통신문|회신|동의서/.test(t))return '통신';
-  if(/교체|시간표|대강|보강/.test(t))return '교체';
   if((x.sids||[]).length||/^[🙋📅👑🎖🧹]/u.test(t)||/학생|출석|지각|결석|조퇴|상담|미제출/.test(t))return '학생';
   if(/안내|전달|공지|준비물|알림|📢/.test(t))return '전달';
   return '기타';
@@ -441,11 +441,11 @@ function chkGroups(key,d,full){
   const g=groups.find(x=>x.c===CK_OPEN);
   const body=g?`<div class="ckg" style="--gc:${g.info.c};--gb:${g.info.bg}"><div class="ckgh"><span class="ckgt"><i>${CK_ICON[g.c]}</i>${g.info.label}</span>${g.items.length?`<small>${g.items.filter(x=>x.done).length}/${g.items.length}</small>`:''}</div>
       ${g.auto.map(w=>{const dow=parse(d).getDay();const base=(dow>=1&&dow<=5)?baseCell('cls',dow,w.period):'';return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):'수업 없음'}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
-      ${g.items.map(x=>chkRow(key,x,d,full)).join('')}</div>`:`<p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">아이콘을 누르면 펼쳐져요</p>`;
+      ${g.items.map(x=>chkRow(key,x,d,full)).join('')}${g.c==='교체'?`<div style="text-align:right;margin-top:4px"><button class="btn soft sm" onclick="ttDate='${d}';ttView='day';go('more','timetable')">시간표에서 바꾸기 ›</button></div>`:''}</div>`:`<p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">아이콘을 누르면 펼쳐져요</p>`;
   return icons+body;
 }
 function chkAddLine(key,d){
-  return `<div class="ckadd"><div class="ckcats">${Object.entries(CK_CATS).filter(([c])=>c!=='기타').map(([c,i])=>`<button class="${CK_ADD_CAT===c?'on':''}" title="${i.label}" style="--gc:${i.c};--gb:${i.bg}" onclick="CK_ADD_CAT='${c}';document.querySelectorAll('.ckcats button').forEach(b=>b.classList.toggle('on',b===this));const e=document.getElementById('add_${key}');e.placeholder='${i.label} 추가';e.focus()">${CK_ICON[c]}</button>`).join('')}
+  return `<div class="ckadd"><div class="ckcats">${Object.entries(CK_CATS).filter(([c])=>c!=='기타'&&c!=='교체').map(([c,i])=>`<button class="${CK_ADD_CAT===c?'on':''}" title="${i.label}" style="--gc:${i.c};--gb:${i.bg}" onclick="CK_ADD_CAT='${c}';document.querySelectorAll('.ckcats button').forEach(b=>b.classList.toggle('on',b===this));const e=document.getElementById('add_${key}');e.placeholder='${i.label} 추가';e.focus()">${CK_ICON[c]}</button>`).join('')}
     <input id="add_${key}" placeholder="${CK_CATS[CK_ADD_CAT].label} 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${d}';CK_OPEN=CK_ADD_CAT;localStorage.setItem('hr_ck_open',CK_OPEN);addChk('${key}')}"><button class="btn sm" onclick="chkDate='${d}';CK_OPEN=CK_ADD_CAT;localStorage.setItem('hr_ck_open',CK_OPEN);addChk('${key}')">추가</button></div></div>`;
 }
 function viewCheck(){
@@ -482,7 +482,7 @@ function openChk(key,id){
   M={key,id,sec:key,sids:[...(it.sids||[])],from:chkDate,cat:chkCat(it)};
   openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2>
     <label class="lb">내용 <span style="font-size:11px">(Enter 저장 · Shift+Enter 줄바꿈)</span></label><textarea id="ck_text" rows="3" data-enter="save">${esc(it.text)}</textarea>
-    <label class="lb">분류</label><div class="chips">${Object.entries(CK_CATS).map(([c,i])=>`<button class="chip sm ${M.cat===c?'on':''}" data-g="cat" data-v="${c}" onclick="chipPick(this)"><i class="cki-s">${CK_ICON[c]}</i>${i.label}</button>`).join('')}</div>
+    <label class="lb">분류</label><div class="chips">${Object.entries(CK_CATS).filter(([c])=>c!=='교체').map(([c,i])=>`<button class="chip sm ${M.cat===c?'on':''}" data-g="cat" data-v="${c}" onclick="chipPick(this)"><i class="cki-s">${CK_ICON[c]}</i>${i.label}</button>`).join('')}</div>
     <label class="lb">📅 날짜 <span style="font-size:11px">(바꾸면 그 날로 옮겨져요)</span></label>${dateField('ck_date',chkDate)}
     <div class="chips" style="margin-top:6px"><button class="chip sm" onclick="ckDateQuick(1)">내일로</button><button class="chip sm" onclick="ckDateQuick('next')">다음 등교일로</button><button class="chip sm" onclick="ckDateQuick(7)">일주일 뒤로</button></div>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
@@ -1633,34 +1633,54 @@ function ttSettings(){
     <button class="btn full" style="margin-top:10px" onclick="saveTimes()">시간 저장</button></div>`;
 }
 function saveTimes(){TT().times=[...document.querySelectorAll('.ptime')].map(x=>x.value.trim());save();toast('교시 시간을 저장했어요');render()}
+/* --- 수업 교체: 다른 날·다른 교시 수업과 맞바꾸기 (양쪽에 자동 반영) --- */
+function swapCell(which,d,p){const dow=parse(d).getDay();return (dow>=1&&dow<=5)?baseCell(which,dow,+p):''}
 function openSwap(id){
-  const w=id?TT().swaps.find(x=>x.id===id):{date:ttDate,which:'cls',period:1,text:'',memo:''};
-  M={id:id||null,which:w.which,period:String(w.period)};
-  openModal(`<h2>🔄 ${id?'수업 교체 수정':'수업 교체 등록'}</h2>
-    <p class="muted">기본 시간표는 그대로 두고, 이 날짜에만 바뀐 수업으로 보여 줘요.</p>
-    <label class="lb">날짜</label>${dateField('sw_date',w.date,false,'swapHint()')}
-    <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${w.which==='cls'?'on':''}" data-g="which" data-v="cls" onclick="chipPick(this);swapHint()">🏫 우리반</button><button class="chip ${w.which==='my'?'on':''}" data-g="which" data-v="my" onclick="chipPick(this);swapHint()">👩‍🏫 내 수업</button></div>
-    <label class="lb">교시</label><div class="chips">${Array.from({length:TT().periods},(_,i)=>`<button class="chip ${w.period===i+1?'on':''}" data-g="period" data-v="${i+1}" onclick="chipPick(this);swapHint()">${i+1}</button>`).join('')}</div>
-    <div id="sw_hint" class="muted" style="margin-top:10px"></div>
-    <label class="lb">바뀐 수업 (비워 두면 '수업 없음')</label><input id="sw_text" value="${esc(w.text)}" placeholder="예: 수학 박하늘T">
-    <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(w.memo||'')}" placeholder="예: 김미산 선생님과 교체, 출장">
-    <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delSwap('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
-  swapHint();
+  const t=TT();const w=id?t.swaps.find(x=>x.id===id):null;
+  const pair=w&&w.pair?t.swaps.find(x=>x.id!==w.id&&x.pair===w.pair):null;
+  M={id:id||null,which:w?w.which:'cls',mode:w&&!w.pair?'one':'pair',
+     aD:w?w.date:ttDate,aP:String(w?w.period:1),bD:pair?pair.date:(w?w.date:ttDate),bP:String(pair?pair.period:2),
+     text:w&&!w.pair?w.text:'',memo:w?(w.pair?(w.note||''):(w.memo||'')):''};
+  renderSwap();
 }
-function swapHint(){
-  const d=document.getElementById('sw_date').value;const el=document.getElementById('sw_hint');if(!d||!el)return;
-  const dow=parse(d).getDay();const b=(dow>=1&&dow<=5)?baseCell(M.which,dow,+M.period):'';
-  el.innerHTML=`원래 수업: <b>${b?esc(b):(M.which==='my'?'공강':'없음')}</b>`;
+function renderSwap(){
+  const n=TT().periods;const pairMode=M.mode==='pair';
+  const pchips=(k)=>`<div class="seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n},(_,i)=>`<button class="sg ${M[k]===String(i+1)?'on':''}" onclick="M['${k}']='${i+1}';renderSwap()">${i+1}</button>`).join('')}</div>`;
+  const a=swapCell(M.which,M.aD,M.aP),b=swapCell(M.which,M.bD,M.bP);const none=M.which==='my'?'공강':'수업 없음';
+  openModal(`<h2>${M.id?'수업 교체 수정':'수업 교체 등록'}</h2>
+    <div class="seg2 small" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button><button class="${!pairMode?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 한 칸만 바꾸기</button></div>
+    <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${M.which==='cls'?'on':''}" onclick="M.which='cls';renderSwap()">🏫 우리반</button><button class="chip ${M.which==='my'?'on':''}" onclick="M.which='my';renderSwap()">👩‍🏫 내 수업</button></div>
+    ${pairMode?`
+      <div class="swbox"><div class="swh">A</div><div style="flex:1;min-width:0">${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('aP')}</div><div class="swsub">${kdate(M.aD,false)} ${M.aP}교시 · <b>${a?esc(a):none}</b></div></div></div>
+      <div class="swarrow">⇅ 맞바꿔요</div>
+      <div class="swbox"><div class="swh">B</div><div style="flex:1;min-width:0">${dateField('sw_b',M.bD,false,'M.bD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('bP')}</div><div class="swsub">${kdate(M.bD,false)} ${M.bP}교시 · <b>${b?esc(b):none}</b></div></div></div>
+      <div class="swres">바뀐 뒤<br>· ${kdate(M.aD,false)} ${M.aP}교시 → <b>${b?esc(b):none}</b><br>· ${kdate(M.bD,false)} ${M.bP}교시 → <b>${a?esc(a):none}</b></div>`
+    :`<label class="lb">날짜·교시</label>${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('aP')}</div>
+      <div class="swsub">원래 수업: <b>${a?esc(a):none}</b></div>
+      <label class="lb">바뀐 수업 (비워 두면 '${none}')</label><input id="sw_text" value="${esc(M.text)}" oninput="M.text=this.value" placeholder="예: 수학 박하늘T">`}
+    <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(M.memo)}" oninput="M.memo=this.value" placeholder="예: 김미산T 출장">
+    <div class="row" style="margin-top:16px;gap:10px">${M.id?`<button class="btn warn" onclick="delSwap('${M.id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
 }
 function saveSwap(){
-  const d=document.getElementById('sw_date').value;if(!d){toast('날짜를 골라 주세요');return}
-  const data={date:d,which:M.which,period:+M.period,text:document.getElementById('sw_text').value.trim(),memo:document.getElementById('sw_memo').value.trim()};
-  const t=TT();
-  if(M.id)Object.assign(t.swaps.find(x=>x.id===M.id),data);
-  else{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===data.which&&x.period===data.period));t.swaps.push({id:uid(),...data})}
-  ttDate=d;save();toast(`${kdate(d,false)} ${data.period}교시 교체를 등록했어요 🔄`);closeModal();
+  const t=TT();M.memo=(document.getElementById('sw_memo')||{}).value||M.memo;
+  // 수정이면 기존 기록(짝 포함) 먼저 지우기
+  if(M.id){const w=t.swaps.find(x=>x.id===M.id);t.swaps=t.swaps.filter(x=>x.id!==M.id&&!(w&&w.pair&&x.pair===w.pair))}
+  const clear=(d,p)=>{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===M.which&&x.period===+p))};
+  if(M.mode==='pair'){
+    if(M.aD===M.bD&&M.aP===M.bP){toast('A와 B가 같은 칸이에요');return}
+    const a=swapCell(M.which,M.aD,M.aP),b=swapCell(M.which,M.bD,M.bP);const pid=uid();
+    clear(M.aD,M.aP);clear(M.bD,M.bP);
+    t.swaps.push({id:uid(),pair:pid,date:M.aD,which:M.which,period:+M.aP,text:b,memo:`⇄ ${kdate(M.bD,false)} ${M.bP}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo});
+    t.swaps.push({id:uid(),pair:pid,date:M.bD,which:M.which,period:+M.bP,text:a,memo:`⇄ ${kdate(M.aD,false)} ${M.aP}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo});
+    toast(`${kdate(M.aD,false)} ${M.aP}교시 ⇄ ${kdate(M.bD,false)} ${M.bP}교시 맞바꿨어요`);
+  }else{
+    const text=((document.getElementById('sw_text')||{}).value||M.text).trim();
+    clear(M.aD,M.aP);t.swaps.push({id:uid(),date:M.aD,which:M.which,period:+M.aP,text,memo:M.memo});
+    toast(`${kdate(M.aD,false)} ${M.aP}교시 교체를 등록했어요`);
+  }
+  ttDate=M.aD;save();closeModal();
 }
-function delSwap(id){if(!confirm('이 수업 교체를 지울까요?\n(기본 시간표로 돌아가요)'))return;TT().swaps=TT().swaps.filter(x=>x.id!==id);save();closeModal()}
+function delSwap(id){const w=TT().swaps.find(x=>x.id===id);if(!confirm(w&&w.pair?'맞바꾼 두 수업을 모두 원래대로 돌릴까요?':'이 수업 교체를 지울까요?\n(기본 시간표로 돌아가요)'))return;TT().swaps=TT().swaps.filter(x=>x.id!==id&&!(w&&w.pair&&x.pair===w.pair));save();closeModal()}
 function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 지울까요?'))return;const t=today();TT().swaps=TT().swaps.filter(x=>x.date>=t);save();render()}
 
 /* --- 백업·설정 --- */
