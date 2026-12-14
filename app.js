@@ -1962,6 +1962,14 @@ function syncCard(){
       <div class="muted">마지막으로 올린 때: ${last?kdate(fmt(last),false)+' '+last.toTimeString().slice(0,5):'아직 없음'}${SM.daily?` · 하루 백업 ${kdate(SM.daily,false)}`:''}</div>
       <button class="btn full" style="margin-top:10px" onclick="syncNow(true)">🔄 지금 맞추기</button>
       <div class="row" style="gap:8px;margin-top:8px"><a class="btn soft sm" style="flex:1;text-align:center;text-decoration:none" href="https://github.com/${esc(SY.repo)}/tree/main/${encPath(SY.dir)}" target="_blank" rel="noopener">📂 GitHub에서 보기</a><button class="btn warn sm" style="flex:1" onclick="syncOff()">이 기기 연동 끄기</button></div>
+      <div class="keybox">${SECRET_OPEN?`
+        <div class="lb" style="margin-top:0">🔑 토큰</div>
+        <div class="keyrow"><code>${esc(SY.tok)}</code><button class="btn soft sm" onclick="copySecret('tok')">복사</button></div>
+        <div class="lb">🔐 기록 암호</div>
+        <div class="keyrow"><code>${esc(SY.pw)}</code><button class="btn soft sm" onclick="copySecret('pw')">복사</button></div>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">다른 기기에 넣을 때만 쓰고, 채팅이나 메모에 올리지 마세요.</p>
+        <button class="btn ghost sm full" style="margin-top:8px" onclick="hideSecret()">숨기기</button>`
+        :`<button class="btn ghost sm full" onclick="showSecret()">🔑 토큰·기록 암호 보기</button>`}</div>
     </div>`;
   }
   return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">꺼짐</span></h3>
@@ -1969,8 +1977,8 @@ function syncCard(){
     <div class="gst"><span class="gn">1</span><div><b>토큰(열쇠) 만들기</b><p class="muted">버튼을 누르면 이름·기간(1년)·권한이 채워진 화면이 열려요. <b>Repository access</b>에서 <b>Only select repositories</b> → <b>${esc(rname)}</b> 선택 → 맨 아래 <b>Generate token</b> → 나온 글자 복사. 휴대폰과 컴퓨터에 같은 토큰을 써도 돼요.</p>
       <a class="btn soft sm" style="text-decoration:none;display:inline-block" href="${esc(tURL)}" target="_blank" rel="noopener">토큰 만들기 ↗</a></div></div>
     <div class="gst"><span class="gn">2</span><div style="flex:1"><b>토큰과 기록 암호 넣고 연결</b>
-      <input id="sy_tok" type="password" autocomplete="off" placeholder="github_pat_…" style="margin-top:6px">
-      <input id="sy_pw" type="password" autocomplete="new-password" placeholder="기록 암호 (8자 이상)" style="margin-top:8px">
+      <div class="pwrap" style="margin-top:6px"><input id="sy_tok" type="password" autocomplete="off" placeholder="github_pat_…"><button type="button" class="eye" onclick="peek('sy_tok',this)">보기</button></div>
+      <div class="pwrap" style="margin-top:8px"><input id="sy_pw" type="password" autocomplete="new-password" placeholder="기록 암호 (8자 이상)"><button type="button" class="eye" onclick="peek('sy_pw',this)">보기</button></div>
       <input id="sy_pw2" type="password" autocomplete="new-password" placeholder="기록 암호 한 번 더" style="margin-top:8px">
       <p class="muted" style="font-size:12px;margin:6px 0 0">🔐 <b>휴대폰과 컴퓨터에 같은 암호</b>를 넣어야 해요. 잠금 비밀번호(0205)와 다르게, 잊어버리면 GitHub 기록을 열 수 없으니 꼭 따로 적어 두세요.</p>
       <details style="margin-top:8px"><summary class="muted">저장소·폴더 바꾸기</summary>
@@ -1980,6 +1988,7 @@ function syncCard(){
     <p class="muted" style="font-size:12px;margin:10px 0 0">토큰과 암호는 이 기기에만 저장돼요. 채팅이나 다른 사람에게 보내지 마세요. 공용 컴퓨터에서는 쓰지 마세요.</p>
   </div>`;
 }
+function peek(id,b){const i=document.getElementById(id);const sh=i.type==='password';i.type=sh?'text':'password';b.textContent=sh?'숨기기':'보기'}
 async function syncConnect(){
   const tok=document.getElementById('sy_tok').value.trim();const pw=document.getElementById('sy_pw').value;const pw2=document.getElementById('sy_pw2').value;
   if(!tok){toast('토큰을 붙여 넣어 주세요');return}
@@ -2001,6 +2010,16 @@ async function syncConnect(){
   saveSY();SM.dirty=true;saveSM();
   toast('연결했어요! 기록을 맞추는 중이에요 ☁️');render();startSync();
 }
+let SECRET_OPEN=false,SECRET_T=null;
+function showSecret(){
+  const v=prompt('잠금 비밀번호를 입력하면 토큰과 기록 암호를 보여 줄게요');
+  if(v===null)return;
+  if(v!==PW){toast('비밀번호가 맞지 않아요');return}
+  SECRET_OPEN=true;clearTimeout(SECRET_T);SECRET_T=setTimeout(hideSecret,60000);render();
+}
+function hideSecret(){if(!SECRET_OPEN)return;SECRET_OPEN=false;clearTimeout(SECRET_T);render()}
+function copySecret(k){const txt=SY[k]||'';const ok=()=>toast(k==='tok'?'토큰을 복사했어요':'기록 암호를 복사했어요');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>fallbackCopy(txt,ok));else fallbackCopy(txt,ok);}
 function syncOff(){
   if(!confirm('이 기기의 GitHub 연동을 끌까요?\n(GitHub에 저장된 기록과 이 기기의 기록은 그대로 남아요)'))return;
   SY.tok='';SY.pw='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
