@@ -541,3 +541,14 @@ i.ic svg{width:100%;height:100%;display:block}
 #main{touch-action:pan-y;will-change:transform}
 #app{overflow-x:hidden}
 body{overflow-x:hidden}
+
+/* 증빙서류 학생별 */
+.dgrp{border-radius:14px;background:var(--p0);margin-top:8px;overflow:hidden}
+.dgh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px}
+.dgn{flex:1;min-width:0}
+.dgw{font-size:12px;color:#B0476A}
+.dgh .tbarrow{font-size:14px;color:var(--p4);transition:transform .25s;transform:rotate(-90deg)}
+.dgrp.open .tbarrow{transform:none}
+.dgrp.open{background:#fff;box-shadow:inset 0 0 0 2px var(--p2)}
+.dgb{padding:0 12px 10px}
+.dgr{padding:8px 0;border-top:1.5px dashed var(--p2)}

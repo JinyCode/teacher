@@ -322,8 +322,8 @@ function viewHome(){
     ${evs.length?evs.map(evItem).join(''):`<div class="empty">${W}은 등록된 일정이 없어요 🌙</div>`}
   </div>
 
-  <div class="card"><h3>📎 증빙서류 미제출 <span class="more">${pend.length}건</span></h3>
-    ${pend.length?pend.slice(0,6).map(p=>docRow(p)).join(''):'<div class="empty">밀린 서류가 없어요 👏</div>'}
+  <div class="card"><h3>📎 증빙서류 미제출 <span class="more">${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건</span></h3>
+    ${pend.length?docGroups(pend):'<div class="empty">밀린 서류가 없어요 👏</div>'}
   </div>
 
   <div class="card"><h3>⏰ 다가오는 업무 마감</h3>
@@ -350,6 +350,26 @@ function docRow(p){
     <button class="btn mint sm" onclick="markDoc('${p.date}','${p.sid}',event)">모두 제출</button></div>`;
 }
 function markDoc(d,sid,ev){const r=S.attendance[d]?.[sid];if(!r)return;docsOf(r).forEach(x=>{if(!x.done){x.done=true;x.date=today()}});save();if(ev)celebrate(ev.clientX,ev.clientY);toast('서류 제출 완료로 표시했어요 📎');render()}
+/* --- 증빙서류: 학생별로 묶어서 토글 --- */
+const DOC_OPEN=new Set();
+function docToggle(sid){if(DOC_OPEN.has(sid))DOC_OPEN.delete(sid);else DOC_OPEN.add(sid);render()}
+function docGroups(pend){
+  const by={};pend.forEach(p=>{(by[p.sid]=by[p.sid]||[]).push(p)});
+  const ids=Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||99)-(+(stu(b)?.no)||99));
+  return ids.map(sid=>{
+    const L=by[sid];const miss=L.reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);
+    const oldest=Math.max(...L.map(p=>diff(p.date,today())));const open=DOC_OPEN.has(sid);
+    return `<div class="dgrp ${open?'open':''}">
+      <button class="dgh" onclick="docToggle('${sid}')"><span class="dgn">${esc(sname(sid))}</span>
+        <span class="tbsum">${L.length}건 · 서류 ${miss}장</span>${oldest>=5?`<span class="dgw">${oldest}일째 ⚠️</span>`:''}<span class="tbarrow">▾</span></button>
+      ${open?`<div class="dgb">${L.map(p=>`<div class="dgr"><div class="row between"><span>${kdate(p.date,false)} ${reasonTag(p.r)}</span><button class="btn mint sm" onclick="markDoc('${p.date}','${p.sid}',event)">모두 제출</button></div>
+        ${p.r.memo?`<div class="muted" style="font-size:12px">${esc(p.r.memo)}</div>`:''}
+        ${docsOf(p.r).map((x,i)=>`<label class="row" style="gap:8px;padding:3px 0"><input type="checkbox" style="width:20px;height:20px" ${x.done?'checked':''} onchange="togDoc('${p.date}','${p.sid}',${i})"> <span style="${x.done?'color:var(--sub);text-decoration:line-through':''}">${esc(x.name)}</span></label>`).join('')}</div>`).join('')}
+        ${L.length>1?`<button class="btn mint full sm" style="margin-top:6px" onclick="L_ALL('${sid}',event)">${esc(stu(sid)?.name||'')} 서류 전부 제출</button>`:''}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function L_ALL(sid,ev){pendingDocs().filter(p=>p.sid===sid).forEach(p=>docsOf(p.r).forEach(x=>{if(!x.done){x.done=true;x.date=today()}}));DOC_OPEN.delete(sid);save();if(ev)celebrate(ev.clientX,ev.clientY);toast('서류를 모두 받았어요 📎');render()}
 function togDoc(d,sid,i){const r=S.attendance[d]?.[sid];if(!r)return;const x=docsOf(r)[i];x.done=!x.done;x.date=x.done?today():'';save();render()}
 function monthDocBanner(){
   const t=today();const d=parse(t);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
@@ -838,8 +858,8 @@ function viewAtt(){
       <span class="no">${esc(s.no||'·')}</span><span class="nm">${esc(s.name)} ${statusTag(s)}${s.gender==='여'?bogeonBadge(s.id,ym):''}${r?.memo?`<br><span class="muted">${esc(r.memo)}</span>`:''}</span>
       <span class="stags">${r?reasonTag(r)+(docsOf(r).length?(isPending(r)?' <span title="서류 미제출">📎</span>':' <span title="서류 제출">📎✅</span>'):''):'<span class="muted">출석</span>'}</span></button>`}).join('')}
     </div></div></div>`;
-  const docs=`<div class="card"><h3>📎 증빙서류 미제출 전체 <span class="more">${pend.length}건</span></h3>
-    ${pend.length?pend.map(docRow).join(''):'<div class="empty">밀린 서류가 없어요 👏</div>'}
+  const docs=`<div class="card"><h3>📎 증빙서류 미제출 전체 <span class="more">${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건</span></h3>
+    ${pend.length?docGroups(pend):'<div class="empty">밀린 서류가 없어요 👏</div>'}
   </div>`;
   return month+day+attCalendar()+stuBox+docs;
 }
