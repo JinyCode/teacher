@@ -239,6 +239,7 @@ function viewHome(){
   <div class="hello"><div class="deco">${CAT_SVG}</div><div class="paws">🐾</div><div class="muted" style="color:#fff;opacity:.9">${d.getFullYear()}년</div>
     <div class="big">${kdate(t)}</div><div style="margin-top:4px">${greet}</div></div>
 
+  ${installCard('home')}
   ${monthDocBanner()}
   ${homeCounsel()}
   ${homeTasks()}
@@ -1016,7 +1017,7 @@ function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 
 /* --- 백업·설정 --- */
 function pSettings(){
   const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
-  return syncCard()+`<div class="card"><h3>💾 백업</h3>
+  return installCard('settings')+syncCard()+`<div class="card"><h3>💾 백업</h3>
     <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 위의 GitHub 연동을 켜거나, 기기를 바꾸기 전에 꼭 백업 파일을 받아 두세요.'}</p>
     <p class="muted">현재 데이터: ${size}KB</p>
     <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
@@ -1048,23 +1049,50 @@ function importData(inp){
 function resetAll(){if(!confirm('정말 모든 데이터를 지울까요?'))return;if(!confirm('되돌릴 수 없어요. 백업은 받아 두셨나요?'))return;localStorage.removeItem(KEY);S=def();save();toast('초기화했어요');go('home')}
 
 /* ========== ☁️ GitHub 실시간 연동 ==========
-   기록(S)을 비공개 저장소의 [데이터기록]/data.json 에 저장해요.
+   기록(S)을 앱 저장소(teacher)의 teacher_data/data.json 에 '암호화해서' 저장해요.
+   저장소가 공개라서, 기록 암호를 모르면 아무도 내용을 읽을 수 없게 AES-GCM으로 잠가요.
    - 바뀔 때마다 1초 뒤 GitHub에 올림 (Git 기록에 모든 버전이 남아요)
    - 15초마다, 그리고 앱을 다시 볼 때마다 새 기록을 받아와요
    - 휴대폰과 컴퓨터에서 동시에 고쳐도 항목별로 합쳐요
    - 하루 한 번 backup-날짜.json 도 따로 남겨요
    토큰은 기기마다 따로 저장되고(localStorage), 코드나 기록에는 들어가지 않아요. */
-const SYNC_KEY='hr_sync_v1', SYNC_META='hr_sync_meta_v1';
-const SYNC_DEFAULT={repo:'CheeseIntheCode/teacher-data',dir:'데이터기록',tok:''};
+const SYNC_KEY='hr_sync_v2', SYNC_META='hr_sync_meta_v2';
+function appRepo(){const h=location.hostname;if(/\.github\.io$/.test(h)){const own=h.split('.')[0];const rp=location.pathname.split('/').filter(Boolean)[0];if(rp)return own+'/'+rp}return 'JinyCode/teacher'}
+const SYNC_DEFAULT={repo:appRepo(),dir:'teacher_data',tok:'',pw:''};
 const SYNC_POLL_MS=15000;
 let SY=(()=>{try{return Object.assign({},SYNC_DEFAULT,JSON.parse(localStorage.getItem(SYNC_KEY))||{})}catch(e){return {...SYNC_DEFAULT}}})();
 let SM=(()=>{try{return JSON.parse(localStorage.getItem(SYNC_META))||{}}catch(e){return {}}})();
 let syncState={busy:false,status:'',err:'',timer:null,poll:null,pending:null};
-function syncOn(){return !!SY.tok}
+function syncOn(){return !!(SY.tok&&SY.pw)}
 function saveSY(){localStorage.setItem(SYNC_KEY,JSON.stringify(SY))}
 function saveSM(){try{localStorage.setItem(SYNC_META,JSON.stringify(SM))}catch(e){}}
 function b64e(str){return btoa(unescape(encodeURIComponent(str)))}
 function b64d(b){return decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))))}
+/* --- 암호화 (PBKDF2-SHA256 31만 번 → AES-GCM 256) --- */
+const KDF_IT=310000;const keyCache={};
+function u8b64(u){let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
+function b64u8(b){return Uint8Array.from(atob(b),c=>c.charCodeAt(0))}
+async function getKey(pw,saltB64){
+  const k=pw+'|'+saltB64;if(keyCache[k])return keyCache[k];
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  keyCache[k]=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64u8(saltB64),iterations:KDF_IT,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return keyCache[k];
+}
+async function sealData(obj){
+  if(!SM.salt){SM.salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));saveSM()}
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(SY.pw,SM.salt),new TextEncoder().encode(JSON.stringify(obj)));
+  return {app:'homeroom-diary',v:2,at:new Date().toISOString(),enc:{alg:'AES-GCM',kdf:'PBKDF2-SHA256',it:KDF_IT,salt:SM.salt,iv:u8b64(iv),ct:u8b64(new Uint8Array(ct))}};
+}
+async function openData(file){
+  if(file&&file.S&&!file.enc)return file.S;
+  const e=file&&file.enc;if(!e)throw Object.assign(new Error('bad'),{bad:true});
+  try{
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(e.iv)},await getKey(SY.pw,e.salt),b64u8(e.ct));
+    if(SM.salt!==e.salt){SM.salt=e.salt;saveSM()}
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(x){throw Object.assign(new Error('pw'),{pw:true})}
+}
 function encPath(p){return p.split('/').map(encodeURIComponent).join('/')}
 function dataPath(f){return (SY.dir?SY.dir.replace(/^\/|\/$/g,'')+'/':'')+f}
 async function gh(path,opt={}){
@@ -1132,7 +1160,7 @@ async function syncNow(manual){
       let remote=null,sha=SM.sha||null,changed=false;
       try{
         const r=await gh(dataPath('data.json'),{etag:SM.dirty?null:SM.etag});
-        if(!r.notModified){sha=r.json.sha;remote=JSON.parse(b64d(r.json.content)).S;SM.etag=r.etag;changed=sha!==SM.sha}
+        if(!r.notModified){sha=r.json.sha;remote=await openData(JSON.parse(b64d(r.json.content)));SM.etag=r.etag;changed=sha!==SM.sha}
       }catch(e){if(e.status!==404)throw e;sha=null;remote=null;changed=SM.sha!=null}
       const base=SM.base?JSON.parse(SM.base):(remote?{}:null);
       if(!SM.dirty){
@@ -1143,7 +1171,7 @@ async function syncNow(manual){
       // 올릴 게 있음 → 원격이 바뀌었으면 합치고 올려요
       let next=S;
       if(remote&&changed){next=merge3(base,S,remote)}
-      const body={message:`담임 수첩 기록 ${today()} ${new Date().toTimeString().slice(0,5)}`,content:b64e(JSON.stringify({app:'homeroom-diary',v:1,at:new Date().toISOString(),S:next},null,1))};
+      const body={message:`담임 수첩 기록 ${today()} ${new Date().toTimeString().slice(0,5)} (암호화)`,content:b64e(JSON.stringify(await sealData(next)))};
       if(sha)body.sha=sha;
       try{
         const r=await gh(dataPath('data.json'),{method:'PUT',body});
@@ -1157,8 +1185,8 @@ async function syncNow(manual){
     setSyncStatus('ok');
     if(manual)toast('GitHub와 맞췄어요 ☁️');
   }catch(e){
-    const msg=e.status===401?'토큰이 틀렸거나 만료됐어요':e.status===403||e.status===404?'저장소에 쓸 권한이 없어요 (저장소 이름·토큰 권한 확인)':'인터넷 연결을 확인해 주세요';
-    setSyncStatus(e.status?'err':'off',msg);
+    const msg=e.pw?'기록 암호가 다른 기기와 달라요. 연동을 끄고 같은 암호로 다시 연결해 주세요':e.bad?'GitHub의 기록 파일을 읽지 못했어요':e.status===401?'토큰이 틀렸거나 만료됐어요':e.status===403||e.status===404?'저장소에 쓸 권한이 없어요 (저장소 이름·토큰 권한 확인)':'인터넷 연결을 확인해 주세요';
+    setSyncStatus(e.status||e.pw||e.bad?'err':'off',msg);
     if(manual)toast('⚠️ '+msg);
   }finally{
     syncState.busy=false;
@@ -1170,7 +1198,7 @@ async function dailyBackup(obj){
   try{
     const p=dataPath(`backup-${t}.json`);let sha=null;
     try{const r=await gh(p);sha=r.json.sha}catch(e){if(e.status!==404)throw e}
-    if(!sha)await gh(p,{method:'PUT',body:{message:`담임 수첩 하루 백업 ${t}`,content:b64e(JSON.stringify({app:'homeroom-diary',v:1,at:new Date().toISOString(),S:obj},null,1))}});
+    if(!sha)await gh(p,{method:'PUT',body:{message:`담임 수첩 하루 백업 ${t} (암호화)`,content:b64e(JSON.stringify(await sealData(obj)))}});
     SM.daily=t;saveSM();
   }catch(e){}
 }
@@ -1187,12 +1215,12 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(syncState.needRender
 
 /* --- 연동 설정 화면 --- */
 function syncCard(){
-  const ymd8=today().replace(/-/g,'');const own=SY.repo.split('/')[0]||'CheeseIntheCode';const rname=SY.repo.split('/')[1]||'teacher-data';
+  const ymd8=today().replace(/-/g,'');const own=SY.repo.split('/')[0];const rname=SY.repo.split('/')[1]||'teacher';
   const tURL=`https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('teacher-sync-'+ymd8)}&description=${encodeURIComponent('담임 수첩 기록 연동')}&target_name=${encodeURIComponent(own)}&expires_in=366&contents=write`;
   if(syncOn()){
     const last=SM.lastAt?new Date(SM.lastAt):null;
-    return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">${syncState.status==='err'||syncState.status==='off'?'⚠️ 확인 필요':'켜짐'}</span></h3>
-      <p class="muted" style="margin-top:-4px"><b>${esc(SY.repo)}</b> 저장소의 <b>${esc(SY.dir)}</b> 폴더에 저장하고 있어요.<br>기록하면 1초 뒤 올라가고, 15초마다 다른 기기의 기록을 받아와요.</p>
+    return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">${syncState.status==='err'||syncState.status==='off'?'⚠️ 확인 필요':'켜짐 🔐'}</span></h3>
+      <p class="muted" style="margin-top:-4px"><b>${esc(SY.repo)}</b> 저장소의 <b>${esc(SY.dir)}</b> 폴더에 <b>암호화해서</b> 저장하고 있어요.<br>기록하면 1초 뒤 올라가고, 15초마다 다른 기기의 기록을 받아와요.</p>
       ${syncState.err?`<div style="background:#FFF0F2;color:#B0476A;border-radius:12px;padding:8px 10px;margin:8px 0">⚠️ ${esc(syncState.err)}</div>`:''}
       <div class="muted">마지막으로 올린 때: ${last?kdate(fmt(last),false)+' '+last.toTimeString().slice(0,5):'아직 없음'}${SM.daily?` · 하루 백업 ${kdate(SM.daily,false)}`:''}</div>
       <button class="btn full" style="margin-top:10px" onclick="syncNow(true)">🔄 지금 맞추기</button>
@@ -1200,38 +1228,76 @@ function syncCard(){
     </div>`;
   }
   return `<div class="card" id="synccard"><h3>☁️ GitHub 실시간 연동 <span class="more">꺼짐</span></h3>
-    <p class="muted" style="margin-top:-4px">켜면 휴대폰과 컴퓨터에서 같은 기록을 써요. 기록은 <b>비공개 저장소</b>의 <b>${esc(SY.dir)}</b> 폴더에 저장돼서 날아가지 않아요. <b>기기마다 한 번씩</b> 연결해 주세요.</p>
-    <div class="gst"><span class="gn">1</span><div><b>비공개 저장소 만들기 (처음 한 번)</b><p class="muted">학생 개인정보가 들어가니 꼭 <b>Private</b>으로 만들어요. 이름은 <b>${esc(rname)}</b>, <b>Add a README file</b> 체크 후 Create.</p>
-      <a class="btn soft sm" style="text-decoration:none;display:inline-block" href="https://github.com/new?name=${encodeURIComponent(rname)}&visibility=private&description=${encodeURIComponent('담임 수첩 기록 (비공개)')}" target="_blank" rel="noopener">GitHub에서 저장소 만들기 ↗</a></div></div>
-    <div class="gst"><span class="gn">2</span><div><b>토큰(열쇠) 만들기</b><p class="muted">버튼을 누르면 이름·기간(1년)·권한이 채워진 화면이 열려요. <b>Repository access</b>에서 <b>Only select repositories</b> → <b>${esc(rname)}</b> 선택 → 맨 아래 <b>Generate token</b> → 나온 글자 복사.</p>
+    <p class="muted" style="margin-top:-4px">켜면 휴대폰과 컴퓨터에서 같은 기록을 써요. 기록은 <b>${esc(SY.repo)}</b> 저장소의 <b>${esc(SY.dir)}</b> 폴더에 저장돼요. 저장소가 공개라서 <b>기록 암호로 잠가서</b> 올려요. <b>기기마다 한 번씩</b> 연결해 주세요.</p>
+    <div class="gst"><span class="gn">1</span><div><b>토큰(열쇠) 만들기</b><p class="muted">버튼을 누르면 이름·기간(1년)·권한이 채워진 화면이 열려요. <b>Repository access</b>에서 <b>Only select repositories</b> → <b>${esc(rname)}</b> 선택 → 맨 아래 <b>Generate token</b> → 나온 글자 복사. 휴대폰과 컴퓨터에 같은 토큰을 써도 돼요.</p>
       <a class="btn soft sm" style="text-decoration:none;display:inline-block" href="${esc(tURL)}" target="_blank" rel="noopener">토큰 만들기 ↗</a></div></div>
-    <div class="gst"><span class="gn">3</span><div style="flex:1"><b>붙여 넣고 연결</b>
+    <div class="gst"><span class="gn">2</span><div style="flex:1"><b>토큰과 기록 암호 넣고 연결</b>
       <input id="sy_tok" type="password" autocomplete="off" placeholder="github_pat_…" style="margin-top:6px">
+      <input id="sy_pw" type="password" autocomplete="new-password" placeholder="기록 암호 (8자 이상)" style="margin-top:8px">
+      <input id="sy_pw2" type="password" autocomplete="new-password" placeholder="기록 암호 한 번 더" style="margin-top:8px">
+      <p class="muted" style="font-size:12px;margin:6px 0 0">🔐 <b>휴대폰과 컴퓨터에 같은 암호</b>를 넣어야 해요. 잠금 비밀번호(0205)와 다르게, 잊어버리면 GitHub 기록을 열 수 없으니 꼭 따로 적어 두세요.</p>
       <details style="margin-top:8px"><summary class="muted">저장소·폴더 바꾸기</summary>
         <label class="lb">저장소 (아이디/이름)</label><input id="sy_repo" value="${esc(SY.repo)}">
         <label class="lb">폴더</label><input id="sy_dir" value="${esc(SY.dir)}"></details>
       <button class="btn full" style="margin-top:10px" onclick="syncConnect()">☁️ 연결하기</button></div></div>
-    <p class="muted" style="font-size:12px;margin:10px 0 0">토큰은 이 기기에만 저장돼요. 채팅이나 다른 사람에게 보내지 마세요. 공용 컴퓨터에서는 쓰지 마세요.</p>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">토큰과 암호는 이 기기에만 저장돼요. 채팅이나 다른 사람에게 보내지 마세요. 공용 컴퓨터에서는 쓰지 마세요.</p>
   </div>`;
 }
 async function syncConnect(){
-  const tok=document.getElementById('sy_tok').value.trim();
+  const tok=document.getElementById('sy_tok').value.trim();const pw=document.getElementById('sy_pw').value;const pw2=document.getElementById('sy_pw2').value;
   if(!tok){toast('토큰을 붙여 넣어 주세요');return}
+  if(pw.length<8){toast('기록 암호는 8자 이상으로 정해 주세요');return}
+  if(pw!==pw2){toast('기록 암호 두 개가 달라요');return}
+  if(!crypto||!crypto.subtle){toast('⚠️ 이 브라우저에서는 암호화를 쓸 수 없어요 (https 주소로 열어 주세요)');return}
   const repo=(document.getElementById('sy_repo')?.value||SY.repo).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
-  const dir=(document.getElementById('sy_dir')?.value||SY.dir).trim()||'데이터기록';
-  SY={repo,dir,tok};
+  const dir=(document.getElementById('sy_dir')?.value||SY.dir).trim()||'teacher_data';
+  const prev={...SY};SY={repo,dir,tok,pw};
   try{
     const r=await fetch(`https://api.github.com/repos/${repo}`,{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok}});
-    if(r.status===401){toast('⚠️ 토큰이 맞지 않아요');SY.tok='';return}
-    if(!r.ok){toast('⚠️ 저장소를 찾을 수 없어요. 이름과 토큰 권한을 확인해 주세요');SY.tok='';return}
-    const j=await r.json();
-    if(!j.private&&!confirm('⚠️ 이 저장소는 공개(Public)예요.\n학생 개인정보가 누구에게나 보일 수 있어요.\n\n그래도 연결할까요?')){SY.tok='';return}
-  }catch(e){toast('⚠️ 인터넷 연결을 확인해 주세요');SY.tok='';return}
-  saveSY();SM={dirty:true};saveSM();
+    if(r.status===401){toast('⚠️ 토큰이 맞지 않아요');SY=prev;return}
+    if(!r.ok){toast('⚠️ 저장소를 찾을 수 없어요. 이름과 토큰 권한을 확인해 주세요');SY=prev;return}
+    // 이미 다른 기기가 올린 기록이 있으면 암호가 맞는지 먼저 확인
+    SM={};
+    try{const f=await gh(dataPath('data.json'));await openData(JSON.parse(b64d(f.json.content)))}
+    catch(e){if(e.pw){toast('⚠️ 다른 기기에서 정한 기록 암호와 달라요');SY=prev;return}if(e.status&&e.status!==404){toast('⚠️ 저장소에 접근할 수 없어요');SY=prev;return}}
+  }catch(e){toast('⚠️ 인터넷 연결을 확인해 주세요');SY=prev;return}
+  saveSY();SM.dirty=true;saveSM();
   toast('연결했어요! 기록을 맞추는 중이에요 ☁️');render();startSync();
 }
 function syncOff(){
   if(!confirm('이 기기의 GitHub 연동을 끌까요?\n(GitHub에 저장된 기록과 이 기기의 기록은 그대로 남아요)'))return;
-  SY.tok='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
+  SY.tok='';SY.pw='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
 }
+
+/* ========== 📲 앱 설치 ========== */
+let installEvt=null;
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function inAppBrowser(){return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(document.getElementById('app').style.display!=='none')render()});
+window.addEventListener('appinstalled',()=>{installEvt=null;localStorage.setItem('hr_installed','1');toast('앱으로 설치했어요! 홈 화면의 🐾 아이콘으로 열어요');render()});
+function installCard(where){
+  if(isStandalone()||localStorage.getItem('hr_installed')==='1'&&!installEvt)return '';
+  if(where==='home'&&localStorage.getItem('hr_install_hide')===today())return '';
+  return `<div class="card instcard"><div class="row" style="gap:12px"><img src="icons/icon-180.png" alt="" style="width:52px;height:52px;border-radius:14px;box-shadow:var(--shadow)">
+    <div style="flex:1"><b class="jua" style="font-size:17px;color:var(--p5)">담임 수첩 앱으로 설치하기</b><div class="muted">홈 화면·바탕화면에서 바로 열고, 인터넷이 약해도 열려요</div></div>
+    ${where==='home'?`<button class="dp-x" onclick="localStorage.setItem('hr_install_hide',today());render()">✕</button>`:''}</div>
+    <button class="btn full" style="margin-top:12px" onclick="installApp()">📲 앱 설치</button></div>`;
+}
+async function installApp(){
+  if(installEvt){installEvt.prompt();const r=await installEvt.userChoice.catch(()=>null);if(r&&r.outcome==='accepted'){installEvt=null}render();return}
+  const ios=isIOS();
+  openModal(`<h2>📲 앱으로 설치하기</h2>
+    ${inAppBrowser()?`<div style="background:#FFF0F2;color:#B0476A;border-radius:12px;padding:10px;margin:8px 0">카카오톡·네이버 등 앱 안에서 열린 화면에서는 설치할 수 없어요. 오른쪽 위 메뉴에서 <b>${ios?'Safari로 열기':'다른 브라우저로 열기(Chrome)'}</b>를 눌러 주세요.</div>`:''}
+    ${ios?`<div class="inst-step"><span class="gn">1</span><div>Safari 아래쪽 <b>공유 버튼</b> <span class="kbd">⬆︎</span> 을 눌러요</div></div>
+      <div class="inst-step"><span class="gn">2</span><div>목록을 내려서 <b>홈 화면에 추가</b> <span class="kbd">＋</span> 를 눌러요</div></div>
+      <div class="inst-step"><span class="gn">3</span><div>오른쪽 위 <b>추가</b>를 누르면 홈 화면에 🐾 아이콘이 생겨요</div></div>`:
+     `<div class="inst-step"><span class="gn">1</span><div><b>휴대폰(Chrome)</b>: 오른쪽 위 <span class="kbd">⋮</span> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></div></div>
+      <div class="inst-step"><span class="gn">2</span><div><b>컴퓨터(Chrome·Edge)</b>: 주소창 오른쪽의 <span class="kbd">⊕</span> 설치 아이콘 → <b>설치</b></div></div>
+      <div class="inst-step"><span class="gn">3</span><div>설치하면 바탕화면·시작 메뉴에서 🐾 아이콘으로 열어요</div></div>`}
+    <p class="muted" style="margin-top:12px">설치해도 기록은 그대로예요. 연동을 켜 두었다면 설치한 앱에서는 GitHub 연동을 한 번 더 연결해 주세요.</p>
+    <button class="btn full" style="margin-top:8px" onclick="closeModal()">알겠어요</button>`);
+}
+
 window.__syncReady=true;
