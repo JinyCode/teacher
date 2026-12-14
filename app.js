@@ -1392,49 +1392,46 @@ function chkPhase(){
 /* 홈 조·종례 카드: 조회 시간엔 조회, 종례 시간엔 종례, 그 밖엔 오전 조회·오후 종례 */
 let HC_TAB=null;
 /* --- ⏰ 조회 지각생 빠르게 체크 --- */
-let LATE={reason:'미인정',upto:'조회'};
-function lateList(d){return Object.entries(S.attendance[d]||{}).filter(([,r])=>r.kind==='지각')}
-/* --- 🧹 미인정 지각 → 청소 시키면 목록에서 빠져요 --- */
+/* ========== ⏰ 조회 지각 (간단) ==========
+   조회에 늦은 학생을 고르기만 하면 돼요. 청소를 하면 '청소 완료'로 클리어돼요.
+   출결(나이스) 기록과는 따로예요. 공식 지각은 출결 탭에서 입력해요. */
+function JL(){S.joLate=S.joLate||{};return S.joLate}
+function lateList(d){return Object.entries(JL()[d]||{})}
 function cleanQueue(){
-  const out=[];Object.keys(S.attendance).sort().forEach(d=>{if(d>today())return;Object.entries(S.attendance[d]).forEach(([sid,r])=>{if(r.kind==='지각'&&r.reason==='미인정'&&!r.cleaned&&stu(sid)&&isActive(stu(sid)))out.push({d,sid,r})})});
+  const out=[];Object.keys(JL()).sort().forEach(d=>{if(d>today())return;Object.entries(JL()[d]).forEach(([sid,r])=>{if(!r.cleaned&&stu(sid)&&isActive(stu(sid)))out.push({d,sid,r})})});
   return out;
 }
 function cleanCard(){
   const q=cleanQueue();if(!q.length)return '';
   const by={};q.forEach(x=>{(by[x.sid]=by[x.sid]||[]).push(x)});
   const ids=Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||99)-(+(stu(b)?.no)||99));
-  return `<div class="card cleanq"><h3>🧹 미인정 지각 · 청소 대기 <span class="tbsum" style="font-family:'Gowun Dodum'">${ids.length}명</span></h3>
-    <p class="muted" style="margin:-4px 0 6px;font-size:12px">청소를 시키면 <b>청소 완료</b>를 눌러요 · 목록에서 빠져요</p>
-    ${ids.map(sid=>{const L=by[sid];return `<div class="cqrow"><span class="rn"><b>${esc(sname(sid))}</b><small>${L.map(x=>kdate(x.d,false).replace('월 ','/').replace('일','')+(x.r.period&&x.r.period!=='조회'?' ~'+x.r.period+'교시':'')).join(' · ')}${L.length>1?` · <b style="color:#B0476A">${L.length}번</b>`:''}</small></span><button class="btn sm cqbtn" onclick="markCleaned('${sid}',event)">🧹 청소 완료</button></div>`}).join('')}
+  return `<div class="card cleanq"><h3>🧹 조회 지각 · 청소 대기 <span class="tbsum" style="font-family:'Gowun Dodum'">${ids.length}명</span></h3>
+    <p class="muted" style="margin:-4px 0 6px;font-size:12px">청소를 하면 <b>청소 완료</b>를 눌러요 · 클리어돼요</p>
+    ${ids.map(sid=>{const L=by[sid];return `<div class="cqrow"><span class="rn"><b>${esc(sname(sid))}</b><small>${L.map(x=>kdate(x.d,false).replace('월 ','/').replace('일','')).join(' · ')}${L.length>1?` · <b style="color:#B0476A">${L.length}번</b>`:''}</small></span><button class="btn sm cqbtn" onclick="markCleaned('${sid}',event)">🧹 청소 완료</button></div>`}).join('')}
   </div>`;
 }
 function markCleaned(sid,ev){
   const q=cleanQueue().filter(x=>x.sid===sid);const n=q.length;
-  if(n>1&&!confirm(`${stu(sid)?.name} 미인정 지각 ${n}번을 모두 청소 완료로 할까요?\n[취소]를 누르면 가장 오래된 1번만 완료해요.`)){q[0].r.cleaned=today()}
+  if(n>1&&!confirm(`${stu(sid)?.name} 조회 지각 ${n}번을 모두 클리어할까요?\n[취소]를 누르면 가장 오래된 1번만 클리어해요.`)){q[0].r.cleaned=today()}
   else q.forEach(x=>x.r.cleaned=today());
-  save();if(ev)celebrate(ev.clientX,ev.clientY);toast(`${stu(sid)?.name} 청소 완료 🧹`);render();
+  save();if(ev)celebrate(ev.clientX,ev.clientY);toast(`${stu(sid)?.name} 청소 완료 · 클리어 🧹`);render();
 }
 function lateBar(d){
   const L=lateList(d);
-  return `<div class="latebar"><button class="btn sm latebtn" onclick="openLateCheck('${d}')">⏰ 지각생 체크</button>
-    <span class="latesum">${L.filter(([,r])=>r.reason==='미인정').length?`미인정 지각 <b>${L.filter(([,r])=>r.reason==='미인정').length}</b>명 · ${L.filter(([,r])=>r.reason==='미인정').map(([sid,r])=>esc(stu(sid)?.name||'')+(r.period&&r.period!=='조회'?'('+r.period+'교시)':'')).join(', ')}`:`<span class="muted">${L.length?'미인정 지각생은 없어요':'아직 지각생이 없어요'}</span>`}</span></div>`;
+  return `<div class="latebar"><button class="btn sm latebtn" onclick="openLateCheck('${d}')">⏰ 조회 지각</button>
+    <span class="latesum">${L.length?`<b>${L.length}</b>명 · ${L.map(([sid,r])=>esc(stu(sid)?.name||'')+(r.cleaned?' ✓':'')).join(', ')}`:'<span class="muted">조회 지각한 학생을 골라요</span>'}</span></div>`;
 }
 function openLateCheck(d){
-  M={lateDate:d};
-  const rec=S.attendance[d]||{};const n=TT().periods||7;
-  openModal(`<h2>⏰ 지각생 체크</h2><div class="muted">${kdate(d)} · 지각한 학생 이름을 눌러요 (다시 누르면 취소)</div>
-    <label class="lb">구분</label><div class="chips">${Object.keys(REASONS).map(k=>`<button class="chip sm ${LATE.reason===k?'on':''}" onclick="LATE.reason='${k}';openLateCheck('${d}')">${k}</button>`).join('')}</div>
-    <label class="lb">언제까지 빠졌나요?</label><div class="seg" style="grid-template-columns:repeat(4,1fr)">${['조회','1','2','3'].map(v=>`<button class="sg ${LATE.upto===v?'on':''}" onclick="LATE.upto='${v}';openLateCheck('${d}')">${v==='조회'?'조회':'~'+v+'교시'}</button>`).join('')}</div>
-    <div class="spick" style="grid-template-columns:repeat(4,minmax(0,1fr))">${activeStudents().map(a=>{const r=rec[a.id];const late=r&&r.kind==='지각';const other=r&&!late;
-      return `<button class="${late?'late':other?'other':''}" onclick="toggleLate('${a.id}')"><span class="sn">${esc(a.no||'')}</span><b>${esc(a.name)}</b><small>${late?'⏰ '+r.reason+(r.period&&r.period!=='조회'?' ~'+r.period+'교시':''):other?r.reason+' '+r.kind:''}</small></button>`}).join('')}</div>
-    <p class="muted" style="font-size:12px;margin-top:8px">지각 사유·증빙은 출결 탭에서 학생을 눌러 고칠 수 있어요</p>
-    <button class="btn full" style="margin-top:8px" onclick="closeModal()">완료 (지각 ${lateList(d).length}명)</button>`);
+  M={lateDate:d};const day=JL()[d]||{};const att=S.attendance[d]||{};
+  openModal(`<h2>⏰ 조회 지각</h2><div class="muted">${kdate(d)} · 늦은 학생을 눌러요 (다시 누르면 취소)</div>
+    <div class="spick" style="grid-template-columns:repeat(4,minmax(0,1fr))">${activeStudents().map(a=>{const r=day[a.id];const abs=att[a.id]&&att[a.id].kind==='결석';
+      return `<button class="${r?'late':abs?'other':''}" ${abs?'disabled':''} onclick="toggleLate('${a.id}')"><span class="sn">${esc(a.no||'')}</span><b>${esc(a.name)}</b><small>${r?(r.cleaned?'🧹 클리어':'⏰ 지각'):abs?'결석':''}</small></button>`}).join('')}</div>
+    <button class="btn full" style="margin-top:12px" onclick="closeModal()">완료 (${lateList(d).length}명)</button>`);
 }
 function toggleLate(sid){
-  const d=M.lateDate;const day=S.attendance[d]=S.attendance[d]||{};const r=day[sid];
-  if(r&&r.kind==='지각'){delete day[sid];if(!Object.keys(day).length)delete S.attendance[d]}
-  else if(r){if(!confirm(`${stu(sid)?.name}은(는) 이미 '${r.reason} ${r.kind}' 기록이 있어요. 지각으로 바꿀까요?`))return;day[sid]={reason:LATE.reason,kind:'지각',period:LATE.upto,periods:[],bogeon:false,memo:'',docs:ruleDocs(LATE.reason,'지각',false).map(n=>({name:n,done:false,date:''}))}}
-  else day[sid]={reason:LATE.reason,kind:'지각',period:LATE.upto,periods:[],bogeon:false,memo:'',docs:ruleDocs(LATE.reason,'지각',false).map(n=>({name:n,done:false,date:''}))};
+  const d=M.lateDate;const day=JL()[d]=JL()[d]||{};
+  if(day[sid]){if(day[sid].cleaned&&!confirm('이미 청소로 클리어한 기록이에요. 지울까요?'))return;delete day[sid];if(!Object.keys(day).length)delete JL()[d]}
+  else day[sid]={at:new Date().toTimeString().slice(0,5)};
   save();openLateCheck(d);
 }
 function homeChk(t){
