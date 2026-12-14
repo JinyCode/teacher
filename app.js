@@ -24,6 +24,7 @@ const REASONS = {
 const KINDS = ['결석','지각','조퇴','결과'];
 const TASK_CATS = {
   '학과':{label:'학과 업무',color:'#8DB8EC',bg:'#E9F2FC',fg:'#3F6FA8',e:'📘'},
+  '교과':{label:'교과 업무',color:'#7FCFB3',bg:'#E6F7F0',fg:'#2F6B57',e:'📗'},
   '행정':{label:'행정 업무',color:'#F5BE7E',bg:'#FFF3E4',fg:'#A0622A',e:'🗂️'},
   '담임':{label:'담임 업무',color:'#A88FE0',bg:'#F1EBFB',fg:'#6E56B0',e:'💜'}
 };
@@ -414,7 +415,7 @@ function viewCal(){
       <span class="tbarrow">▾</span></button>
     <div class="tbbody">
     ${tasksOn(calSel).length?tasksOn(calSel).map(k=>taskItem(k,false)).join(''):'<div class="empty">업무가 없어요</div>'}
-    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="btn sm" style="flex:1;background:${c.bg};color:${c.fg};box-shadow:0 3px 0 ${c.color}" onclick="openTask(null,calSel,'${key}')">＋ ${c.label}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="btn sm" style="flex:1 1 45%;background:${c.bg};color:${c.fg};box-shadow:0 3px 0 ${c.color}" onclick="openTask(null,calSel,'${key}')">＋ ${c.label}</button>`).join('')}</div>
     </div>
   </div>
 <div class="card">
