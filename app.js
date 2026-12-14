@@ -371,15 +371,20 @@ function moveChk(n,v){chkDate=v||addDays(chkDate,n);CHK_TAB=null;render()}
 let CHK_TAB=null;
 function moveChkReset(){CHK_TAB=null}
 /* --- 1인1역을 조·종례에서 시키기·점검하기 --- */
+let ROLE_OPEN=localStorage.getItem('hr_role_open')==='1';
 function roleCard(k){
   const L=LD();const wl=weeklyOf(chkDate);
   const pseudo=[...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...cleanRoles()];
   const roles=[...pseudo,...((S.duties&&S.duties.roles)||[])];
   if(!roles.length)return `<div class="card"><h3>🙋 1인1역</h3><div class="empty">1인1역을 정해 두면 여기서 바로 일을 시키고 점검할 수 있어요<br><br><button class="btn soft sm" onclick="go('more','duty')">1인1역 정하기 ›</button></div></div>`;
   const chk=(S.roleChecks||{})[chkDate]||{};const dn=roles.filter(r=>chk[r.id]).length;
-  return `<div class="card"><h3>🙋 임원·주번·1인1역 <span class="tbsum" style="font-family:'Gowun Dodum'">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="more" onclick="go('more','duty')">설정 ›</span></h3>
+  return `<div class="card taskbox ${ROLE_OPEN?'open':''}">
+    <button class="tbhead" onclick="ROLE_OPEN=!ROLE_OPEN;localStorage.setItem('hr_role_open',ROLE_OPEN?'1':'0');render()"><h3 style="margin:0">🙋 임원·주번·1인1역</h3><span class="tbsum">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="tbarrow">▾</span></button>
+    <div class="tbbody"><div>
     <p class="muted" style="margin:-4px 0 6px;font-size:12px">□ 눌러 오늘 했는지 점검 · <b>시키기</b>로 ${k==='jo'?'조회':'종례'} 할 일에 넣어요</p>
     ${roles.map(r=>{const st=stu(r.sid);return `<div class="rolerow ${chk[r.id]?'done':''}"><button class="box" onclick="togRole('${r.id}',event)">${chk[r.id]?'✓':''}</button><span class="rn"><b>${esc(r.role)}</b><small>${r.sids?r.sids.map(x=>'👤 '+esc(stu(x)?.name||'')).join(' · ')+' <span class="pairtag">함께</span>':st?'👤 '+esc(st.name):'<span style="color:#B0476A">담당 없음</span>'}</small></span><button class="btn soft sm" onclick="openRoleOrder('${r.id}','${k}')">시키기</button></div>`}).join('')}
+    <div style="text-align:right;margin-top:6px"><button class="btn soft sm" onclick="go('more','duty')">설정 ›</button></div>
+    </div></div>
   </div>`;
 }
 function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...cleanRoles(),...(S.duties.roles||[])]}
