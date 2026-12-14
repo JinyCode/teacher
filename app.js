@@ -402,35 +402,48 @@ function viewCal(){
   <button class="fab" onclick="addChooser()">＋</button>`;
 }
 /* --- 업무 --- */
-function tasksOn(d){return (S.tasks||[]).filter(k=>k.date===d).sort((a,b)=>(a.done-b.done)||a.cat.localeCompare(b.cat))}
+const TASK_SLOTS=['1','2','3','4','점심','5','6','7'];
+function slotIdx(k){const i=TASK_SLOTS.indexOf(k.slot||'');return i<0?99:i}
+function slotLabel(v){return v==='점심'?'점심':v+'교시'}
+function tasksOn(d){return (S.tasks||[]).filter(k=>k.date===d).sort((a,b)=>(slotIdx(a)-slotIdx(b))||(a.done-b.done)||a.cat.localeCompare(b.cat))}
 function taskTag(k){const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${c.e} ${c.label}</span>`}
 function taskItem(k,showDate){
   const c=TASK_CATS[k.cat]||TASK_CATS['담임'];
   return `<div class="chk ${k.done?'done':''}"><button class="box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button>
-    <span class="tx" onclick="openTask('${k.id}')">${esc(k.title)}<br>${taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}</span></div>`;
+    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${k.slot==='점심'?'lunch':''}">${k.slot==='점심'?'🍚 점심':'🕘 '+slotLabel(k.slot)}</span> `:''}${esc(k.title)}<br>${taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}</span></div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
 function openTask(id,date,cat){
   const k=id?S.tasks.find(x=>x.id===id):{date:date||calSel,cat:cat||'담임',title:'',memo:''};
-  M={id:id||null,cat:k.cat};
+  M={id:id||null,cat:k.cat,slot:k.slot||''};
   openModal(`<h2>${id?'✏️ 업무 수정':'📋 업무 추가'}</h2>
-    <label class="lb">날짜</label>${dateField('tk_date',k.date)}
+    <label class="lb">날짜</label>${dateField('tk_date',k.date,false,'taskSlots()')}
+    <div id="tk_slots"></div>
     <label class="lb">분류</label><div class="chips">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
     <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter')saveTask()">
     <label class="lb">메모 (선택)</label><input id="tk_memo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
     ${id?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_done" style="width:22px;height:22px" ${k.done?'checked':''}> 완료</label>`:''}
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delTask('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveTask()">저장</button></div>`);
+  taskSlots();
   if(!id)setTimeout(()=>document.getElementById('tk_title')?.focus(),80);
+}
+function taskSlots(){
+  const el=document.getElementById('tk_slots');if(!el)return;
+  const d=document.getElementById('tk_date').value;const dow=d?parse(d).getDay():0;
+  const mine=p=>{if(p==='점심'||dow<1||dow>5)return '';const r=dayRows(d).find(x=>x.p===+p);return r?(r.my.now?r.my.now:'공강'):''};
+  el.innerHTML=`<label class="lb">🕘 언제 할까요? <span style="font-size:11px">(선택 · 작은 글씨는 그날 내 수업)</span></label>
+    <div class="pchips">${TASK_SLOTS.map(v=>{const m=mine(v);return `<button class="pchip ${M.slot===v?'on':''} ${v==='점심'?'lunchc':''}" onclick="M.slot=M.slot==='${v}'?'':'${v}';taskSlots()"><b>${v==='점심'?'🍚 점심':v+'교시'}</b>${m?`<small class="${m==='공강'?'free':''}">${esc(m)}</small>`:''}</button>`}).join('')}</div>
+    <div class="muted" style="margin-top:6px">${M.slot?slotLabel(M.slot)+'에 할 업무로 넣어요':'교시를 안 고르면 하루 업무로 들어가요'}</div>`;
 }
 function saveTask(){
   const title=document.getElementById('tk_title').value.trim();const date=document.getElementById('tk_date').value;
   if(!title||!date){toast('할 일과 날짜를 입력해 주세요');return}
   S.tasks=S.tasks||[];
-  const data={title,date,cat:M.cat||'담임',memo:document.getElementById('tk_memo').value.trim()};
+  const data={title,date,cat:M.cat||'담임',slot:M.slot||'',memo:document.getElementById('tk_memo').value.trim()};
   if(M.id){const k=S.tasks.find(x=>x.id===M.id);const d=document.getElementById('tk_done').checked;Object.assign(k,data,{done:d,doneDate:d?(k.doneDate||today()):''})}
   else S.tasks.push({id:uid(),...data,done:false,doneDate:''});
   calSel=date;const dd=parse(date);calY=dd.getFullYear();calM=dd.getMonth();
-  save();toast(`${kdate(date,false)}에 업무를 저장했어요 📋`);closeModal();
+  save();toast(`${kdate(date,false)}${M.slot?' '+slotLabel(M.slot):''}에 업무를 저장했어요 📋`);closeModal();
 }
 function delTask(id){if(!confirm('이 업무를 삭제할까요?'))return;S.tasks=S.tasks.filter(x=>x.id!==id);save();closeModal()}
 function calTap(ds){if(calSel===ds){openTask(null,ds);return}calSel=ds;render()}
