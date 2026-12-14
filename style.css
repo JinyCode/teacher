@@ -498,3 +498,16 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .ckcats button{width:34px;height:38px;padding:0;font-size:17px;border-radius:11px;flex:none}
 .ckcats input{flex:1;min-width:0;padding:8px 10px}
 .ckcats .btn{width:auto;height:auto;padding:8px 12px;font-size:13px}
+
+/* 예쁜 분류 아이콘 + 추가 버튼 색 */
+.cki .ie{width:30px;height:30px;display:block}
+.cki .ie svg,.ckcats button svg{width:100%;height:100%;display:block}
+.cki .il{margin-top:2px}
+.ckgt{display:inline-flex;align-items:center;gap:6px}
+.ckgt i{width:22px;height:22px;display:inline-block}
+.ckgt i svg{width:100%;height:100%}
+.ckcats button:not(.btn){padding:5px;background:#fff}
+.ckcats button:not(.btn).on{background:var(--gb);border-color:var(--gc);box-shadow:0 2px 6px rgba(110,86,176,.2)}
+.ckcats .btn{background:var(--p4) !important;color:#fff !important;border:none !important;box-shadow:0 3px 0 var(--p5) !important;height:38px !important;padding:0 14px !important;border-radius:12px !important;font-family:'Jua';font-size:14px !important}
+.cki-s{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+.cki-s svg{width:100%;height:100%}
