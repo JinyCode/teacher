@@ -32,6 +32,9 @@ const TASK_CATS = {
 /* ========== 날짜 도우미 ========== */
 function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function today(){return fmt(new Date())}
+/* 기준일: 오후 6시가 지나면 다음 날, 주말이면 다음 월요일 */
+function baseDay(){let d=today();if(new Date().getHours()>=18)d=addDays(d,1);let w=parse(d).getDay();while(w===0||w===6){d=addDays(d,1);w=parse(d).getDay()}return d}
+function dayWord(d){const t=today();return d===t?'오늘':d===addDays(t,1)?'내일':DOW[parse(d).getDay()]+'요일'}
 function parse(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)}
 function diff(a,b){return Math.round((parse(b)-parse(a))/86400000)}
@@ -90,8 +93,8 @@ function sname(id){const s=stu(id);return s?(s.no?s.no+'번 ':'')+s.name:'(삭�
 
 /* ========== 화면 상태 ========== */
 let tab='home', sub=null;
-let chkDate=today(), attDate=today(), calSel=today();
-let calY=new Date().getFullYear(), calM=new Date().getMonth();
+let chkDate=baseDay(), attDate=baseDay(), calSel=baseDay();
+let calY=parse(baseDay()).getFullYear(), calM=parse(baseDay()).getMonth();
 let counselFilter='', statYM=today().slice(0,7), docYM=today().slice(0,7);
 let M={}; // 모달 임시 상태
 
@@ -251,39 +254,44 @@ function bogeonText(u){
 function bogeonBadge(sid,ym){const u=bogeonUse(sid,ym);if(!u.units)return '';const full=u.units>=BOGEON_LIMIT;const over=u.units>BOGEON_LIMIT;return `<span class="tag" style="background:${full?'#FFC0C8':'#FDEBF3'};color:#B0476A">🩷 ${over?'한도 초과 ⚠️':u.abs?'결석 사용':u.late+'/'+BOGEON_LIMIT}</span>`}
 function eventsOn(d){return S.events.filter(e=>e.date<=d&&(e.endDate||e.date)>=d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
 function viewHome(){
-  const t=today();ensureDay(t);
+  const t=baseDay();const W=dayWord(t);ensureDay(t);
   const cl=S.checklists[t];const all=[...cl.jo,...cl.jong];const done=all.filter(x=>x.done).length;
   const pct=all.length?Math.round(done/all.length*100):0;
   const evs=eventsOn(t);
   const att=Object.entries(S.attendance[t]||{});
   const pend=pendingDocs();
-  const dls=S.events.filter(e=>e.cat==='마감'&&(e.endDate||e.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+  const dls=S.events.filter(e=>e.cat==='마감'&&(e.endDate||e.date)>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
   const ACT=activeStudents();
   const subs=S.submissions.filter(s=>ACT.length&&!s.closed&&subStat(s).missing.length);
-  const d=parse(t);
-  const greet=['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
+  const d=parse(t);const shifted=t!==today();
+  const greet=shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
+  const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  <div class="hello"><div class="deco">${CAT_SVG}</div><div class="paws">🐾</div><div class="muted" style="color:#fff;opacity:.9">${d.getFullYear()}년</div>
-    <div class="big">${kdate(t)}</div><div style="margin-top:4px">${greet}</div></div>
+  <div class="card homeatt">
+    <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">✅ ${W} 출결</h3><span class="tbsum">${kdate(t)}</span>
+      <button class="btn sm" style="margin-left:auto" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋ 출결 입력</button></div>
+    ${ACT.length?`<div class="sumchips" style="margin-top:10px"><div class="statbox"><b>${ACT.length-absN}</b><span class="muted">출석</span></div>${KINDS.map(k=>`<div class="statbox"><b>${att.filter(([,r])=>r.kind===k).length}</b><span class="muted">${k}</span></div>`).join('')}</div>
+      ${att.length?`<div style="margin-top:10px">${att.map(([sid,r])=>`<button class="row" style="gap:6px;margin-bottom:6px;width:100%;text-align:left;flex-wrap:wrap" onclick="attDate='${t}';ATT_FROM_PICKER=false;openAtt('${sid}')"><b style="font-weight:normal">${esc(sname(sid))}</b>${reasonTag(r)}${r.memo?`<span class="muted">· ${esc(r.memo)}</span>`:''}</button>`).join('')}</div>`:`<div class="empty" style="padding:8px 0 0">전원 출석이에요 🎉 (${ACT.length}명)</div>`}`
+    :'<div class="empty">더보기 › 학생 명단에서 학생을 먼저 등록해 주세요</div>'}
+  </div>
+
+  <div class="hello slim"><div class="deco">${CAT_SVG}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>
+    ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}</div>
 
   ${installCard('home')}
   ${monthDocBanner()}
-  ${homeCounsel()}
-  ${homeTasks()}
-  ${homeTimetable()}
+  ${homeTimetable(t)}
+  ${homeTasks(t)}
+  ${homeCounsel(t)}
 
-  <div class="card"><h3>📝 오늘 조회·종례 <span class="more" onclick="chkDate=today();go('check')">바로가기 ›</span></h3>
+  <div class="card"><h3>📝 ${W} 조회·종례 <span class="more" onclick="chkDate='${t}';go('check')">바로가기 ›</span></h3>
     <div class="row between"><span>${done} / ${all.length} 완료</span><span class="jua" style="color:var(--p5)">${pct}%</span></div>
     <div class="prog"><i style="width:${pct}%"></i></div>
     ${all.filter(x=>!x.done).slice(0,4).map(x=>`<div class="muted" style="margin-top:6px">· ${esc(x.text)}</div>`).join('')}
   </div>
 
-  <div class="card"><h3>🗓️ 오늘 일정 <span class="more" onclick="calSel=today();go('cal')">달력 ›</span></h3>
-    ${evs.length?evs.map(evItem).join(''):'<div class="empty">오늘은 등록된 일정이 없어요 🌙</div>'}
-  </div>
-
-  <div class="card"><h3>✅ 오늘 출결 <span class="more" onclick="attDate=today();go('att')">출결 체크 ›</span></h3>
-    ${ACT.length?(att.length?att.map(([sid,r])=>`<div class="row" style="margin-bottom:6px">${reasonTag(r)}<span>${esc(sname(sid))}</span>${r.memo?`<span class="muted">· ${esc(r.memo)}</span>`:''}</div>`).join(''):`<div class="empty">전원 출석이에요 🎉 (${ACT.length}명)</div>`):'<div class="empty">더보기 › 학생 명단에서 학생을 먼저 등록해 주세요</div>'}
+  <div class="card"><h3>🗓️ ${W} 일정 <span class="more" onclick="calSel='${t}';go('cal')">달력 ›</span></h3>
+    ${evs.length?evs.map(evItem).join(''):`<div class="empty">${W}은 등록된 일정이 없어요 🌙</div>`}
   </div>
 
   <div class="card"><h3>📎 증빙서류 미제출 <span class="more">${pend.length}건</span></h3>
@@ -291,7 +299,7 @@ function viewHome(){
   </div>
 
   <div class="card"><h3>⏰ 다가오는 업무 마감</h3>
-    ${dls.length?dls.map(e=>`<div class="row between" style="padding:6px 0"><span>${esc(e.title)}<br><span class="muted">${kdate(e.date)}</span></span><span class="tag" style="background:${diff(t,e.date)<=3?'#FFC0C8':'var(--p2)'};font-family:Jua;font-size:14px">${dday(e.date)}</span></div>`).join(''):'<div class="empty">달력에 \'업무 마감\' 일정을 넣으면 여기에 D-day로 보여요</div>'}
+    ${dls.length?dls.map(e=>`<div class="row between" style="padding:6px 0"><span>${esc(e.title)}<br><span class="muted">${kdate(e.date)}</span></span><span class="tag" style="background:${diff(today(),e.date)<=3?'#FFC0C8':'var(--p2)'};font-family:Jua;font-size:14px">${dday(e.date)}</span></div>`).join(''):'<div class="empty">달력에 \'업무 마감\' 일정을 넣으면 여기에 D-day로 보여요</div>'}
   </div>
 
   ${subs.length?`<div class="card"><h3>📮 제출물 미완료 <span class="more" onclick="go('more','submit')">보기 ›</span></h3>
@@ -582,14 +590,14 @@ function addChooser(){
     <button class="btn soft full" style="margin-top:10px;padding:14px" onclick="openEvent(null,'개인')">🗓️ 다른 일정 (수업·마감·상담·개인)</button>
     <button class="btn soft full" style="margin-top:10px;padding:14px" onclick="openCounsel(null,'req');setTimeout(()=>{const e=document.getElementById('c_date');if(e){e.value=calSel;document.getElementById('c_date_btn').innerHTML=dfLabel(calSel)}},0)">💬 상담 신청 받기</button>`);
 }
-function homeTasks(){
-  const t=today();const list=(S.tasks||[]).filter(k=>k.date===t||(!k.done&&k.date<t)).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
+function homeTasks(t){
+  t=t||today();const W=dayWord(t);const list=(S.tasks||[]).filter(k=>k.date===t||(!k.done&&k.date<t)).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
   const soon=(S.tasks||[]).filter(k=>!k.done&&k.date>t&&diff(t,k.date)<=7).sort((a,b)=>a.date.localeCompare(b.date));
   const dn=list.filter(k=>k.done).length;
-  return `<div class="card"><h3>📋 오늘 업무 <span class="more" onclick="calSel=today();go('cal')">달력 ›</span></h3>
-    ${list.length?`<div class="muted" style="margin:-4px 0 4px">${dn}/${list.length} 완료</div>`+list.map(k=>taskItem(k,true)).join(''):'<div class="empty">오늘 업무가 없어요. 달력에서 날짜를 눌러 추가해요</div>'}
+  return `<div class="card"><h3>📋 ${W} 업무 <span class="more" onclick="calSel='${t}';go('cal')">달력 ›</span></h3>
+    ${list.length?`<div class="muted" style="margin:-4px 0 4px">${dn}/${list.length} 완료</div>`+list.map(k=>taskItem(k,true)).join(''):`<div class="empty">${W} 업무가 없어요. 달력에서 날짜를 눌러 추가해요</div>`}
     ${soon.length?`<div class="jua" style="color:var(--sub);margin:12px 0 2px">다가오는 업무 (7일)</div>${soon.map(k=>`<div class="row between" style="padding:5px 0" onclick="openTask('${k.id}')"><span>${esc(k.title)} ${taskTag(k)}</span><span class="muted">${dday(k.date)}</span></div>`).join('')}`:''}
-    <button class="btn soft full" style="margin-top:10px" onclick="openTask(null,today())">＋ 오늘 업무 추가</button></div>`;
+    <button class="btn soft full" style="margin-top:10px" onclick="openTask(null,'${t}')">＋ ${W} 업무 추가</button></div>`;
 }
 function evItem(e){
   const c=CATS[e.cat]||CATS['개인'];
@@ -1075,8 +1083,8 @@ function saveCounsel(close){
   if(close){toast(data.status==='완료'?'상담 기록을 저장했어요 💬':`${kdate(date,false)} 상담을 예정에 넣었어요 📅`);counselTab=data.status==='완료'?'done':'plan';closeModal()}
   return true;
 }
-function homeCounsel(){
-  const t=today();const list=plannedCounsels().filter(c=>diff(t,c.date)<=7);
+function homeCounsel(t){
+  t=t||today();const list=plannedCounsels().filter(c=>diff(t,c.date)<=7);
   if(!list.length)return '';
   return `<div class="card"><h3>💬 다가오는 상담 <span class="more" onclick="counselTab='plan';go('more','counsel')">상담 ›</span></h3>${list.map(counselCard).join('')}</div>`;
 }
@@ -1243,9 +1251,16 @@ function dayTable(d){
     ${rows.map(r=>`<tr class="${r.p===cp?'nowp':''}"><td><span class="jua" style="color:var(--p5)">${r.p}</span>${r.p===cp?' 🐾':''}${r.time?`<br><span class="muted" style="font-size:11px">${esc(r.time)}</span>`:''}</td>
       <td class="${r.cls.sw?'swp':''}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>`;
 }
-function homeTimetable(){
-  const t=today();const sw=swapsOn(t);
-  return `<div class="card"><h3>🕘 오늘 시간표 ${sw.length?`<span class="tag swaptag" style="font-family:'Gowun Dodum'">교체 ${sw.length}건</span>`:''}<span class="more" onclick="ttDate=today();ttView='day';go('more','timetable')">시간표 ›</span></h3>${dayTable(t)}</div>`;
+let TT_OPEN=localStorage.getItem('hr_tt_open')==='1';
+function toggleTT(){TT_OPEN=!TT_OPEN;localStorage.setItem('hr_tt_open',TT_OPEN?'1':'0');render()}
+function homeTimetable(t){
+  t=t||today();const sw=swapsOn(t);const rows=dayRows(t);const cp=curPeriod(t);
+  const myN=rows.filter(r=>r.my.now).length;const any=rows.some(r=>r.cls.now||r.my.now);
+  const sum=any?`내 수업 ${myN}시간${cp?' · 지금 '+cp+'교시':''}`:'시간표 없음';
+  return `<div class="card taskbox ${TT_OPEN?'open':''}">
+    <button class="tbhead" onclick="toggleTT()"><h3 style="margin:0">🕘 ${dayWord(t)} 시간표</h3>${sw.length?`<span class="tag swaptag" style="font-family:'Gowun Dodum'">교체 ${sw.length}</span>`:''}<span class="tbsum">${sum}</span><span class="tbarrow">▾</span></button>
+    <div class="tbbody"><div>${dayTable(t)}<div style="text-align:right;margin-top:8px"><button class="btn soft sm" onclick="ttDate='${t}';ttView='day';go('more','timetable')">시간표 관리 ›</button></div></div></div>
+  </div>`;
 }
 function moveTT(n,v){ttDate=v||addDays(ttDate,n);render()}
 function pTimetable(){
