@@ -166,6 +166,22 @@ window.addEventListener('popstate',()=>{
   else{history.back();return}
   if(tab!=='home'||sub||document.getElementById('modal').classList.contains('show'))navPush();
 });
+/* Esc = 닫기 (뒤로 버튼과 같아요): 날짜 선택 → 창 → 더보기 목록 → 홈 */
+function goBackOne(){
+  const dp=document.getElementById('dpick');
+  if(dp&&dp.classList.contains('show')){closeDP();return true}
+  if(document.getElementById('modal').classList.contains('show')){closeModal();return true}
+  if(sub){sub=null;render();window.scrollTo(0,0);return true}
+  if(tab!=='home'){tab='home';render();window.scrollTo(0,0);return true}
+  return false;
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||locked())return;
+  const dp=document.getElementById('dpick');const open=(dp&&dp.classList.contains('show'))||document.getElementById('modal').classList.contains('show');
+  if(!open&&!sub&&tab==='home')return; // 홈에서는 Esc로 앱이 닫히지 않게
+  e.preventDefault();
+  if(history.state&&history.state.hr)history.back();else goBackOne();
+});
 function openModal(html){navPush();document.getElementById('sheet').innerHTML='<div class="handle"></div>'+html;document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show');if(typeof syncState!=='undefined')syncState.needRender=false;render()}
 function chipPick(el){const g=el.dataset.g;M[g]=el.dataset.v;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el))}
