@@ -538,3 +538,6 @@ i.ic svg{width:100%;height:100%;display:block}
 .sw-r{animation:swr .28s ease}
 @keyframes swl{from{transform:translateX(36px);opacity:.3}}
 @keyframes swr{from{transform:translateX(-36px);opacity:.3}}
+#main{touch-action:pan-y;will-change:transform}
+#app{overflow-x:hidden}
+body{overflow-x:hidden}

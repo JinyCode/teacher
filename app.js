@@ -2010,22 +2010,72 @@ function iconize(root){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
 
 CK_ICON['교체']=ICONS.swap;
-/* ========== 👉 달력 옆으로 밀기: 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달 ========== */
+/* ========== 👉 슬라이딩: 달력 넘기기 + 탭 넘기기 ==========
+   - 달력(달력·출결·날짜 선택): 손가락을 따라 움직이고, 왼쪽=다음 달 / 오른쪽=이전 달
+   - 화면 빈 곳을 옆으로 밀면 탭 이동 (홈 ↔ 조·종례 ↔ 달력 ↔ 출결 ↔ 더보기)
+   - 화살표·하단 탭으로 이동할 때도 옆으로 미끄러지듯 바뀌어요 */
+const TAB_ORDER=['home','check','cal','att','more'];
+const EASE='cubic-bezier(.22,.8,.2,1)';
+function slideIn(el,dir,dist){if(!el||!dir||!el.animate)return;el.animate([{transform:`translateX(${dir*(dist||42)}%)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:EASE})}
+function slideOut(el,dir,cb){if(!el||!el.animate){cb();return}const a=el.animate([{transform:el.style.transform||'none',opacity:1},{transform:`translateX(${-dir*60}%)`,opacity:0}],{duration:140,easing:'ease-in'});a.onfinish=()=>{el.style.transform='';cb()}}
+const RAW={cal:moveMonth,att:attMonthMove,dp:dpMove,chk:moveChk,attd:moveAtt,tt:moveTT};
+function gridOf(k){return document.querySelector(`[data-swipe="${k}"]`)}
+// 화살표 버튼도 미끄러지게
+moveMonth=function(n){RAW.cal(n);slideIn(gridOf('cal'),n)};
+attMonthMove=function(n){RAW.att(n);slideIn(gridOf('att'),n)};
+dpMove=function(n){RAW.dp(n);slideIn(gridOf('dp'),n)};
+moveChk=function(n,v){const d=v?Math.sign(diff(chkDate,v)):n;RAW.chk(n,v);slideIn(document.getElementById('main'),d,18)};
+moveAtt=function(n,v){const d=v?Math.sign(diff(attDate,v)):n;RAW.attd(n,v)};
+moveTT=function(n,v){const d=v?Math.sign(diff(ttDate,v)):n;RAW.tt(n,v);slideIn(document.getElementById('main'),d,18)};
+// 탭 이동 애니메이션
+function goTab(t,dir){
+  if(t===tab&&!sub)return;
+  const from=TAB_ORDER.indexOf(tab);tab=t;sub=null;if(t==='check'&&typeof CHK_TAB!=='undefined')CHK_TAB=null;
+  render();window.scrollTo(0,0);slideIn(document.getElementById('main'),dir||Math.sign(TAB_ORDER.indexOf(t)-from),30);
+}
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>goTab(b.dataset.t));
 (function(){
-  let sx=0,sy=0,el=null,swiped=false;
-  const fn={cal:n=>moveMonth(n),att:n=>attMonthMove(n),dp:n=>dpMove(n)};
-  const start=(x,y,t)=>{const g=t.closest&&t.closest('[data-swipe]');el=g;sx=x;sy=y};
-  const end=(x,y)=>{
-    if(!el)return;const dx=x-sx,dy=y-sy;const kind=el.dataset.swipe;el=null;
-    if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.4)return;
-    const n=dx<0?1:-1;swiped=true;setTimeout(()=>swiped=false,350);
-    fn[kind]&&fn[kind](n);
-    const g=document.querySelector(`[data-swipe="${kind}"]`);if(g){g.classList.remove('sw-l','sw-r');void g.offsetWidth;g.classList.add(n>0?'sw-l':'sw-r')}
-  };
+  let sx=0,sy=0,el=null,kind='',mode='',moved=false,swiped=false,t0=0;
+  const blocked=t=>!t.closest||t.closest('input,textarea,select,.ckcats,.dp-quick,.seg,.seg2,.chips,nav,#lock,.fab')||document.getElementById('modal').classList.contains('show')&&!t.closest('[data-swipe]');
+  function start(x,y,t){
+    el=null;mode='';moved=false;t0=Date.now();sx=x;sy=y;
+    const g=t.closest&&t.closest('[data-swipe]');
+    if(g){el=g;kind=g.dataset.swipe;mode='grid';return}
+    if(blocked(t)||document.getElementById('dpick')?.classList.contains('show'))return;
+    const m=t.closest&&t.closest('#app');if(m&&!t.closest('header.top')){el=document.getElementById('main');mode='tab'}
+  }
+  function move(x,y){
+    if(!el)return;const dx=x-sx,dy=y-sy;
+    if(!moved){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dy)>Math.abs(dx)){el=null;return}moved=true}
+    let d=dx;if(mode==='tab'){const i=TAB_ORDER.indexOf(tab);if((i===0&&dx>0&&!sub)||(i===TAB_ORDER.length-1&&dx<0))d=dx*.25;else d=dx*.55}
+    el.style.transition='none';el.style.transform=`translateX(${d}px)`;el.style.opacity=String(Math.max(.5,1-Math.abs(d)/600));
+  }
+  function end(x,y){
+    if(!el)return;const g=el,k=kind,md=mode;el=null;
+    const dx=x-sx,dy=y-sy;const fast=Date.now()-t0<250&&Math.abs(dx)>30;
+    const go=moved&&(Math.abs(dx)>70||fast)&&Math.abs(dx)>Math.abs(dy)*1.3;
+    const reset=()=>{g.style.transition='transform .22s '+EASE+',opacity .22s';g.style.transform='';g.style.opacity='';setTimeout(()=>{g.style.transition=''},240)};
+    if(!go){if(moved)reset();return}
+    const n=dx<0?1:-1;swiped=true;setTimeout(()=>swiped=false,400);
+    if(md==='grid'){
+      const f={cal:RAW.cal,att:RAW.att,dp:RAW.dp}[k];
+      slideOut(g,n,()=>{g.style.opacity='';f&&f(n);slideIn(gridOf(k),n,60)});
+    }else{
+      if(sub&&n<0){g.style.transform='';g.style.opacity='';sub=null;render();window.scrollTo(0,0);slideIn(document.getElementById('main'),-1,30);return}
+      const i=TAB_ORDER.indexOf(tab)+n;
+      if(i<0||i>=TAB_ORDER.length){reset();return}
+      slideOut(g,n,()=>{g.style.opacity='';goTab(TAB_ORDER[i],n)});
+    }
+  }
   document.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY,e.target)},{passive:true});
+  document.addEventListener('touchmove',e=>{const t=e.touches[0];move(t.clientX,t.clientY)},{passive:true});
   document.addEventListener('touchend',e=>{const t=e.changedTouches[0];end(t.clientX,t.clientY)},{passive:true});
-  document.addEventListener('mousedown',e=>start(e.clientX,e.clientY,e.target));
-  document.addEventListener('mouseup',e=>end(e.clientX,e.clientY));
-  document.addEventListener('click',e=>{if(swiped&&e.target.closest&&e.target.closest('[data-swipe]')){e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('touchcancel',()=>{if(el){el.style.transform='';el.style.opacity='';el=null}},{passive:true});
+  // 컴퓨터: 마우스로 끌기 (달력에서만)
+  let mdown=false;
+  document.addEventListener('mousedown',e=>{if(e.button!==0)return;const g=e.target.closest&&e.target.closest('[data-swipe]');if(!g)return;mdown=true;start(e.clientX,e.clientY,e.target)});
+  document.addEventListener('mousemove',e=>{if(mdown)move(e.clientX,e.clientY)});
+  document.addEventListener('mouseup',e=>{if(!mdown)return;mdown=false;end(e.clientX,e.clientY)});
+  document.addEventListener('click',e=>{if(swiped){e.stopPropagation();e.preventDefault()}},true);
 })();
 window.__syncReady=true;
