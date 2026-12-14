@@ -266,10 +266,21 @@ function kmonth(ym){const [y,m]=ym.split('-');return y+'년 '+(+m)+'월'}
 function addMonth(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function docsOf(r){return r.docs||[]}
 function isPending(r){return docsOf(r).some(x=>!x.done)}
+/* 증빙서류 규칙 (학교 기준)
+   결석: 결석신고서 (+ 질병은 진료확인서, 인정은 출석인정 증빙)
+   지각·조퇴·결과: 질병 → 진료확인서만 / 인정 → 결석신고서
+   교외체험학습: 체험학습신청서(가기 전) + 체험학습결과보고서·결석신고서(다녀와서) */
+const DOC_KEYS=['질병','인정','미인정','기타','보건','체험'];
+const DOC_LABEL={'질병':'질병','인정':'인정','미인정':'미인정','기타':'기타','보건':'🩷 인정(보건)','체험':'🎒 교외체험학습'};
+const DOC_DEFAULT={
+  absent:{'질병':['결석신고서','진료확인서'],'인정':['결석신고서','출석인정 증빙 (공문·확인서 등)'],'미인정':['결석신고서'],'기타':['결석신고서'],'보건':['결석신고서'],'체험':['체험학습신청서','체험학습결과보고서','결석신고서']},
+  part:{'질병':['진료확인서'],'인정':['결석신고서'],'미인정':[],'기타':[],'보건':['결석신고서'],'체험':['체험학습신청서','체험학습결과보고서','결석신고서']}
+};
+function docRulesNow(){const r=S.docRules2||{};return {absent:Object.assign({},DOC_DEFAULT.absent,r.absent||{}),part:Object.assign({},DOC_DEFAULT.part,r.part||{})}}
 function ruleDocs(reason,kind,bogeon,trip){
-  if(trip&&reason==='인정')return ['체험학습 결석신고서'];
-  const key=bogeon?'보건':reason;
-  return ((S.docRules||def().docRules)[key]||[]).map(x=>x.includes('{종류}계')?(kind==='결석'?x.replace('{종류}계','결석신고서'):kind==='조퇴'?null:x.replace(/\{종류\}/g,kind)):x.replace(/\{종류\}/g,kind)).filter(Boolean);
+  const R=docRulesNow();const grp=kind==='결석'?R.absent:R.part;
+  const key=trip&&reason==='인정'?'체험':bogeon?'보건':reason;
+  return [...(grp[key]||[])];
 }
 function monthRecs(ym){const out=[];Object.keys(S.attendance).filter(d=>d.startsWith(ym)).sort().forEach(d=>Object.entries(S.attendance[d]).forEach(([sid,r])=>out.push({date:d,sid,r})));return out}
 function pendingDocs(){
@@ -946,7 +957,7 @@ function attExtra(){
       <div class="muted" style="margin-top:4px">${kmonth(ymOf(attDate))} · ${bogeonText(u)}</div></div>`;
   }else bx.innerHTML=M.female&&M.reason!=='인정'?'':'';
   const tx=document.getElementById('att_trip');
-  if(tx)tx.innerHTML=M.reason==='인정'?`<label class="row" style="gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#E6F7F0"><input type="checkbox" style="width:22px;height:22px" ${M.trip?'checked':''} onchange="M.trip=this.checked;if(this.checked){const m=document.getElementById('att_memo');if(m&&!m.value)m.value='교외체험학습'}attExtra()"> <b style="color:#2F6B57">🎒 교외체험학습</b> <span class="muted" style="font-size:12px">체험학습 결석신고서가 필요해요</span></label>`:'';
+  if(tx)tx.innerHTML=M.reason==='인정'?`<label class="row" style="gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#E6F7F0"><input type="checkbox" style="width:22px;height:22px" ${M.trip?'checked':''} onchange="M.trip=this.checked;if(this.checked){const m=document.getElementById('att_memo');if(m&&!m.value)m.value='교외체험학습'}attExtra()"> <b style="color:#2F6B57">🎒 교외체험학습</b> <span class="muted" style="font-size:12px">신청서 · 결과보고서 · 결석신고서</span></label>`:'';
   if(M.reason!=='인정')M.trip=false;
   const names=ruleDocs(M.reason,M.kind,M.bogeon,M.trip);
   const dx=document.getElementById('att_docs');
@@ -1751,16 +1762,16 @@ function pSettings(){
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)">
   </div>
   <div class="card"><h3>📎 출결별 필요한 증빙서류</h3>
-    <p class="muted" style="margin-top:-4px">한 줄에 서류 하나씩 적어요. <b>{종류}계</b>는 결석이면 <b>결석신고서</b>, 조퇴면 빼고, 지각·결과는 지각계·결과계로 바뀌어요. 교외체험학습(인정)은 <b>체험학습 결석신고서</b>만 받아요.<br>학교 출결 규정에 맞게 고쳐 쓰세요. 새로 입력하는 출결부터 적용돼요.</p>
-    ${Object.keys(def().docRules).map(k=>`<label class="lb">${k==='보건'?'🩷 인정 (보건)':k}</label><textarea class="dr" data-k="${k}" rows="2">${esc(((S.docRules||{})[k]||def().docRules[k]).join('\n'))}</textarea>`).join('')}
-    <button class="btn full" style="margin-top:10px" onclick="saveDocRules()">서류 종류 저장</button></div>
+    <p class="muted" style="margin-top:-4px">한 줄에 서류 하나씩 적어요. 비워 두면 서류를 받지 않아요. 새로 입력하는 출결부터 적용돼요.</p>
+    ${[['absent','🗓️ 결석'],['part','⏰ 지각·조퇴·결과']].map(([g,t])=>`<div class="jua" style="color:var(--p5);margin:14px 0 2px">${t}</div>${DOC_KEYS.map(k=>`<label class="lb">${DOC_LABEL[k]}</label><textarea class="dr" data-g="${g}" data-k="${k}" rows="${Math.max(1,docRulesNow()[g][k].length)}">${esc(docRulesNow()[g][k].join('\n'))}</textarea>`).join('')}`).join('')}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" onclick="if(confirm('학교 기본값으로 되돌릴까요?')){delete S.docRules2;save();toast('기본값으로 되돌렸어요');render()}">기본값</button><button class="btn" style="flex:2" onclick="saveDocRules()">서류 종류 저장</button></div></div>
   <div class="card"><h3>🔒 보안</h3>
     <p class="muted" style="margin-top:-4px">앱을 새로 열면 비밀번호를 물어봐요.</p>
     <button class="btn soft full" onclick="lockNow()">지금 잠그기</button></div>
   <div class="card"><h3>🧺 초기화</h3>
     <button class="btn warn full" onclick="resetAll()">모든 데이터 지우기</button></div>`;
 }
-function saveDocRules(){S.docRules=S.docRules||{};document.querySelectorAll('.dr').forEach(t=>S.docRules[t.dataset.k]=t.value.split('\n').map(x=>x.trim()).filter(Boolean));save();toast('서류 종류를 저장했어요 📎');render()}
+function saveDocRules(){S.docRules2={absent:{},part:{}};document.querySelectorAll('.dr').forEach(t=>S.docRules2[t.dataset.g][t.dataset.k]=t.value.split('\n').map(x=>x.trim()).filter(Boolean));save();toast('서류 종류를 저장했어요 📎');render()}
 function exportData(){
   const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`담임수첩_백업_${today()}.json`;document.body.appendChild(a);a.click();a.remove();
@@ -2115,4 +2126,11 @@ document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>goTab(b.
   document.addEventListener('mouseup',e=>{if(!mdown)return;mdown=false;end(e.clientX,e.clientY)});
   document.addEventListener('click',e=>{if(swiped){e.stopPropagation();e.preventDefault()}},true);
 })();
+(function migrateDocs3(){if(S._docMig3)return;
+  const norm=n=>/결석계|결석신고서/.test(n)?'결석신고서':/진료|의료|처방/.test(n)?'진료확인서':/출석인정/.test(n)?'출석인정 증빙 (공문·확인서 등)':n;
+  Object.entries(S.attendance||{}).forEach(([d,day])=>Object.values(day).forEach(r=>{
+    if(!r.docs||!r.docs.length)return; if(r.grp&&r.from&&r.from!==d)return;
+    const done={};r.docs.forEach(x=>{if(x.done)done[norm(x.name)]=x.date||''});
+    r.docs=ruleDocs(r.reason,r.kind,r.bogeon,r.trip).map(n=>({name:n,done:n in done,date:done[n]||''}));
+  }));S._docMig3=1;setTimeout(save,0)})();
 window.__syncReady=true;
