@@ -272,7 +272,6 @@ function viewHome(){
     <div class="hicons"><button onclick="openTTSheet('${t}')"><span>🕘</span>시간표</button><button onclick="calSel='${t}';go('cal')"><span>📅</span>달력</button><button onclick="go('more','submit')"><span>📮</span>제출물</button></div></div>
 
   ${homeAlert(t)}
-  ${homeChk(t)}
   <div class="card homeatt">
     <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">📒 ${W} 출결</h3><span class="tbsum">${kdate(t)}</span>
       <button class="btn sm" style="margin-left:auto" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋ 출결 입력</button></div>
@@ -281,6 +280,7 @@ function viewHome(){
     :'<div class="empty">더보기 › 학생 명단에서 학생을 먼저 등록해 주세요</div>'}
   </div>
 
+  ${homeChk(t)}
   ${homeTasks(t)}
   ${installCard('home')}
   ${monthDocBanner()}
