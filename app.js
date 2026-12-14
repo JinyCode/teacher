@@ -393,6 +393,8 @@ function saveTemplates(){
 
 /* ========== 달력 ========== */
 function moveMonth(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}render()}
+let TASK_OPEN=localStorage.getItem('hr_task_open')!=='0';
+function toggleTaskBox(){TASK_OPEN=!TASK_OPEN;localStorage.setItem('hr_task_open',TASK_OPEN?'1':'0');const el=document.querySelector('.taskbox');if(el)el.classList.toggle('open',TASK_OPEN)}
 function viewCal(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
   let cells='';
@@ -406,16 +408,21 @@ function viewCal(){
   }
   const sel=eventsOn(calSel);
   const att=Object.entries(S.attendance[calSel]||{});
-  return `<div class="card">
+  return `  <div class="card taskbox ${TASK_OPEN?'open':''}">
+    <button class="tbhead" onclick="toggleTaskBox()"><h3 style="margin:0">📋 ${kdate(calSel)} 업무</h3>
+      <span class="tbsum">${(()=>{const l=tasksOn(calSel);const left=l.filter(k=>!k.done).length;return l.length?(left?`남은 ${left} / ${l.length}`:'모두 완료 ✓'):'없음'})()}</span>
+      <span class="tbarrow">▾</span></button>
+    <div class="tbbody">
+    ${tasksOn(calSel).length?tasksOn(calSel).map(k=>taskItem(k,false)).join(''):'<div class="empty">업무가 없어요</div>'}
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="btn sm" style="flex:1;background:${c.bg};color:${c.fg};box-shadow:0 3px 0 ${c.color}" onclick="openTask(null,calSel,'${key}')">＋ ${c.label}</button>`).join('')}</div>
+    </div>
+  </div>
+<div class="card">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><span class="t">${calY}년 ${calM+1}월</span><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="grid7">${DOW.map((w,i)=>`<div class="dow ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('')}${cells}</div>
     <div class="legend">${Object.values(CATS).map(c=>`<span class="tag" style="background:${c.bg}"><i style="width:8px;height:8px;border-radius:50%;background:${c.color};display:inline-block"></i>${c.label}</span>`).join('')}<span class="tag" style="background:#FFF1E8"><i style="width:8px;height:8px;border-radius:2px;background:#FFB38A;display:inline-block"></i>출결</span>${Object.values(TASK_CATS).map(c=>`<span class="tag" style="background:${c.bg};color:${c.fg}"><b style="display:inline-block;min-width:14px;height:14px;border-radius:7px;background:${c.color};color:#fff;font-size:10px;text-align:center;line-height:14px">1</b>${c.label}</span>`).join('')}</div>
     <p class="muted" style="text-align:center;margin:8px 0 0;font-size:12px">날짜를 한 번 더 누르면 그날 업무를 바로 추가해요</p>
     <div style="text-align:center;margin-top:10px"><button class="btn soft sm" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">오늘로</button></div>
-  </div>
-  <div class="card"><h3>📋 ${kdate(calSel)} 업무 <span class="more">${calSel===t?'오늘':dday(calSel)}</span></h3>
-    ${tasksOn(calSel).length?tasksOn(calSel).map(k=>taskItem(k,false)).join(''):'<div class="empty">업무가 없어요</div>'}
-    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="btn sm" style="flex:1;background:${c.bg};color:${c.fg};box-shadow:0 3px 0 ${c.color}" onclick="openTask(null,calSel,'${key}')">＋ ${c.label}</button>`).join('')}</div>
   </div>
   ${counselsOn(calSel).length?`<div class="card"><h3>💬 ${kdate(calSel,false)} 상담</h3>${counselsOn(calSel).map(counselCard).join('')}</div>`:''}
   <div class="card"><h3>🗓️ ${kdate(calSel,false)} 일정</h3>

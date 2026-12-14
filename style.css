@@ -293,3 +293,13 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .spick.ckp button.pick{background:#FDEBF3;border-color:#F2A7C8;color:#B0476A}
 .linked{display:flex;flex-direction:column;gap:6px}
 .linked button{text-align:left;background:var(--p0);border-radius:12px;padding:8px 10px;font-size:14px}
+
+/* 업무 접기·펼치기 */
+.taskbox .tbhead{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.taskbox .tbsum{margin-left:auto;font-size:12.5px;color:var(--p5);background:var(--p1);border-radius:10px;padding:3px 9px;white-space:nowrap}
+.taskbox .tbarrow{font-size:14px;color:var(--p4);transition:transform .25s;transform:rotate(-90deg)}
+.taskbox.open .tbarrow{transform:none}
+.taskbox .tbbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.taskbox .tbbody>*{overflow:hidden}
+.taskbox.open .tbbody{grid-template-rows:1fr;margin-top:10px}
+.taskbox:not(.open) .tbbody{display:none}
