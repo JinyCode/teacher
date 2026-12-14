@@ -373,21 +373,21 @@ function moveChkReset(){CHK_TAB=null}
 /* --- 1인1역을 조·종례에서 시키기·점검하기 --- */
 function roleCard(k){
   const L=LD();const wl=weeklyOf(chkDate);
-  const pseudo=[...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...wl.map((sid,i)=>({id:'wk'+i,role:'📅 주번',sid}))];
+  const pseudo=[...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[])];
   const roles=[...pseudo,...((S.duties&&S.duties.roles)||[])];
   if(!roles.length)return `<div class="card"><h3>🙋 1인1역</h3><div class="empty">1인1역을 정해 두면 여기서 바로 일을 시키고 점검할 수 있어요<br><br><button class="btn soft sm" onclick="go('more','duty')">1인1역 정하기 ›</button></div></div>`;
   const chk=(S.roleChecks||{})[chkDate]||{};const dn=roles.filter(r=>chk[r.id]).length;
   return `<div class="card"><h3>🙋 임원·주번·1인1역 <span class="tbsum" style="font-family:'Gowun Dodum'">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="more" onclick="go('more','duty')">설정 ›</span></h3>
     <p class="muted" style="margin:-4px 0 6px;font-size:12px">□ 눌러 오늘 했는지 점검 · <b>시키기</b>로 ${k==='jo'?'조회':'종례'} 할 일에 넣어요</p>
-    ${roles.map(r=>{const st=stu(r.sid);return `<div class="rolerow ${chk[r.id]?'done':''}"><button class="box" onclick="togRole('${r.id}',event)">${chk[r.id]?'✓':''}</button><span class="rn"><b>${esc(r.role)}</b><small>${st?'👤 '+esc(st.name):'<span style="color:#B0476A">담당 없음</span>'}</small></span><button class="btn soft sm" onclick="openRoleOrder('${r.id}','${k}')">시키기</button></div>`}).join('')}
+    ${roles.map(r=>{const st=stu(r.sid);return `<div class="rolerow ${chk[r.id]?'done':''}"><button class="box" onclick="togRole('${r.id}',event)">${chk[r.id]?'✓':''}</button><span class="rn"><b>${esc(r.role)}</b><small>${r.sids?r.sids.map(x=>'👤 '+esc(stu(x)?.name||'')).join(' · ')+' <span class="pairtag">함께</span>':st?'👤 '+esc(st.name):'<span style="color:#B0476A">담당 없음</span>'}</small></span><button class="btn soft sm" onclick="openRoleOrder('${r.id}','${k}')">시키기</button></div>`}).join('')}
   </div>`;
 }
-function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...wl.map((sid,i)=>({id:'wk'+i,role:'📅 주번',sid})),...(S.duties.roles||[])]}
+function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...(S.duties.roles||[])]}
 function togRole(id,ev){S.roleChecks=S.roleChecks||{};const d=S.roleChecks[chkDate]=S.roleChecks[chkDate]||{};d[id]=!d[id];if(!d[id])delete d[id];save();
   const roles=allRoles();if(d[id]&&roles.every(r=>d[r.id])&&ev){celebrate(ev.clientX,ev.clientY);toast('1인1역 모두 확인! 🙋')}render()}
 function openRoleOrder(id,k){
-  const r=allRoles().find(x=>x.id===id);const st=stu(r.sid);M={rid:id,sec:k,sid:r.sid};
-  openModal(`<h2>🙋 ${esc(r.role)} 시키기</h2><div class="muted">${st?'담당: '+esc(sname(st.id)):'담당 학생이 없어요 · 아래에서 골라요'}</div>
+  const r=allRoles().find(x=>x.id===id);const st=stu(r.sid);M={rid:id,sec:k,sid:r.sid,sids:r.sids||null};
+  openModal(`<h2>🙋 ${esc(r.role)} 시키기</h2><div class="muted">${r.sids?'함께: '+r.sids.map(x=>esc(sname(x))).join(', '):st?'담당: '+esc(sname(st.id)):'담당 학생이 없어요 · 아래에서 골라요'}</div>
     <label class="lb">시킬 일</label><input id="ro_text" value="" placeholder="예: 가정통신문 나눠주기, 교무실에서 프린트 받아오기">
     <div class="chips" style="margin-top:6px">${['가정통신문 배부','프린트 받아오기','칠판 정리','창문 닫기','우유 가져오기'].map(t=>`<button class="chip sm" onclick="document.getElementById('ro_text').value='${t}'">${t}</button>`).join('')}</div>
     <label class="lb">언제?</label><div class="chips"><button class="chip ${k==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${k==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
@@ -397,8 +397,8 @@ function openRoleOrder(id,k){
 }
 function saveRoleOrder(){
   const r=allRoles().find(x=>x.id===M.rid);const text=document.getElementById('ro_text').value.trim()||r.role;
-  const sid=M.sid||document.getElementById('ro_sid')?.value||'';
-  const cl=ensureDay(chkDate);cl[M.sec].push({id:uid(),text:`${/^[👑🎖📅]/u.test(r.role)?'':'🙋 '}${r.role}: ${text}`,done:false,sids:sid?[sid]:[]});
+  const sid=M.sid||document.getElementById('ro_sid')?.value||'';const sids=M.sids&&M.sids.length?M.sids:(sid?[sid]:[]);
+  const cl=ensureDay(chkDate);cl[M.sec].push({id:uid(),text:`${/^[👑🎖📅]/u.test(r.role)?'':'🙋 '}${r.role}: ${text}`,done:false,sids});
   CHK_TAB=M.sec;save();toast(`${M.sec==='jo'?'조회':'종례'} 할 일에 넣었어요 🙋`);closeModal();
 }
 function viewCheck(){
@@ -438,7 +438,7 @@ function openChk(key,id){
     <label class="lb">📅 날짜 <span style="font-size:11px">(바꾸면 그 날로 옮겨져요)</span></label>${dateField('ck_date',chkDate)}
     <div class="chips" style="margin-top:6px"><button class="chip sm" onclick="ckDateQuick(1)">내일로</button><button class="chip sm" onclick="ckDateQuick('next')">다음 등교일로</button><button class="chip sm" onclick="ckDateQuick(7)">일주일 뒤로</button></div>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
-    ${allRoles().filter(r=>r.sid).length?`<label class="lb">🙋 임원·주번·1인1역으로 고르기</label><div class="chips">${allRoles().filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="if(!M.sids.includes('${r.sid}'))ckTog('${r.sid}')">${esc(r.role)} · ${esc(stu(r.sid)?.name||'')}</button>`).join('')}</div>`:''}
+    ${allRoles().filter(r=>r.sid).length?`<label class="lb">🙋 임원·주번·1인1역으로 고르기</label><div class="chips">${allRoles().filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="${(r.sids||[r.sid]).map(x=>`if(!M.sids.includes('${x}'))ckTog('${x}');`).join('')}">${esc(r.role)} · ${(r.sids||[r.sid]).map(x=>esc(stu(x)?.name||'')).join('·')}</button>`).join('')}</div>`:''}
     <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
     ${activeStudents().length?`<div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>`:'<div class="muted">학생 명단을 먼저 등록해 주세요</div>'}
     <label class="row" style="gap:10px;padding:12px 0 0"><input type="checkbox" id="ck_done" style="width:22px;height:22px" ${it.done?'checked':''}> 완료</label>
