@@ -319,3 +319,11 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .seg-cap span{color:var(--sub)}
 .seg-cap .free{color:#3C7A66}
 .chk .x.del{font-size:14px;opacity:.55;padding:0 2px}
+
+/* 학사일정 */
+.cell .hak{max-width:100%;font-size:9.5px;line-height:1.25;background:#E6DDF8;color:#5B4699;border-radius:5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Gowun Dodum'}
+.cell.sel .hak{background:#fff}
+.cell{aspect-ratio:1/1.25}
+.hakrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 6px;border-radius:12px;border-bottom:1.5px dashed var(--p2)}
+.hakrow .hd{font-family:'Jua';color:var(--p4);font-size:13px;min-width:62px}
+.hakrow.on{background:var(--p1)}

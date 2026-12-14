@@ -416,7 +416,7 @@ function viewCal(){
     const evs=eventsOn(ds);const tk=tasksOn(ds);const cs=counselsOn(ds);
     const hasAtt=S.attendance[ds]&&Object.keys(S.attendance[ds]).length;
     cells+=`<button class="cell ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''}" onclick="calTap('${ds}')">
-      <span class="n">${d}</span><span class="dots">${evs.slice(0,3).map(e=>`<i style="background:${CATS[e.cat]?.color||'#ccc'}"></i>`).join('')}${hasAtt?'<i style="background:#FFB38A;border-radius:2px"></i>':''}${cs.length?'<i class="cdot">💬</i>':''}</span>${tk.length?`<span class="tkn" style="background:${tk.every(k=>k.done)?'#E4E1EE':(TASK_CATS[tk.find(k=>!k.done).cat]||TASK_CATS['담임']).color}">${tk.every(k=>k.done)?'✓':tk.filter(k=>!k.done).length}</span>`:''}</button>`;
+      <span class="n">${d}</span>${evs.filter(e=>e.cat==='학사').slice(0,1).map(e=>`<span class="hak" title="${esc(e.title)}">${esc(e.title)}</span>`).join('')}<span class="dots">${evs.filter(e=>e.cat!=='학사').slice(0,3).map(e=>`<i style="background:${CATS[e.cat]?.color||'#ccc'}"></i>`).join('')}${hasAtt?'<i style="background:#FFB38A;border-radius:2px"></i>':''}${cs.length?'<i class="cdot">💬</i>':''}</span>${tk.length?`<span class="tkn" style="background:${tk.every(k=>k.done)?'#E4E1EE':(TASK_CATS[tk.find(k=>!k.done).cat]||TASK_CATS['담임']).color}">${tk.every(k=>k.done)?'✓':tk.filter(k=>!k.done).length}</span>`:''}</button>`;
   }
   const sel=eventsOn(calSel);
   const att=Object.entries(S.attendance[calSel]||{});
@@ -437,7 +437,9 @@ function viewCal(){
     <div style="text-align:center;margin-top:10px"><button class="btn soft sm" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">오늘로</button></div>
   </div>
   ${counselsOn(calSel).length?`<div class="card"><h3>💬 ${kdate(calSel,false)} 상담</h3>${counselsOn(calSel).map(counselCard).join('')}</div>`:''}
+  ${hakMonthCard()}
   <div class="card"><h3>🗓️ ${kdate(calSel,false)} 일정</h3>
+    <div class="row" style="gap:6px;margin:-2px 0 10px"><button class="btn sm" style="flex:1;background:#F1EBFB;color:#6E56B0;box-shadow:0 3px 0 #C9B6F0" onclick="openEvent(null,'학사')">＋ 🏫 학사일정</button><button class="btn soft sm" style="flex:1" onclick="openEvent(null,'개인')">＋ 다른 일정</button></div>
     ${sel.length?sel.map(evItem).join(''):'<div class="empty">일정이 없어요</div>'}
     ${att.length?`<div class="muted" style="margin-top:8px">출결: ${att.map(([sid,r])=>esc(sname(sid))+' '+r.reason+r.kind).join(', ')}</div>`:''}
     ${swapsOn(calSel).length?`<div class="muted" style="margin-top:8px;cursor:pointer" onclick="ttDate='${calSel}';ttView='day';go('more','timetable')">🔄 수업 교체 ${swapsOn(calSel).length}건 · ${swapsOn(calSel).map(w=>(w.which==='cls'?'우리반 ':'내 수업 ')+w.period+'교시').join(', ')} ›</div>`:''}
@@ -493,9 +495,46 @@ function saveTask(){
 }
 function delTask(id){if(!confirm('이 업무를 삭제할까요?'))return;S.tasks=S.tasks.filter(x=>x.id!==id);save();closeModal()}
 function calTap(ds){if(calSel===ds){openTask(null,ds);return}calSel=ds;render()}
+/* --- 학사일정 --- */
+function hakMonthCard(){
+  const ym=`${calY}-${String(calM+1).padStart(2,'0')}`;const s0=ym+'-01',e0=ym+'-31';
+  const list=S.events.filter(e=>e.cat==='학사'&&e.date<=e0&&(e.endDate||e.date)>=s0).sort((a,b)=>a.date.localeCompare(b.date));
+  return `<div class="card"><h3>🏫 ${calM+1}월 학사일정 <span class="more">${list.length}개</span></h3>
+    ${list.length?list.map(e=>`<button class="hakrow ${e.date<=calSel&&(e.endDate||e.date)>=calSel?'on':''}" onclick="calSel='${e.date}';render()"><span class="hd">${kdate(e.date,false).replace('월 ','/').replace('일','')}${e.endDate&&e.endDate!==e.date?'~'+kdate(e.endDate,false).replace('월 ','/').replace('일',''):''}</span><b>${esc(e.title)}</b><span class="muted" style="margin-left:auto;font-size:12px">${(e.endDate||e.date)<today()?'지남':dday(e.date)}</span></button>`).join(''):'<div class="empty">이번 달 학사일정이 없어요</div>'}
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" onclick="openEvent(null,'학사')">＋ 학사일정</button><button class="btn soft sm" style="flex:1" onclick="openHakBulk()">📋 한 번에 등록</button></div></div>`;
+}
+function hakYear(m){const t=parse(today());const base=t.getMonth()+1>=3?t.getFullYear():t.getFullYear()-1;return m>=3?base:base+1}
+function parseHakDate(str){
+  str=str.trim();let m=str.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);if(m)return fmt(new Date(+m[1],+m[2]-1,+m[3]));
+  m=str.match(/^(\d{1,2})\s*[\/.월-]\s*(\d{1,2})\s*일?/);if(m)return fmt(new Date(hakYear(+m[1]),+m[1]-1,+m[2]));
+  return null;
+}
+function openHakBulk(){
+  openModal(`<h2>📋 학사일정 한 번에 등록</h2>
+    <p class="muted">한 줄에 하나씩 "날짜 일정이름" 으로 적어요. 기간은 ~ 로 이어요.<br>3~12월은 올해, 1~2월은 다음 해로 들어가요.</p>
+    <textarea id="hak_bulk" rows="9" placeholder="12/22~12/24 2학기 기말고사&#10;12/31 방학식&#10;1/2 겨울방학 보충수업 시작&#10;3/2 2027학년도 입학식"></textarea>
+    <div id="hak_prev" class="muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:14px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn soft" style="flex:1" onclick="hakPreview()">미리보기</button><button class="btn" style="flex:2" onclick="saveHakBulk()">등록</button></div>`);
+}
+function hakParse(){
+  return document.getElementById('hak_bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const m=l.match(/^((?:\d{4}[-./])?\d{1,2}\s*[\/.월-]\s*\d{1,2}\s*일?)(?:\s*[~∼-]\s*((?:\d{4}[-./])?(?:\d{1,2}\s*[\/.월-]\s*)?\d{1,2}\s*일?))?\s+(.+)$/);if(!m)return {bad:l};
+    const a=parseHakDate(m[1]);let b=m[2]?parseHakDate(m[2].includes('/')||m[2].includes('.')||m[2].includes('월')?m[2]:(m[1].split(/[\/.월-]/)[0]+'/'+m[2])):'';
+    if(!a)return {bad:l};if(b&&b<a)b='';return {date:a,endDate:b||'',title:m[3].trim()};
+  });
+}
+function hakPreview(){const r=hakParse();document.getElementById('hak_prev').innerHTML=r.map(x=>x.bad?`<div style="color:#B0476A">⚠️ 못 읽음: ${esc(x.bad)}</div>`:`<div>✓ ${kdate(x.date,false)}${x.endDate?' ~ '+kdate(x.endDate,false):''} · ${esc(x.title)}</div>`).join('')}
+function saveHakBulk(){
+  const r=hakParse();const ok=r.filter(x=>!x.bad);const bad=r.filter(x=>x.bad);
+  if(!ok.length){hakPreview();toast('읽을 수 있는 줄이 없어요');return}
+  if(bad.length&&!confirm(`${bad.length}줄은 날짜를 읽지 못했어요. 나머지 ${ok.length}개만 등록할까요?`)){hakPreview();return}
+  ok.forEach(x=>S.events.push({id:uid(),title:x.title,date:x.date,endDate:x.endDate,time:'',cat:'학사',memo:''}));
+  save();toast(`학사일정 ${ok.length}개를 등록했어요 🏫`);closeModal();
+}
 function addChooser(){
   openModal(`<h2>${kdate(calSel)}</h2><p class="muted">무엇을 추가할까요?</p>
-    <div class="row" style="gap:10px;margin-top:10px"><button class="btn" style="flex:1;padding:16px" onclick="openTask(null,calSel)">📋 업무</button><button class="btn soft" style="flex:1;padding:16px" onclick="openEvent()">🗓️ 일정</button></div>
+    <div class="row" style="gap:10px;margin-top:10px"><button class="btn" style="flex:1;padding:16px" onclick="openTask(null,calSel)">📋 업무</button><button class="btn" style="flex:1;padding:16px;background:#B9A3F0" onclick="openEvent(null,'학사')">🏫 학사일정</button></div>
+    <button class="btn soft full" style="margin-top:10px;padding:14px" onclick="openEvent(null,'개인')">🗓️ 다른 일정 (수업·마감·상담·개인)</button>
     <button class="btn soft full" style="margin-top:10px;padding:14px" onclick="openCounsel(null,'req');setTimeout(()=>{const e=document.getElementById('c_date');if(e){e.value=calSel;document.getElementById('c_date_btn').innerHTML=dfLabel(calSel)}},0)">💬 상담 신청 받기</button>`);
 }
 function homeTasks(){
@@ -514,8 +553,8 @@ function evItem(e){
     <div class="muted">${e.time?e.time+' · ':''}${c.label}${e.endDate&&e.endDate!==e.date?' · ~'+kdate(e.endDate,false):''}${e.cat==='마감'?' · '+dday(e.endDate||e.date):''}</div>
     ${e.memo?`<div class="muted" style="margin-top:3px;white-space:pre-wrap">${esc(e.memo)}</div>`:''}</div></div>`;
 }
-function openEvent(id){
-  const e=id?S.events.find(x=>x.id===id):{date:calSel,cat:'학사'};
+function openEvent(id,cat){
+  const e=id?S.events.find(x=>x.id===id):{date:calSel,cat:cat||'학사'};
   M={cat:e.cat,id:id||null};
   openModal(`<h2>${id?'✏️ 일정 수정':'🗓️ 새 일정'}</h2>
     <label class="lb">일정 이름</label><input id="ev_title" value="${esc(e.title||'')}" placeholder="예: 2학기 기말고사">
