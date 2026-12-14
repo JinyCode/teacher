@@ -221,7 +221,7 @@ function pickField(id,opt){
 function render(){
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const views={home:viewHome,check:viewCheck,cal:viewCal,att:viewAtt,more:viewMore};
-  const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'✅ 출결 관리',more:'🌷 더보기'};
+  const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'📒 출결 관리',more:'🌷 더보기'};
   document.getElementById('htitle').textContent=titles[tab];
   document.getElementById('hright').innerHTML=`<div class="row" style="gap:6px">${typeof syncChip==='function'?syncChip():''}${tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒</button>':''}</div>`;
   document.getElementById('main').innerHTML=views[tab]();
@@ -267,8 +267,9 @@ function viewHome(){
   const greet=shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
+  ${homePhase(t)}
   <div class="card homeatt">
-    <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">✅ ${W} 출결</h3><span class="tbsum">${kdate(t)}</span>
+    <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">📒 ${W} 출결</h3><span class="tbsum">${kdate(t)}</span>
       <button class="btn sm" style="margin-left:auto" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋ 출결 입력</button></div>
     ${ACT.length?`<div class="sumchips" style="margin-top:10px"><div class="statbox"><b>${ACT.length-absN}</b><span class="muted">출석</span></div>${KINDS.map(k=>`<div class="statbox"><b>${att.filter(([,r])=>r.kind===k).length}</b><span class="muted">${k}</span></div>`).join('')}</div>
       ${att.length?`<div style="margin-top:10px">${att.map(([sid,r])=>`<button class="row" style="gap:6px;margin-bottom:6px;width:100%;text-align:left;flex-wrap:wrap" onclick="attDate='${t}';ATT_FROM_PICKER=false;openAtt('${sid}')"><b style="font-weight:normal">${esc(sname(sid))}</b>${reasonTag(r)}${r.memo?`<span class="muted">· ${esc(r.memo)}</span>`:''}</button>`).join('')}</div>`:`<div class="empty" style="padding:8px 0 0">전원 출석이에요 🎉 (${ACT.length}명)</div>`}`
@@ -342,14 +343,16 @@ function ensureDay(d){
 function moveChk(n,v){chkDate=v||addDays(chkDate,n);render()}
 function viewCheck(){
   const cl=ensureDay(chkDate);
-  const sec=(key,title,emoji)=>{
+  const sec=(key,title,emoji,now)=>{
     const list=cl[key];const dn=list.filter(x=>x.done).length;
-    return `<div class="card"><h3>${emoji} ${title} <span class="more">${dn}/${list.length}</span></h3>
+    return `<div class="card ${now?'phase '+key:''}"><h3>${emoji} ${title}${now?' <span class="nowtag">지금</span>':''} <span class="more">${dn}/${list.length}</span></h3>
       ${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="openChk('${key}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span><button class="x edit" onclick="openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?'))delChk('${key}','${x.id}')" data-t="${esc(x.text)}" title="삭제">🗑️</button></div>`).join(''):'<div class="empty">할 일을 추가해 보세요</div>'}
       <div class="addline"><input id="add_${key}" placeholder="${title} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing)addChk('${key}')"><button class="btn sm" onclick="addChk('${key}')">추가</button></div>
     </div>`;
   };
-  return datenav(chkDate,'moveChk')+sec('jo','조회','☀️')+sec('jong','종례','🌙')+`
+  const ph=chkDate===today()?chkPhase():null;
+  const a=sec('jo','조회','☀️',ph==='jo'),b=sec('jong','종례','🌙',ph==='jong');
+  return datenav(chkDate,'moveChk')+(ph==='jong'?b+a:a+b)+`
     <div class="row" style="gap:10px">
       <button class="btn soft" style="flex:1" onclick="carryOver()">↪ 미완료 가져오기</button>
       <button class="btn soft" style="flex:1" onclick="openTemplates()">⭐ 매일 반복 항목</button>
@@ -594,11 +597,17 @@ function homeTasks(t){
   t=t||today();const W=dayWord(t);const list=(S.tasks||[]).filter(k=>k.date===t||(!k.done&&k.date<t)).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
   const soon=(S.tasks||[]).filter(k=>!k.done&&k.date>t&&diff(t,k.date)<=7).sort((a,b)=>a.date.localeCompare(b.date));
   const dn=list.filter(k=>k.done).length;
-  return `<div class="card"><h3>📋 ${W} 업무 <span class="more" onclick="calSel='${t}';go('cal')">달력 ›</span></h3>
+  const left=list.length-dn;
+  return `<div class="card taskbox ${HT_OPEN?'open':''}">
+    <button class="tbhead" onclick="toggleHT()"><h3 style="margin:0">📋 ${W} 업무</h3><span class="tbsum">${list.length?(left?`${left}개 남음${list.some(k=>k.date<t&&!k.done)?' · 밀림 있음':''}`:'모두 완료 ✓'):'없음'}${soon.length?` · 다가옴 ${soon.length}`:''}</span><span class="tbarrow">▾</span></button>
+    <div class="tbbody"><div>
     ${list.length?`<div class="muted" style="margin:-4px 0 4px">${dn}/${list.length} 완료</div>`+list.map(k=>taskItem(k,true)).join(''):`<div class="empty">${W} 업무가 없어요. 달력에서 날짜를 눌러 추가해요</div>`}
     ${soon.length?`<div class="jua" style="color:var(--sub);margin:12px 0 2px">다가오는 업무 (7일)</div>${soon.map(k=>`<div class="row between" style="padding:5px 0" onclick="openTask('${k.id}')"><span>${esc(k.title)} ${taskTag(k)}</span><span class="muted">${dday(k.date)}</span></div>`).join('')}`:''}
-    <button class="btn soft full" style="margin-top:10px" onclick="openTask(null,'${t}')">＋ ${W} 업무 추가</button></div>`;
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft" style="flex:2" onclick="openTask(null,'${t}')">＋ ${W} 업무 추가</button><button class="btn soft" style="flex:1" onclick="calSel='${t}';go('cal')">달력 ›</button></div>
+    </div></div></div>`;
 }
+let HT_OPEN=localStorage.getItem('hr_ht_open')==='1';
+function toggleHT(){HT_OPEN=!HT_OPEN;localStorage.setItem('hr_ht_open',HT_OPEN?'1':'0');render()}
 function evItem(e){
   const c=CATS[e.cat]||CATS['개인'];
   return `<div class="ev" style="background:${c.bg}" onclick="openEvent('${e.id}')"><span class="bar" style="background:${c.color}"></span>
@@ -1233,6 +1242,26 @@ function dayRows(d){
     rows.push(r);
   }
   return rows;
+}
+/* 지금이 조회 시간인지 종례 시간인지: 교시 시간이 있으면 그걸로, 없으면 07:00~08:50 조회 / 15:00~18:00 종례 */
+function hm(str){const m=String(str||'').match(/(\d{1,2}):(\d{2})/g);return m?m.map(x=>{const [h,mm]=x.split(':');return +h*60+ +mm}):null}
+function chkPhase(){
+  const n=new Date();if(fmt(n)!==baseDay())return null;
+  const m=n.getHours()*60+n.getMinutes();const t=TT();
+  const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
+  const joEnd=first?first[0]:530,jongStart=lastEnd?lastEnd-10:900;
+  if(m>=360&&m<joEnd)return 'jo';
+  if(m>=jongStart&&m<1080)return 'jong';
+  return null;
+}
+function homePhase(t){
+  const ph=chkPhase();if(!ph)return '';
+  const cl=ensureDay(t);const list=cl[ph];const dn=list.filter(x=>x.done).length;const name=ph==='jo'?'조회':'종례';
+  return `<div class="card phase ${ph}">
+    <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">${ph==='jo'?'☀️':'🌙'} 지금은 ${name} 시간</h3><span class="tbsum">${dn}/${list.length}</span><button class="btn soft sm" style="margin-left:auto" onclick="chkDate='${t}';go('check')">전체 ›</button></div>
+    <div style="margin-top:6px">${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="chkDate='${t}';toggleChk('${ph}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${t}';openChk('${ph}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'')}</span>`).join('')}</span>`:''}</span></div>`).join(''):`<div class="empty">${name} 할 일이 없어요</div>`}</div>
+    <div class="addline"><input id="add_${ph}" placeholder="${name} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${t}';addChk('${ph}')}"><button class="btn sm" onclick="chkDate='${t}';addChk('${ph}')">추가</button></div>
+  </div>`;
 }
 function curPeriod(d){
   if(d!==today())return 0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
