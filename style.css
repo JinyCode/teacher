@@ -449,3 +449,11 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .pairtag{font-size:10.5px;background:#E6F7F0;color:#2F6B57;border-radius:8px;padding:0 6px;margin-left:2px}
 .nwk{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--sub);margin-top:3px}.nwk input{width:15px;height:15px}
 .carow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1.5px dashed var(--p2)}.carow b{font-weight:normal}
+
+/* 지각생 체크 */
+.latebar{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-radius:14px;background:#FFF7DB}
+.latebtn{background:#FFE58F;color:#6B5212;box-shadow:0 3px 0 #E8C65A;flex:none}
+.latesum{font-size:13.5px;color:#6B5212;min-width:0}
+.spick button.late{background:#FFF1B8;border-color:#E8C65A;color:#6B5212}
+.spick button.late small{color:#8A6A1F}
+.spick button.other{opacity:.55}

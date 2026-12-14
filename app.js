@@ -415,7 +415,7 @@ function viewCheck(){
   const k=CHK_TAB||auto;
   const cnt=x=>`${cl[x].filter(i=>i.done).length}/${cl[x].length}`;
   const tabs=`<div class="seg2"><button class="${k==='jo'?'on':''}" onclick="CHK_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small>${ph==='jo'?' <span class="nowtag">지금</span>':''}</button><button class="${k==='jong'?'on':''}" onclick="CHK_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small>${ph==='jong'?' <span class="nowtag">지금</span>':''}</button></div>`;
-  return datenav(chkDate,'moveChk')+tabs+sec(k,k==='jo'?'조회':'종례',k==='jo'?'☀️':'🌙',ph===k)+roleCard(k)+`
+  return datenav(chkDate,'moveChk')+tabs+(k==='jo'?`<div class="card" style="padding:12px 14px">${lateBar(chkDate)}</div>`:'')+sec(k,k==='jo'?'조회':'종례',k==='jo'?'☀️':'🌙',ph===k)+roleCard(k)+`
     <div class="row" style="gap:10px">
       <button class="btn soft" style="flex:1" onclick="carryOver()">↪ 미완료 가져오기</button>
       <button class="btn soft" style="flex:1" onclick="openTemplates()">⭐ 매일 반복 항목</button>
@@ -1383,6 +1383,32 @@ function chkPhase(){
 }
 /* 홈 조·종례 카드: 조회 시간엔 조회, 종례 시간엔 종례, 그 밖엔 오전 조회·오후 종례 */
 let HC_TAB=null;
+/* --- ⏰ 조회 지각생 빠르게 체크 --- */
+let LATE={reason:'미인정',upto:'조회'};
+function lateList(d){return Object.entries(S.attendance[d]||{}).filter(([,r])=>r.kind==='지각')}
+function lateBar(d){
+  const L=lateList(d);
+  return `<div class="latebar"><button class="btn sm latebtn" onclick="openLateCheck('${d}')">⏰ 지각생 체크</button>
+    <span class="latesum">${L.length?`지각 <b>${L.length}</b>명 · ${L.map(([sid,r])=>esc(stu(sid)?.name||'')+(r.period&&r.period!=='조회'?'('+r.period+'교시)':'')).join(', ')}`:'<span class="muted">아직 지각생이 없어요</span>'}</span></div>`;
+}
+function openLateCheck(d){
+  M={lateDate:d};
+  const rec=S.attendance[d]||{};const n=TT().periods||7;
+  openModal(`<h2>⏰ 지각생 체크</h2><div class="muted">${kdate(d)} · 지각한 학생 이름을 눌러요 (다시 누르면 취소)</div>
+    <label class="lb">구분</label><div class="chips">${Object.keys(REASONS).map(k=>`<button class="chip sm ${LATE.reason===k?'on':''}" onclick="LATE.reason='${k}';openLateCheck('${d}')">${k}</button>`).join('')}</div>
+    <label class="lb">언제까지 빠졌나요?</label><div class="seg" style="grid-template-columns:repeat(4,1fr)">${['조회','1','2','3'].map(v=>`<button class="sg ${LATE.upto===v?'on':''}" onclick="LATE.upto='${v}';openLateCheck('${d}')">${v==='조회'?'조회':'~'+v+'교시'}</button>`).join('')}</div>
+    <div class="spick" style="grid-template-columns:repeat(4,minmax(0,1fr))">${activeStudents().map(a=>{const r=rec[a.id];const late=r&&r.kind==='지각';const other=r&&!late;
+      return `<button class="${late?'late':other?'other':''}" onclick="toggleLate('${a.id}')"><span class="sn">${esc(a.no||'')}</span><b>${esc(a.name)}</b><small>${late?'⏰ '+r.reason+(r.period&&r.period!=='조회'?' ~'+r.period+'교시':''):other?r.reason+' '+r.kind:''}</small></button>`}).join('')}</div>
+    <p class="muted" style="font-size:12px;margin-top:8px">지각 사유·증빙은 출결 탭에서 학생을 눌러 고칠 수 있어요</p>
+    <button class="btn full" style="margin-top:8px" onclick="closeModal()">완료 (지각 ${lateList(d).length}명)</button>`);
+}
+function toggleLate(sid){
+  const d=M.lateDate;const day=S.attendance[d]=S.attendance[d]||{};const r=day[sid];
+  if(r&&r.kind==='지각'){delete day[sid];if(!Object.keys(day).length)delete S.attendance[d]}
+  else if(r){if(!confirm(`${stu(sid)?.name}은(는) 이미 '${r.reason} ${r.kind}' 기록이 있어요. 지각으로 바꿀까요?`))return;day[sid]={reason:LATE.reason,kind:'지각',period:LATE.upto,periods:[],bogeon:false,memo:'',docs:ruleDocs(LATE.reason,'지각',false).map(n=>({name:n,done:false,date:''}))}}
+  else day[sid]={reason:LATE.reason,kind:'지각',period:LATE.upto,periods:[],bogeon:false,memo:'',docs:ruleDocs(LATE.reason,'지각',false).map(n=>({name:n,done:false,date:''}))};
+  save();openLateCheck(d);
+}
 function homeChk(t){
   const ph=chkPhase();const auto=ph||(new Date().getHours()<12&&t===today()?'jo':t===today()?'jong':'jo');
   const k=HC_TAB||auto;const cl=ensureDay(t);const list=cl[k];const name=k==='jo'?'조회':'종례';
@@ -1392,6 +1418,7 @@ function homeChk(t){
       <button class="${k==='jo'?'on':''}" onclick="HC_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small>${ph==='jo'?' <span class="nowtag">지금</span>':''}</button>
       <button class="${k==='jong'?'on':''}" onclick="HC_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small>${ph==='jong'?' <span class="nowtag">지금</span>':''}</button></div>
       <button class="btn soft sm" onclick="chkDate='${t}';go('check')">전체 ›</button></div>
+    ${k==='jo'?lateBar(t):''}
     <div style="margin-top:6px">${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="chkDate='${t}';toggleChk('${k}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${t}';openChk('${k}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'')}</span>`).join('')}</span>`:''}</span></div>`).join(''):`<div class="empty">${name} 할 일이 없어요</div>`}</div>
     <div class="addline"><input id="add_${k}" placeholder="${name} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${t}';addChk('${k}')}"><button class="btn sm" onclick="chkDate='${t}';addChk('${k}')">추가</button></div>
   </div>`;
