@@ -291,6 +291,7 @@ function periodText(r){
   if(r.kind==='지각'&&r.period)return r.period==='조회'?'조회 지각':r.period+'교시 지각';
   if(r.kind==='조퇴'&&r.period)return r.period+'교시부터 조퇴';
   if(r.kind==='결과'&&r.periods&&r.periods.length)return r.periods.join('·')+'교시 결과';
+  if(r.kind==='결석'&&r.grp&&r.from!==r.to)return `${kdate(r.from,false)}~${kdate(r.to,false)} · ${r.days||''}일 결석`;
   return '';
 }
 function reasonTag(r){const c=REASONS[r.reason]||REASONS['기타'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${r.reason}${r.bogeon?'(보건)':''} ${r.kind}</span>${periodText(r)?`<span class="tag ptag">🕘 ${periodText(r)}</span>`:''}`}
@@ -508,7 +509,7 @@ function viewAtt(){
 }
 function openAtt(sid){
   const r=(S.attendance[attDate]||{})[sid];const st=stu(sid);
-  M={sid,reason:r?.reason||'질병',kind:r?.kind||'결석',period:r?.period||'',periods:[...(r?.periods||[])],bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
+  M={sid,reason:r?.reason||'질병',kind:r?.kind||'결석',from:r?.grp?r.from:attDate,to:r?.grp?r.to:attDate,skipWk:r?.grp?r.skipWk!==false:true,grp:r?.grp||'',period:r?.period||'',periods:[...(r?.periods||[])],bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
   docsOf(r||{}).forEach(x=>{if(x.done)M.done[x.name]=x.date||today()});
   openModal(`<h2>${esc(sname(sid))}${M.female?' <span class="tag" style="background:#FDEBF3;color:#B0476A">여</span>':''}</h2><div class="muted">${kdate(attDate)}</div>
     <label class="lb">구분</label><div class="chips">${Object.keys(REASONS).map(k=>`<button class="chip ${M.reason===k?'on':''}" data-g="reason" data-v="${k}" onclick="chipPick(this);attExtra()">${k}</button>`).join('')}</div>
@@ -518,11 +519,37 @@ function openAtt(sid){
     <label class="lb">사유 메모</label><input id="att_memo" value="${esc(r?.memo||'')}" placeholder="예: 병원 진료, 대회 참가">
     <label class="lb">필요한 증빙서류 <span style="font-size:11px">(받으면 체크)</span></label><div id="att_docs"></div>
     <div class="row" style="margin-top:16px;gap:10px">${r?`<button class="btn warn" onclick="clearAtt('${sid}')">출석으로</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveAtt()">저장</button></div>`);
+  if(r&&r.grp){const first=groupRecs(r.grp)[0];if(first){M.noDoc=!docsOf(first.r).length;M.done={};docsOf(first.r).forEach(x=>{if(x.done)M.done[x.name]=x.date||today()})}}
   attExtra();
 }
+function absDays(from,to,skipWk){
+  const out=[];if(!from||!to||to<from)return from?[from]:[];
+  for(let d=from;d<=to;d=addDays(d,1)){const w=parse(d).getDay();if(skipWk&&(w===0||w===6))continue;out.push(d);if(out.length>60)break}
+  return out;
+}
+function groupRecs(grp){
+  const out=[];Object.keys(S.attendance).sort().forEach(d=>Object.entries(S.attendance[d]).forEach(([sid,r])=>{if(r.grp===grp)out.push({date:d,sid,r})}));return out;
+}
+function removeGroup(grp){
+  groupRecs(grp).forEach(x=>{delete S.attendance[x.date][x.sid];if(!Object.keys(S.attendance[x.date]).length)delete S.attendance[x.date]});
+}
+function absRangeUI(px){
+  if(M.to<M.from)M.to=M.from;
+  const days=absDays(M.from,M.to,M.skipWk);
+  const clash=days.filter(d=>{const r=(S.attendance[d]||{})[M.sid];return r&&(!M.grp||r.grp!==M.grp)}).length;
+  px.innerHTML=`<label class="lb">📅 결석 기간 <span style="font-size:11px">(하루만이면 그대로 두세요)</span></label>
+    <div class="row" style="gap:8px;align-items:center"><div style="flex:1">${dateField('abs_from',M.from,false,'M.from=this.value;if(M.to<M.from)M.to=M.from;attPeriods()')}</div><span class="jua" style="color:var(--p4)">~</span><div style="flex:1">${dateField('abs_to',M.to,false,'M.to=this.value;attPeriods()')}</div></div>
+    <div class="chips" style="margin-top:8px">${[1,2,3,5].map(n=>`<button class="chip sm ${days.length===n&&M.to!==M.from||n===1&&M.to===M.from?'on':''}" onclick="absQuick(${n})">${n===1?'하루':n+'일'}</button>`).join('')}
+      <label class="row muted" style="gap:6px;font-size:13px;margin-left:auto"><input type="checkbox" style="width:18px;height:18px" ${M.skipWk?'checked':''} onchange="M.skipWk=this.checked;attPeriods()"> 주말 빼기</label></div>
+    <div class="absum">${days.length>1?`🗓️ <b>${days.length}일</b> 결석으로 기록해요 · ${days.map(d=>kdate(d,false).replace('월 ','/').replace('일','')).join(', ')}`:`🗓️ ${kdate(M.from)} 하루 결석`}
+      ${clash?`<br><span style="color:#B0476A">⚠️ 이미 출결 기록이 있는 ${clash}일은 이 기록으로 바뀌어요</span>`:''}${days.length>1?'<br><span class="muted">증빙서류는 첫날에 한 번만 챙겨요</span>':''}</div>`;
+}
+function absQuick(n){let d=M.from,c=1;if(n===1){M.to=M.from;attPeriods();return}
+  while(c<n){d=addDays(d,1);const w=parse(d).getDay();if(M.skipWk&&(w===0||w===6))continue;c++}M.to=d;attPeriods()}
 function attPeriods(){
   const px=document.getElementById('att_period');if(!px)return;
-  const k=M.kind;if(!['지각','조퇴','결과'].includes(k)){px.innerHTML='';return}
+  const k=M.kind;if(k==='결석'){absRangeUI(px);return}
+  if(!['지각','조퇴','결과'].includes(k)){px.innerHTML='';return}
   const n=TT().periods||7;const dow=parse(attDate).getDay();
   const subj=p=>{if(dow<1||dow>5)return '';const r=dayRows(attDate).find(x=>x.p===p);return r&&r.cls.now?r.cls.now.replace(/\s+\S+T$/,''):''};
   const opts=(k==='지각'?['조회']:[]).concat(Array.from({length:n},(_,i)=>String(i+1)));
@@ -555,16 +582,36 @@ function attExtra(){
 }
 function saveAtt(){
   const ym=ymOf(attDate);
+  const days=M.kind==='결석'?absDays(M.from,M.to,M.skipWk):[attDate];
+  if(!days.length){toast('결석 날짜가 없어요 (주말만 골랐어요)');return}
   if(M.bogeon){
-    const u=bogeonUse(M.sid,ym,attDate);const add=M.kind==='결석'?BOGEON_LIMIT:1;
-    if(u.units+add>BOGEON_LIMIT&&!confirm(`${kmonth(ym)} 보건 인정 한도를 넘어요.\n(${bogeonText(u)})\n\n그래도 보건 인정으로 저장할까요?`))return;
+    const u=bogeonUse(M.sid,ymOf(days[0]),attDate);const add=M.kind==='결석'?BOGEON_LIMIT*days.length:1;
+    if(u.units+add>BOGEON_LIMIT&&!confirm(`${kmonth(ymOf(days[0]))} 보건 인정 한도를 넘어요.\n(${bogeonText(u)})\n\n그래도 보건 인정으로 저장할까요?`))return;
   }
-  S.attendance[attDate]=S.attendance[attDate]||{};
   const docs=M.noDoc?[]:ruleDocs(M.reason,M.kind,M.bogeon).map(n=>({name:n,done:!!M.done[n],date:M.done[n]||''}));
-  S.attendance[attDate][M.sid]={reason:M.reason,kind:M.kind,period:['지각','조퇴'].includes(M.kind)?M.period:'',periods:M.kind==='결과'?M.periods:[],bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim(),docs};
-  save();toast('출결을 저장했어요 ✅');closeModal();
+  const base={reason:M.reason,kind:M.kind,period:['지각','조퇴'].includes(M.kind)?M.period:'',periods:M.kind==='결과'?M.periods:[],bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim()};
+  if(M.grp)removeGroup(M.grp);
+  else if(S.attendance[attDate]&&S.attendance[attDate][M.sid]){delete S.attendance[attDate][M.sid]}
+  if(days.length>1){
+    const grp=uid();
+    days.forEach((d,i)=>{S.attendance[d]=S.attendance[d]||{};S.attendance[d][M.sid]={...base,grp,from:days[0],to:days[days.length-1],days:days.length,skipWk:M.skipWk,docs:i===0?docs:[]}});
+    toast(`${days.length}일 결석을 저장했어요 ✅`);
+  }else{
+    const d=days[0];S.attendance[d]=S.attendance[d]||{};S.attendance[d][M.sid]={...base,docs};
+    toast('출결을 저장했어요 ✅');
+  }
+  Object.keys(S.attendance).forEach(d=>{if(!Object.keys(S.attendance[d]).length)delete S.attendance[d]});
+  save();closeModal();
 }
-function clearAtt(sid){delete S.attendance[attDate][sid];if(!Object.keys(S.attendance[attDate]).length)delete S.attendance[attDate];save();toast('출석으로 바꿨어요');closeModal()}
+function clearAtt(sid){
+  const r=S.attendance[attDate]?.[sid];
+  if(r&&r.grp){const n=groupRecs(r.grp).length;
+    if(confirm(`${kdate(r.from,false)}~${kdate(r.to,false)} 연속 결석 ${n}일을 모두 출석으로 바꿀까요?\n\n[취소]를 누르면 ${kdate(attDate,false)} 하루만 바꿔요.`)){removeGroup(r.grp);save();toast(`${n}일을 출석으로 바꿨어요`);closeModal();return}
+    const rest=groupRecs(r.grp).filter(x=>x.date!==attDate);
+    if(rest.length&&docsOf(r).length&&!docsOf(rest[0].r).length)rest[0].r.docs=r.docs;
+    rest.forEach(x=>{x.r.days=rest.length;x.r.from=rest[0].date;x.r.to=rest[rest.length-1].date;if(rest.length===1){delete x.r.grp;delete x.r.from;delete x.r.to;delete x.r.days;delete x.r.skipWk}});
+  }
+  delete S.attendance[attDate][sid];if(!Object.keys(S.attendance[attDate]).length)delete S.attendance[attDate];save();toast('출석으로 바꿨어요');closeModal()}
 
 /* ========== 더보기 ========== */
 function viewMore(){
