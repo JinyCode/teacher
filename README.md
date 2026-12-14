@@ -31,7 +31,7 @@
 1. GitHub에서 새 저장소를 만들어요. (예: `homeroom`)
 2. **Add file → Upload files**로 이 폴더의 파일과 `icons` 폴더를 모두 올려요.
 3. **Settings → Pages**에서 Branch를 `main`, 폴더를 `/ (root)`로 정하고 저장해요.
-4. 1~2분 뒤 `https://아이디.github.io/homeroom/`으로 열려요.
+4. 1~2분 뒤 `https://jinyCode.github.io/teacher/`으로 열려요.
 5. 휴대폰에서 연 뒤 **홈 화면에 추가**를 하면 앱처럼 쓸 수 있어요.
 
 ## ✏️ 수정할 때
@@ -44,7 +44,7 @@
 
 `더보기 › 백업·설정 › GitHub 실시간 연동`에서 기기마다 한 번 연결해요.
 
-- 기록은 **비공개 저장소** `CheeseIntheCode/teacher-data`의 `데이터기록/data.json`에 저장돼요.
+- 기록은 **비공개 저장소** `JinyCode/teacher-data`의 `데이터기록/data.json`에 저장돼요.
 - 기록하면 1초 뒤 GitHub에 올라가고, 15초마다(그리고 앱을 다시 열 때마다) 다른 기기의 기록을 받아와요.
 - 두 기기에서 동시에 고쳐도 항목별로 합쳐요. 같은 항목을 둘 다 고쳤으면 나중에 올린 기기 쪽이 남아요.
 - 하루에 한 번 `데이터기록/backup-날짜.json`도 따로 남고, Git 기록(History)에 모든 버전이 남아요.
