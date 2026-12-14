@@ -226,7 +226,7 @@ function renderDP(){
       const has=eventsOn(ds).length||(typeof tasksOn==='function'&&tasksOn(ds).some(k=>!k.done))||(typeof counselsOn==='function'&&counselsOn(ds).some(c=>cStatus(c)==='예정'));
       cells+=`<button class="dp-d ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===DP.sel?'on':''}" onclick="dpPick('${ds}')">${ds===DP.sel?'<i class="pawbg">🐾</i>':''}<b>${d}</b>${has?'<em></em>':''}</button>`;
     }
-    body=`<div class="dp-grid">${DOW.map((w,i)=>`<span class="dp-w ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>`;
+    body=`<div class="dp-grid" data-swipe="dp">${DOW.map((w,i)=>`<span class="dp-w ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>`;
   }
   el.innerHTML=`<div class="dp-dim" onclick="closeDP()"></div>
   <div class="dp-card">
@@ -580,7 +580,7 @@ function calMonth(){
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
-    <div class="mgrid">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
+    <div class="mgrid" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span class="muted">· 날짜 두 번 누르면 추가</span></div>
   </div>`;
 }
@@ -796,7 +796,7 @@ function attCalendar(){
   }
   return `<div class="card attcal">
     <div class="calhead"><button class="btn soft sm" onclick="attMonthMove(-1)">◀</button><span class="t">${y}년 ${m+1}월</span><button class="btn soft sm" onclick="attMonthMove(1)">▶</button></div>
-    <div class="ac-grid">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
+    <div class="ac-grid" data-swipe="att">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="row between" style="margin-top:10px"><span class="muted" style="font-size:12px">📌 날짜를 누르면 학생을 골라 출결을 입력해요</span><button class="btn soft sm" onclick="attDate=today();render()">오늘</button></div>
     <div class="legend" style="margin-top:6px">${Object.entries(REASONS).map(([k,c])=>`<span class="tag" style="background:${c.bg};color:${c.fg}"><i style="width:7px;height:7px;border-radius:50%;background:${c.fg};display:inline-block"></i>${k}</span>`).join('')}</div>
   </div>`;
@@ -2010,4 +2010,22 @@ function iconize(root){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
 
 CK_ICON['교체']=ICONS.swap;
+/* ========== 👉 달력 옆으로 밀기: 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달 ========== */
+(function(){
+  let sx=0,sy=0,el=null,swiped=false;
+  const fn={cal:n=>moveMonth(n),att:n=>attMonthMove(n),dp:n=>dpMove(n)};
+  const start=(x,y,t)=>{const g=t.closest&&t.closest('[data-swipe]');el=g;sx=x;sy=y};
+  const end=(x,y)=>{
+    if(!el)return;const dx=x-sx,dy=y-sy;const kind=el.dataset.swipe;el=null;
+    if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.4)return;
+    const n=dx<0?1:-1;swiped=true;setTimeout(()=>swiped=false,350);
+    fn[kind]&&fn[kind](n);
+    const g=document.querySelector(`[data-swipe="${kind}"]`);if(g){g.classList.remove('sw-l','sw-r');void g.offsetWidth;g.classList.add(n>0?'sw-l':'sw-r')}
+  };
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY,e.target)},{passive:true});
+  document.addEventListener('touchend',e=>{const t=e.changedTouches[0];end(t.clientX,t.clientY)},{passive:true});
+  document.addEventListener('mousedown',e=>start(e.clientX,e.clientY,e.target));
+  document.addEventListener('mouseup',e=>end(e.clientX,e.clientY));
+  document.addEventListener('click',e=>{if(swiped&&e.target.closest&&e.target.closest('[data-swipe]')){e.stopPropagation();e.preventDefault()}},true);
+})();
 window.__syncReady=true;
