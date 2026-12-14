@@ -259,3 +259,22 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 /* 결석 기간 */
 .absum{margin-top:8px;padding:9px 11px;border-radius:13px;background:#FFF7DB;color:#6B5212;font-size:13.5px;line-height:1.5}
 .pchip.inr{background:#FFF7DB;border-color:#F3E2A6;color:#8A6A1F}
+
+/* 출결 달력 */
+.ac-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ac-grid .dow{text-align:center;font-size:12px;color:var(--sub);padding-bottom:4px}
+.ac-d{position:relative;aspect-ratio:1/1.05;border-radius:13px;background:var(--p0);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:3px}
+.ac-d b{font-weight:normal;font-size:14px;width:24px;height:24px;line-height:24px;border-radius:50%}
+.ac-d.sun b{color:#E07A8B}.ac-d.sat b{color:#6E9BD8}
+.ac-d.sun,.ac-d.sat{background:transparent}
+.ac-d.today b{background:var(--p4);color:#fff !important}
+.ac-d.sel{background:var(--p2);outline:2px solid var(--p3)}
+.ac-d:active{transform:scale(.95)}
+.ac-n{position:absolute;right:2px;top:2px;min-width:15px;height:15px;border-radius:8px;background:#F2A7C8;color:#fff;font-size:10px;line-height:15px;font-weight:bold;padding:0 3px}
+.ac-dots{display:flex;gap:2px}.ac-dots i{width:6px;height:6px;border-radius:50%}
+.spick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;max-height:56vh;overflow:auto;padding:2px}
+.spick button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:16px;background:var(--p0);border:2px solid var(--p2)}
+.spick button:active{transform:scale(.96)}
+.spick .sn{font-family:'Jua';font-size:12px;color:var(--p4)}
+.spick b{font-size:15px}
+.spick small{font-size:11px;color:var(--sub)}

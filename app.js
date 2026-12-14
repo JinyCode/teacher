@@ -480,16 +480,43 @@ function delEvent(id){if(!confirm('이 일정을 삭제할까요?'))return;S.eve
 
 /* ========== 출결 ========== */
 function moveAtt(n,v){attDate=v||addDays(attDate,n);render()}
+/* --- 출결 달력: 날짜 → 학생 → 종류·기간 --- */
+function attMonthMove(n){const d=parse(attDate);const t=new Date(d.getFullYear(),d.getMonth()+n,1);attDate=fmt(t);render()}
+function attCalendar(){
+  const d0=parse(attDate);const y=d0.getFullYear(),m=d0.getMonth();const t=today();
+  const first=new Date(y,m,1).getDay();const days=new Date(y,m+1,0).getDate();
+  let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let d=1;d<=days;d++){
+    const ds=fmt(new Date(y,m,d));const dw=(first+d-1)%7;const recs=Object.values(S.attendance[ds]||{});
+    const dots=recs.slice(0,4).map(r=>`<i style="background:${(REASONS[r.reason]||REASONS['기타']).fg}"></i>`).join('');
+    cells+=`<button class="ac-d ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===attDate?'sel':''}" onclick="attPickDate('${ds}')"><b>${d}</b>${recs.length?`<span class="ac-n">${recs.length}</span>`:''}<span class="ac-dots">${dots}</span></button>`;
+  }
+  return `<div class="card attcal">
+    <div class="calhead"><button class="btn soft sm" onclick="attMonthMove(-1)">◀</button><span class="t">${y}년 ${m+1}월</span><button class="btn soft sm" onclick="attMonthMove(1)">▶</button></div>
+    <div class="ac-grid">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
+    <div class="row between" style="margin-top:10px"><span class="muted" style="font-size:12px">📌 날짜를 누르면 학생을 골라 출결을 입력해요</span><button class="btn soft sm" onclick="attDate=today();render()">오늘</button></div>
+    <div class="legend" style="margin-top:6px">${Object.entries(REASONS).map(([k,c])=>`<span class="tag" style="background:${c.bg};color:${c.fg}"><i style="width:7px;height:7px;border-radius:50%;background:${c.fg};display:inline-block"></i>${k}</span>`).join('')}</div>
+  </div>`;
+}
+let ATT_FROM_PICKER=false;
+function attPickDate(ds){attDate=ds;render();openStudentPicker()}
+function openStudentPicker(){
+  const rec=S.attendance[attDate]||{};
+  openModal(`<h2>👩‍🎓 누구의 출결인가요?</h2><div class="muted">${kdate(attDate)} · 학생을 누르면 종류와 기간을 골라요</div>
+    <div class="spick">${activeStudents().map(s=>{const r=rec[s.id];const c=r?(REASONS[r.reason]||REASONS['기타']):null;
+      return `<button class="${r?'has':''}" style="${r?`background:${c.bg};border-color:${c.fg}55`:''}" onclick="ATT_FROM_PICKER=true;openAtt('${s.id}')"><span class="sn">${esc(s.no||'')}</span><b>${esc(s.name)}</b>${r?`<small style="color:${c.fg}">${r.reason} ${r.kind}</small>`:'<small>출석</small>'}</button>`}).join('')}</div>
+    <button class="btn soft full" style="margin-top:14px" onclick="closeModal()">닫기</button>`);
+}
 function viewAtt(){
-  if(!activeStudents().length)return datenav(attDate,'moveAtt')+`<div class="card"><div class="empty" style="padding:20px">아직 등록된 학생이 없어요 🐾<br><br><button class="btn" onclick="go('more','students')">학생 명단 등록하기</button></div></div>`;
+  if(!activeStudents().length)return attCalendar()+`<div class="card"><div class="empty" style="padding:20px">아직 등록된 학생이 없어요 🐾<br><br><button class="btn" onclick="go('more','students')">학생 명단 등록하기</button></div></div>`;
   const rec=S.attendance[attDate]||{};const recs=Object.values(rec);
   const cnt=k=>recs.filter(r=>r.kind===k).length;
   const ym=ymOf(attDate);const mr=monthRecs(ym);const mcnt=k=>mr.filter(x=>x.r.kind===k).length;
   const bogeonN=new Set(mr.filter(x=>x.r.bogeon).map(x=>x.sid)).size;
   const mMiss=mr.reduce((a,x)=>a+docsOf(x.r).filter(y=>!y.done).length,0);
   const pend=pendingDocs();
-  return datenav(attDate,'moveAtt')+`
-  <div class="card"><h3>☀️ 이날 출결</h3><div class="sumchips">
+  return attCalendar()+`
+  <div class="card"><h3>☀️ ${kdate(attDate)} 출결 <button class="btn sm" style="margin-left:auto;font-family:'Gowun Dodum'" onclick="openStudentPicker()">＋ 출결 입력</button></h3><div class="sumchips">
     <div class="statbox"><b>${activeStudents().length-recs.filter(r=>r.kind==='결석').length}</b><span class="muted">출석</span></div>
     ${KINDS.map(k=>`<div class="statbox"><b>${cnt(k)}</b><span class="muted">${k}</span></div>`).join('')}
   </div></div>
@@ -499,7 +526,7 @@ function viewAtt(){
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft sm" style="flex:1" onclick="statYM='${ym}';go('more','stats')">📊 학생별 통계</button><button class="btn ${mMiss?'warn':'mint'} sm" style="flex:1" onclick="docYM='${ym}';go('more','monthdoc')">📎 증빙 점검${mMiss?' ('+mMiss+')':''}</button></div>
   </div>
   <div class="card"><h3>👩‍🎓 학생별 체크 <span class="more">이름을 누르세요</span></h3>
-    ${activeStudents().map(s=>{const r=rec[s.id];return `<button class="stu ${r?'has':''}" style="width:100%;text-align:left" onclick="openAtt('${s.id}')">
+    ${activeStudents().map(s=>{const r=rec[s.id];return `<button class="stu ${r?'has':''}" style="width:100%;text-align:left" onclick="ATT_FROM_PICKER=false;openAtt('${s.id}')">
       <span class="no">${esc(s.no||'·')}</span><span class="nm">${esc(s.name)} ${statusTag(s)}${s.gender==='여'?bogeonBadge(s.id,ym):''}${r?.memo?`<br><span class="muted">${esc(r.memo)}</span>`:''}</span>
       <span class="stags">${r?reasonTag(r)+(docsOf(r).length?(isPending(r)?' <span title="서류 미제출">📎</span>':' <span title="서류 제출">📎✅</span>'):''):'<span class="muted">출석</span>'}</span></button>`}).join('')}
   </div>
@@ -602,17 +629,17 @@ function saveAtt(){
     toast('출결을 저장했어요 ✅');
   }
   Object.keys(S.attendance).forEach(d=>{if(!Object.keys(S.attendance[d]).length)delete S.attendance[d]});
-  save();closeModal();
+  save();closeModal();if(ATT_FROM_PICKER)setTimeout(openStudentPicker,60);
 }
 function clearAtt(sid){
   const r=S.attendance[attDate]?.[sid];
   if(r&&r.grp){const n=groupRecs(r.grp).length;
-    if(confirm(`${kdate(r.from,false)}~${kdate(r.to,false)} 연속 결석 ${n}일을 모두 출석으로 바꿀까요?\n\n[취소]를 누르면 ${kdate(attDate,false)} 하루만 바꿔요.`)){removeGroup(r.grp);save();toast(`${n}일을 출석으로 바꿨어요`);closeModal();return}
+    if(confirm(`${kdate(r.from,false)}~${kdate(r.to,false)} 연속 결석 ${n}일을 모두 출석으로 바꿀까요?\n\n[취소]를 누르면 ${kdate(attDate,false)} 하루만 바꿔요.`)){removeGroup(r.grp);save();toast(`${n}일을 출석으로 바꿨어요`);closeModal();if(ATT_FROM_PICKER)setTimeout(openStudentPicker,60);return}
     const rest=groupRecs(r.grp).filter(x=>x.date!==attDate);
     if(rest.length&&docsOf(r).length&&!docsOf(rest[0].r).length)rest[0].r.docs=r.docs;
     rest.forEach(x=>{x.r.days=rest.length;x.r.from=rest[0].date;x.r.to=rest[rest.length-1].date;if(rest.length===1){delete x.r.grp;delete x.r.from;delete x.r.to;delete x.r.days;delete x.r.skipWk}});
   }
-  delete S.attendance[attDate][sid];if(!Object.keys(S.attendance[attDate]).length)delete S.attendance[attDate];save();toast('출석으로 바꿨어요');closeModal()}
+  delete S.attendance[attDate][sid];if(!Object.keys(S.attendance[attDate]).length)delete S.attendance[attDate];save();toast('출석으로 바꿨어요');closeModal();if(ATT_FROM_PICKER)setTimeout(openStudentPicker,60)}
 
 /* ========== 더보기 ========== */
 function viewMore(){
