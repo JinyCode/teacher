@@ -420,7 +420,7 @@ function viewCheck(){
   const k=CHK_TAB||auto;
   const cnt=x=>`${cl[x].filter(i=>i.done).length}/${cl[x].length}`;
   const tabs=`<div class="seg2"><button class="${k==='jo'?'on':''}" onclick="CHK_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small>${ph==='jo'?' <span class="nowtag">지금</span>':''}</button><button class="${k==='jong'?'on':''}" onclick="CHK_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small>${ph==='jong'?' <span class="nowtag">지금</span>':''}</button></div>`;
-  return datenav(chkDate,'moveChk')+tabs+(k==='jo'?`<div class="card" style="padding:12px 14px">${lateBar(chkDate)}</div>`:'')+sec(k,k==='jo'?'조회':'종례',k==='jo'?'☀️':'🌙',ph===k)+roleCard(k)+`
+  return datenav(chkDate,'moveChk')+tabs+(k==='jo'?`<div class="card" style="padding:12px 14px">${lateBar(chkDate)}</div>`:'')+(chkDate===today()?cleanCard():'')+sec(k,k==='jo'?'조회':'종례',k==='jo'?'☀️':'🌙',ph===k)+roleCard(k)+`
     <div class="row" style="gap:10px">
       <button class="btn soft" style="flex:1" onclick="carryOver()">↪ 미완료 가져오기</button>
       <button class="btn soft" style="flex:1" onclick="openTemplates()">⭐ 매일 반복 항목</button>
@@ -790,6 +790,7 @@ function openAtt(sid){
     <div id="att_period"></div>
     <div id="att_bogeon"></div>
     <label class="lb">사유 메모</label><input id="att_memo" value="${esc(r?.memo||'')}" placeholder="예: 병원 진료, 대회 참가">
+    ${r&&r.kind==='지각'&&r.reason==='미인정'?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="att_cleaned" style="width:22px;height:22px" ${r.cleaned?'checked':''}> 🧹 청소 완료${r.cleaned?` <span class="muted">(${kdate(r.cleaned,false)})</span>`:''}</label>`:''}
     <label class="lb">필요한 증빙서류 <span style="font-size:11px">(받으면 체크)</span></label><div id="att_docs"></div>
     <div class="row" style="margin-top:16px;gap:10px">${r?`<button class="btn warn" onclick="clearAtt('${sid}')">출석으로</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveAtt()">저장</button></div>`);
   if(r&&r.grp){const first=groupRecs(r.grp)[0];if(first){M.noDoc=!docsOf(first.r).length;M.done={};docsOf(first.r).forEach(x=>{if(x.done)M.done[x.name]=x.date||today()})}}
@@ -857,6 +858,7 @@ function attExtra(){
     `<label class="row muted" style="gap:10px;padding:6px 0;font-size:13px"><input type="checkbox" style="width:18px;height:18px" ${M.noDoc?'checked':''} onchange="M.noDoc=this.checked;attExtra()"> 증빙서류 받지 않음</label>`;
 }
 function saveAtt(){
+  const prevCleaned=(S.attendance[attDate]&&S.attendance[attDate][M.sid]||{}).cleaned;
   const ym=ymOf(attDate);
   const days=M.kind==='결석'?absDays(M.from,M.to,M.skipWk):[attDate];
   if(!days.length){toast('결석 날짜가 없어요 (주말만 골랐어요)');return}
@@ -873,7 +875,8 @@ function saveAtt(){
     days.forEach((d,i)=>{S.attendance[d]=S.attendance[d]||{};S.attendance[d][M.sid]={...base,grp,from:days[0],to:days[days.length-1],days:days.length,skipWk:M.skipWk,docs:i===0?docs:[]}});
     toast(`${days.length}일 결석을 저장했어요 ✅`);
   }else{
-    const d=days[0];S.attendance[d]=S.attendance[d]||{};S.attendance[d][M.sid]={...base,docs};
+    const d=days[0];S.attendance[d]=S.attendance[d]||{};const cEl=document.getElementById('att_cleaned');const cl=cEl&&cEl.checked&&M.kind==='지각'&&M.reason==='미인정'?(prevCleaned||today()):undefined;
+    S.attendance[d][M.sid]={...base,docs,...(cl?{cleaned:cl}:{})};
     toast('출결을 저장했어요 ✅');
   }
   Object.keys(S.attendance).forEach(d=>{if(!Object.keys(S.attendance[d]).length)delete S.attendance[d]});
@@ -1391,10 +1394,30 @@ let HC_TAB=null;
 /* --- ⏰ 조회 지각생 빠르게 체크 --- */
 let LATE={reason:'미인정',upto:'조회'};
 function lateList(d){return Object.entries(S.attendance[d]||{}).filter(([,r])=>r.kind==='지각')}
+/* --- 🧹 미인정 지각 → 청소 시키면 목록에서 빠져요 --- */
+function cleanQueue(){
+  const out=[];Object.keys(S.attendance).sort().forEach(d=>{if(d>today())return;Object.entries(S.attendance[d]).forEach(([sid,r])=>{if(r.kind==='지각'&&r.reason==='미인정'&&!r.cleaned&&stu(sid)&&isActive(stu(sid)))out.push({d,sid,r})})});
+  return out;
+}
+function cleanCard(){
+  const q=cleanQueue();if(!q.length)return '';
+  const by={};q.forEach(x=>{(by[x.sid]=by[x.sid]||[]).push(x)});
+  const ids=Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||99)-(+(stu(b)?.no)||99));
+  return `<div class="card cleanq"><h3>🧹 미인정 지각 · 청소 대기 <span class="tbsum" style="font-family:'Gowun Dodum'">${ids.length}명</span></h3>
+    <p class="muted" style="margin:-4px 0 6px;font-size:12px">청소를 시키면 <b>청소 완료</b>를 눌러요 · 목록에서 빠져요</p>
+    ${ids.map(sid=>{const L=by[sid];return `<div class="cqrow"><span class="rn"><b>${esc(sname(sid))}</b><small>${L.map(x=>kdate(x.d,false).replace('월 ','/').replace('일','')+(x.r.period&&x.r.period!=='조회'?' ~'+x.r.period+'교시':'')).join(' · ')}${L.length>1?` · <b style="color:#B0476A">${L.length}번</b>`:''}</small></span><button class="btn sm cqbtn" onclick="markCleaned('${sid}',event)">🧹 청소 완료</button></div>`}).join('')}
+  </div>`;
+}
+function markCleaned(sid,ev){
+  const q=cleanQueue().filter(x=>x.sid===sid);const n=q.length;
+  if(n>1&&!confirm(`${stu(sid)?.name} 미인정 지각 ${n}번을 모두 청소 완료로 할까요?\n[취소]를 누르면 가장 오래된 1번만 완료해요.`)){q[0].r.cleaned=today()}
+  else q.forEach(x=>x.r.cleaned=today());
+  save();if(ev)celebrate(ev.clientX,ev.clientY);toast(`${stu(sid)?.name} 청소 완료 🧹`);render();
+}
 function lateBar(d){
   const L=lateList(d);
   return `<div class="latebar"><button class="btn sm latebtn" onclick="openLateCheck('${d}')">⏰ 지각생 체크</button>
-    <span class="latesum">${L.length?`지각 <b>${L.length}</b>명 · ${L.map(([sid,r])=>esc(stu(sid)?.name||'')+(r.period&&r.period!=='조회'?'('+r.period+'교시)':'')).join(', ')}`:'<span class="muted">아직 지각생이 없어요</span>'}</span></div>`;
+    <span class="latesum">${L.filter(([,r])=>r.reason==='미인정').length?`미인정 지각 <b>${L.filter(([,r])=>r.reason==='미인정').length}</b>명 · ${L.filter(([,r])=>r.reason==='미인정').map(([sid,r])=>esc(stu(sid)?.name||'')+(r.period&&r.period!=='조회'?'('+r.period+'교시)':'')).join(', ')}`:`<span class="muted">${L.length?'미인정 지각생은 없어요':'아직 지각생이 없어요'}</span>`}</span></div>`;
 }
 function openLateCheck(d){
   M={lateDate:d};
@@ -1426,7 +1449,7 @@ function homeChk(t){
     ${k==='jo'?lateBar(t):''}
     <div style="margin-top:6px">${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="chkDate='${t}';toggleChk('${k}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${t}';openChk('${k}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'')}</span>`).join('')}</span>`:''}</span></div>`).join(''):`<div class="empty">${name} 할 일이 없어요</div>`}</div>
     <div class="addline"><input id="add_${k}" placeholder="${name} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${t}';addChk('${k}')}"><button class="btn sm" onclick="chkDate='${t}';addChk('${k}')">추가</button></div>
-  </div>`;
+  </div>${t===today()?cleanCard():''}`;
 }
 /* 다음 날 일정 알림 */
 function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0||w===6){x=addDays(x,1);w=parse(x).getDay()}return x}
