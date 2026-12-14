@@ -401,9 +401,11 @@ function addChk(key){const v=document.getElementById('add_'+key).value.trim();if
 /* --- 조·종례 항목 수정 + 관련 학생 --- */
 function openChk(key,id){
   const it=S.checklists[chkDate][key].find(x=>x.id===id);if(!it)return;
-  M={key,id,sec:key,sids:[...(it.sids||[])]};
-  openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2><div class="muted">${kdate(chkDate)}</div>
+  M={key,id,sec:key,sids:[...(it.sids||[])],from:chkDate};
+  openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2>
     <label class="lb">내용 <span style="font-size:11px">(Enter 저장 · Shift+Enter 줄바꿈)</span></label><textarea id="ck_text" rows="3" data-enter="save">${esc(it.text)}</textarea>
+    <label class="lb">📅 날짜 <span style="font-size:11px">(바꾸면 그 날로 옮겨져요)</span></label>${dateField('ck_date',chkDate)}
+    <div class="chips" style="margin-top:6px"><button class="chip sm" onclick="ckDateQuick(1)">내일로</button><button class="chip sm" onclick="ckDateQuick('next')">다음 등교일로</button><button class="chip sm" onclick="ckDateQuick(7)">일주일 뒤로</button></div>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
     ${allRoles().filter(r=>r.sid).length?`<label class="lb">🙋 임원·주번·1인1역으로 고르기</label><div class="chips">${allRoles().filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="if(!M.sids.includes('${r.sid}'))ckTog('${r.sid}')">${esc(r.role)} · ${esc(stu(r.sid)?.name||'')}</button>`).join('')}</div>`:''}
     <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
@@ -411,14 +413,20 @@ function openChk(key,id){
     <label class="row" style="gap:10px;padding:12px 0 0"><input type="checkbox" id="ck_done" style="width:22px;height:22px" ${it.done?'checked':''}> 완료</label>
     <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="if(confirm('이 항목을 지울까요?')){delChk('${key}','${id}');closeModal()}">삭제</button><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveChk()">저장</button></div>`);
 }
+function ckDateQuick(n){const base=M.from;const d=n==='next'?nextSchoolDay(base):addDays(base,n);const el=document.getElementById('ck_date');el.value=d;document.getElementById('ck_date_btn').innerHTML=dfLabel(d)}
 function ckStuButtons(){return activeStudents().map(st=>`<button class="${M.sids.includes(st.id)?'pick':''}" onclick="ckTog('${st.id}')"><span class="sn">${esc(st.no||'')}</span><b>${esc(st.name)}</b></button>`).join('')}
 function ckTog(sid){const i=M.sids.indexOf(sid);if(i>=0)M.sids.splice(i,1);else M.sids.push(sid);document.getElementById('ck_stu').innerHTML=ckStuButtons()}
 function saveChk(){
   const text=document.getElementById('ck_text').value.trim();if(!text){toast('내용을 입력해 주세요');return}
-  const cl=S.checklists[chkDate];const it=cl[M.key].find(x=>x.id===M.id);
+  const cl=S.checklists[M.from];const it=cl[M.key].find(x=>x.id===M.id);
   Object.assign(it,{text,sids:M.sids,done:document.getElementById('ck_done').checked});
-  if(M.sec&&M.sec!==M.key){cl[M.key]=cl[M.key].filter(x=>x.id!==M.id);cl[M.sec].push(it)}
-  save();toast('수정했어요 ✏️');closeModal();
+  const nd=document.getElementById('ck_date').value||M.from;const sec=M.sec||M.key;
+  if(nd!==M.from||sec!==M.key){
+    cl[M.key]=cl[M.key].filter(x=>x.id!==M.id);
+    const tg=ensureDay(nd);const same=tg[sec].find(x=>x.text===it.text&&x.id!==it.id);
+    if(same){same.sids=[...new Set([...(same.sids||[]),...(it.sids||[])])];same.done=same.done&&it.done}else tg[sec].push(it);
+  }
+  save();toast(nd!==M.from?`${kdate(nd,false)} ${sec==='jo'?'조회':'종례'}로 옮겼어요 📅`:'수정했어요 ✏️');closeModal();
 }
 function chkForStudent(sid){
   const out=[];Object.keys(S.checklists||{}).sort().reverse().forEach(d=>{const c=S.checklists[d];['jo','jong'].forEach(k=>(c[k]||[]).forEach(x=>{if((x.sids||[]).includes(sid))out.push({d,k,x})}))});return out;
