@@ -288,8 +288,8 @@ function viewHome(){
 }
 function periodText(r){
   if(!r)return '';
-  if(r.kind==='지각'&&r.period)return r.period==='조회'?'조회 지각':r.period+'교시 지각';
-  if(r.kind==='조퇴'&&r.period)return r.period+'교시부터 조퇴';
+  if(r.kind==='지각'&&r.period)return r.period==='조회'?'조회 지각':`조회~${r.period}교시 지각`;
+  if(r.kind==='조퇴'&&r.period){const n=(typeof TT==='function'&&TT().periods)||7;return +r.period>=n?`${r.period}교시 조퇴`:`${r.period}교시부터 조퇴`}
   if(r.kind==='결과'&&r.periods&&r.periods.length)return r.periods.join('·')+'교시 결과';
   if(r.kind==='결석'&&r.grp&&r.from!==r.to)return `${kdate(r.from,false)}~${kdate(r.to,false)} · ${r.days||''}일 결석`;
   return '';
@@ -554,8 +554,9 @@ function attPeriods(){
   const subj=p=>{if(dow<1||dow>5)return '';const r=dayRows(attDate).find(x=>x.p===p);return r&&r.cls.now?r.cls.now.replace(/\s+\S+T$/,''):''};
   const opts=(k==='지각'?['조회']:[]).concat(Array.from({length:n},(_,i)=>String(i+1)));
   const on=v=>k==='결과'?M.periods.includes(v):String(M.period)===v;
-  const label={지각:'몇 교시에 지각했나요?',조퇴:'몇 교시부터 조퇴했나요?',결과:'빠진 교시를 모두 골라요'}[k];
-  px.innerHTML=`<label class="lb">🕘 ${label}</label><div class="pchips">${opts.map(v=>`<button class="pchip ${on(v)?'on':''}" onclick="pickPeriod('${v}')"><b>${v==='조회'?'조회':v+'교시'}</b>${v!=='조회'&&subj(+v)?`<small>${esc(subj(+v))}</small>`:''}</button>`).join('')}</div>
+  const inr=v=>{if(!M.period||k==='결과')return false;const pv=M.period==='조회'?0:+M.period;const x=v==='조회'?0:+v;return k==='지각'?x<pv:x>pv};
+  const label={지각:'몇 교시까지 빠졌나요? (조회부터 그 교시까지 지각)',조퇴:'몇 교시부터 조퇴했나요? (그 교시부터 끝까지)',결과:'빠진 교시를 모두 골라요'}[k];
+  px.innerHTML=`<label class="lb">🕘 ${label}</label><div class="pchips">${opts.map(v=>`<button class="pchip ${on(v)?'on':inr(v)?'inr':''}" onclick="pickPeriod('${v}')"><b>${v==='조회'?'조회':v+'교시'}</b>${v!=='조회'&&subj(+v)?`<small>${esc(subj(+v))}</small>`:''}</button>`).join('')}</div>
     <div class="muted" style="margin-top:6px">${periodText({kind:k,period:M.period,periods:M.periods})||'교시를 고르면 기록에 함께 남아요 (선택)'}</div>`;
 }
 function pickPeriod(v){
