@@ -267,7 +267,12 @@ function viewHome(){
   const greet=shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  ${homePhase(t)}
+  <div class="hello slim"><div class="deco">${CAT_SVG}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>
+    ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
+    <div class="hicons"><button onclick="openTTSheet('${t}')"><span>🕘</span>시간표</button><button onclick="calSel='${t}';go('cal')"><span>📅</span>달력</button><button onclick="go('more','submit')"><span>📮</span>제출물</button></div></div>
+
+  ${homeAlert(t)}
+  ${homeChk(t)}
   <div class="card homeatt">
     <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">📒 ${W} 출결</h3><span class="tbsum">${kdate(t)}</span>
       <button class="btn sm" style="margin-left:auto" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋ 출결 입력</button></div>
@@ -276,20 +281,11 @@ function viewHome(){
     :'<div class="empty">더보기 › 학생 명단에서 학생을 먼저 등록해 주세요</div>'}
   </div>
 
-  <div class="hello slim"><div class="deco">${CAT_SVG}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>
-    ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}</div>
-
+  ${homeTasks(t)}
   ${installCard('home')}
   ${monthDocBanner()}
-  ${homeTimetable(t)}
-  ${homeTasks(t)}
   ${homeCounsel(t)}
 
-  <div class="card"><h3>📝 ${W} 조회·종례 <span class="more" onclick="chkDate='${t}';go('check')">바로가기 ›</span></h3>
-    <div class="row between"><span>${done} / ${all.length} 완료</span><span class="jua" style="color:var(--p5)">${pct}%</span></div>
-    <div class="prog"><i style="width:${pct}%"></i></div>
-    ${all.filter(x=>!x.done).slice(0,4).map(x=>`<div class="muted" style="margin-top:6px">· ${esc(x.text)}</div>`).join('')}
-  </div>
 
   <div class="card"><h3>🗓️ ${W} 일정 <span class="more" onclick="calSel='${t}';go('cal')">달력 ›</span></h3>
     ${evs.length?evs.map(evItem).join(''):`<div class="empty">${W}은 등록된 일정이 없어요 🌙</div>`}
@@ -1253,6 +1249,39 @@ function chkPhase(){
   if(m>=360&&m<joEnd)return 'jo';
   if(m>=jongStart&&m<1080)return 'jong';
   return null;
+}
+/* 홈 조·종례 카드: 조회 시간엔 조회, 종례 시간엔 종례, 그 밖엔 오전 조회·오후 종례 */
+let HC_TAB=null;
+function homeChk(t){
+  const ph=chkPhase();const auto=ph||(new Date().getHours()<12&&t===today()?'jo':t===today()?'jong':'jo');
+  const k=HC_TAB||auto;const cl=ensureDay(t);const list=cl[k];const name=k==='jo'?'조회':'종례';
+  const cnt=x=>`${cl[x].filter(i=>i.done).length}/${cl[x].length}`;
+  return `<div class="card ${ph===k?'phase '+k:''}">
+    <div class="row" style="gap:8px;align-items:center"><div class="seg2 small" style="margin:0;flex:1">
+      <button class="${k==='jo'?'on':''}" onclick="HC_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small>${ph==='jo'?' <span class="nowtag">지금</span>':''}</button>
+      <button class="${k==='jong'?'on':''}" onclick="HC_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small>${ph==='jong'?' <span class="nowtag">지금</span>':''}</button></div>
+      <button class="btn soft sm" onclick="chkDate='${t}';go('check')">전체 ›</button></div>
+    <div style="margin-top:6px">${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="chkDate='${t}';toggleChk('${k}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${t}';openChk('${k}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'')}</span>`).join('')}</span>`:''}</span></div>`).join(''):`<div class="empty">${name} 할 일이 없어요</div>`}</div>
+    <div class="addline"><input id="add_${k}" placeholder="${name} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing){chkDate='${t}';addChk('${k}')}"><button class="btn sm" onclick="chkDate='${t}';addChk('${k}')">추가</button></div>
+  </div>`;
+}
+/* 다음 날 일정 알림 */
+function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0||w===6){x=addDays(x,1);w=parse(x).getDay()}return x}
+function homeAlert(t){
+  const n=t===today()?nextSchoolDay(t):t;const key='hr_alert_hide_'+n;
+  if(localStorage.getItem(key)==='1')return '';
+  const evs=eventsOn(n);const cs=counselsOn(n).filter(c=>cStatus(c)==='예정');const sb=subsOn(n).filter(x=>!x.closed&&subStat(x).missing.length);
+  const sw=swapsOn(n);
+  const items=[...evs.map(e=>`${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}`),...cs.map(c=>`💬 ${esc(sname(c.sid))} 상담${c.time?' '+esc(c.time):''}`),...sb.map(x=>`📮 ${esc(x.title)} 마감 (미제출 ${subStat(x).missing.length})`),...(sw.length?[`🔄 수업 교체 ${sw.length}건`]:[])];
+  if(!items.length)return '';
+  const label=n===addDays(today(),1)?'내일':dayWord(n);
+  return `<div class="alertbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 일정 ${items.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)}</span><div class="alist">${items.map(i=>`<span>${i}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
+}
+function openTTSheet(t){
+  const sw=swapsOn(t);
+  openModal(`<div class="row" style="gap:8px"><h2 style="flex:1;margin:0">🕘 ${dayWord(t)} 시간표</h2>${sw.length?`<span class="tag swaptag">교체 ${sw.length}</span>`:''}</div><div class="muted">${kdate(t)}</div>
+    <div style="margin-top:10px">${dayTable(t)}</div>
+    <div class="row" style="gap:10px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="closeModal();ttDate='${t}';ttView='day';go('more','timetable')">시간표 관리 ›</button><button class="btn" style="flex:1" onclick="closeModal()">닫기</button></div>`);
 }
 function homePhase(t){
   const ph=chkPhase();if(!ph)return '';

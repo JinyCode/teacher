@@ -411,3 +411,18 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .card.phase.jo{background:linear-gradient(160deg,#FFF9E6,#fff 55%);box-shadow:inset 0 0 0 2px #FFE3A3,var(--shadow)}
 .card.phase.jong{background:linear-gradient(160deg,#F1EBFB,#fff 55%);box-shadow:inset 0 0 0 2px var(--p3),var(--shadow)}
 .nowtag{font-family:'Gowun Dodum';font-size:12px;background:var(--p4);color:#fff;border-radius:9px;padding:1px 8px;animation:bob 2s ease-in-out infinite}
+
+/* 홈 재배치 */
+.hicons{display:flex;gap:8px;margin-top:12px;position:relative;z-index:1}
+.hicons button{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.92);color:var(--p5);border-radius:14px;padding:7px 12px;font-family:'Jua';font-size:14px;box-shadow:0 2px 6px rgba(110,86,176,.2)}
+.hicons button span{font-size:17px}
+.hicons button:active{transform:scale(.95)}
+.alertbar{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:18px;padding:12px 12px 12px 14px;margin-bottom:14px;box-shadow:inset 4px 0 0 #F5BE7E,var(--shadow);animation:slidein .4s ease}
+@keyframes slidein{from{transform:translateY(-10px);opacity:0}}
+.alertbar .bell{font-size:20px;animation:ring 2.4s ease-in-out 1}
+@keyframes ring{0%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-12deg)}50%{transform:rotate(0)}}
+.alertbar b{font-family:'Jua';font-weight:normal;font-size:15.5px;color:#A0622A}
+.alist{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.alist span{font-size:13px;background:#FFF3E4;color:#7A4A1E;border-radius:9px;padding:2px 8px}
+.seg2.small button small{font-family:'Gowun Dodum';font-size:11px;opacity:.75}
+.seg2.small .nowtag{font-size:10px;padding:0 6px}
