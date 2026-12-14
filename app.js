@@ -139,6 +139,17 @@ document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{tab=b.d
 function go(t,s=null){tab=t;sub=s;render();window.scrollTo(0,0)}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1700)}
 function celebrate(x,y){['💜','⭐','🌷','✨'].forEach((e,i)=>{const c=document.createElement('div');c.className='celebrate';c.textContent=e;c.style.left=(x-20+i*14)+'px';c.style.top=(y-10)+'px';c.style.animationDelay=(i*.08)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1300)})}
+/* Enter = 입력 완료: 모달의 입력칸에서 Enter를 누르면 저장 버튼을 눌러요 (한글 조합 중·줄바꿈 칸 제외) */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;
+  const t=e.target;const sheet=document.getElementById('sheet');
+  if(!document.getElementById('modal').classList.contains('show')||!sheet.contains(t))return;
+  if(t.tagName==='TEXTAREA'&&t.dataset.enter!=='save')return;
+  if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;
+  if(t.getAttribute('onkeydown')&&/Enter/.test(t.getAttribute('onkeydown')))return;
+  const btns=[...sheet.querySelectorAll('.row .btn')].filter(b=>!b.classList.contains('soft')&&!b.classList.contains('warn')&&!b.classList.contains('mint')&&b.offsetParent!==null);
+  const b=btns[btns.length-1];if(b){e.preventDefault();b.click()}
+});
 function openModal(html){document.getElementById('sheet').innerHTML='<div class="handle"></div>'+html;document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show');if(typeof syncState!=='undefined')syncState.needRender=false;render()}
 function chipPick(el){const g=el.dataset.g;M[g]=el.dataset.v;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el))}
@@ -326,8 +337,8 @@ function viewCheck(){
   const sec=(key,title,emoji)=>{
     const list=cl[key];const dn=list.filter(x=>x.done).length;
     return `<div class="card"><h3>${emoji} ${title} <span class="more">${dn}/${list.length}</span></h3>
-      ${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="openChk('${key}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span><button class="x edit" onclick="openChk('${key}','${x.id}')" title="수정">✏️</button></div>`).join(''):'<div class="empty">할 일을 추가해 보세요</div>'}
-      <div class="addline"><input id="add_${key}" placeholder="${title} 할 일 추가" onkeydown="if(event.key==='Enter')addChk('${key}')"><button class="btn sm" onclick="addChk('${key}')">추가</button></div>
+      ${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="openChk('${key}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span><button class="x edit" onclick="openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?'))delChk('${key}','${x.id}')" data-t="${esc(x.text)}" title="삭제">🗑️</button></div>`).join(''):'<div class="empty">할 일을 추가해 보세요</div>'}
+      <div class="addline"><input id="add_${key}" placeholder="${title} 할 일 추가" onkeydown="if(event.key==='Enter'&&!event.isComposing)addChk('${key}')"><button class="btn sm" onclick="addChk('${key}')">추가</button></div>
     </div>`;
   };
   return datenav(chkDate,'moveChk')+sec('jo','조회','☀️')+sec('jong','종례','🌙')+`
@@ -349,7 +360,7 @@ function openChk(key,id){
   const it=S.checklists[chkDate][key].find(x=>x.id===id);if(!it)return;
   M={key,id,sec:key,sids:[...(it.sids||[])]};
   openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2><div class="muted">${kdate(chkDate)}</div>
-    <label class="lb">내용</label><textarea id="ck_text" rows="3">${esc(it.text)}</textarea>
+    <label class="lb">내용 <span style="font-size:11px">(Enter 저장 · Shift+Enter 줄바꿈)</span></label><textarea id="ck_text" rows="3" data-enter="save">${esc(it.text)}</textarea>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
     <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
     ${activeStudents().length?`<div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>`:'<div class="muted">학생 명단을 먼저 등록해 주세요</div>'}
@@ -454,7 +465,7 @@ function openTask(id,date,cat){
     <label class="lb">날짜</label>${dateField('tk_date',k.date,false,'taskSlots()')}
     <div id="tk_slots"></div>
     <label class="lb">분류</label><div class="chips">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
-    <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter')saveTask()">
+    <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveTask()">
     <label class="lb">메모 (선택)</label><input id="tk_memo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
     ${id?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_done" style="width:22px;height:22px" ${k.done?'checked':''}> 완료</label>`:''}
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delTask('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveTask()">저장</button></div>`);
@@ -465,9 +476,10 @@ function taskSlots(){
   const el=document.getElementById('tk_slots');if(!el)return;
   const d=document.getElementById('tk_date').value;const dow=d?parse(d).getDay():0;
   const mine=p=>{if(isNaN(+p)||dow<1||dow>5)return '';const r=dayRows(d).find(x=>x.p===+p);return r?(r.my.now?r.my.now:'공강'):''};
-  el.innerHTML=`<label class="lb">🕘 언제 할까요? <span style="font-size:11px">(선택 · 작은 글씨는 그날 내 수업)</span></label>
-    <div class="pchips">${TASK_SLOTS.map(v=>{const m=mine(v);return `<button class="pchip ${M.slot===v?'on':''} ${SLOT_ICON[v]?'lunchc':''}" onclick="M.slot=M.slot==='${v}'?'':'${v}';taskSlots()"><b>${SLOT_ICON[v]?slotTag(v):v+'교시'}</b>${m?`<small class="${m==='공강'?'free':''}">${esc(m)}</small>`:''}</button>`}).join('')}</div>
-    <div class="muted" style="margin-top:6px">${M.slot?slotLabel(M.slot)+'에 할 업무로 넣어요':'교시를 안 고르면 하루 업무로 들어가요'}</div>`;
+  const sm=M.slot?mine(M.slot):'';
+  el.innerHTML=`<label class="lb">🕘 언제 할까요? <span style="font-size:11px">(선택)</span></label>
+    <div class="seg" style="grid-template-columns:repeat(${TASK_SLOTS.length},1fr)">${TASK_SLOTS.map(v=>{const m=mine(v);return `<button class="sg ${M.slot===v?'on':''} ${SLOT_ICON[v]?'sp':''}" title="${slotLabel(v)}${m?' · '+esc(m):''}" onclick="M.slot=M.slot==='${v}'?'':'${v}';taskSlots()">${SLOT_ICON[v]||v}${m==='공강'?'<i class="fr"></i>':''}</button>`}).join('')}</div>
+    <div class="seg-cap">${M.slot?`<b>${slotTag(M.slot)}</b>${sm?' · '+(sm==='공강'?'<span class="free">공강</span>':esc(sm)+' 수업'):''}`:'<span>🌅 조회 전 · 🍚 점심 · 🌙 종례 후 · <i class="fr"></i> 공강</span>'}</div>`;
 }
 function saveTask(){
   const title=document.getElementById('tk_title').value.trim();const date=document.getElementById('tk_date').value;
@@ -630,8 +642,10 @@ function attPeriods(){
   const on=v=>k==='결과'?M.periods.includes(v):String(M.period)===v;
   const inr=v=>{if(!M.period||k==='결과')return false;const pv=M.period==='조회'?0:+M.period;const x=v==='조회'?0:+v;return k==='지각'?x<pv:x>pv};
   const label={지각:'몇 교시까지 빠졌나요? (조회부터 그 교시까지 지각)',조퇴:'몇 교시부터 조퇴했나요? (그 교시부터 끝까지)',결과:'빠진 교시를 모두 골라요'}[k];
-  px.innerHTML=`<label class="lb">🕘 ${label}</label><div class="pchips">${opts.map(v=>`<button class="pchip ${on(v)?'on':inr(v)?'inr':''}" onclick="pickPeriod('${v}')"><b>${v==='조회'?'조회':v+'교시'}</b>${v!=='조회'&&subj(+v)?`<small>${esc(subj(+v))}</small>`:''}</button>`).join('')}</div>
-    <div class="muted" style="margin-top:6px">${periodText({kind:k,period:M.period,periods:M.periods})||'교시를 고르면 기록에 함께 남아요 (선택)'}</div>`;
+  const pt=periodText({kind:k,period:M.period,periods:M.periods});
+  const sel=k==='결과'?M.periods:(M.period&&M.period!=='조회'?[M.period]:[]);
+  px.innerHTML=`<label class="lb">🕘 ${label}</label><div class="seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(v=>`<button class="sg ${on(v)?'on':inr(v)?'inr':''}" title="${v==='조회'?'조회':v+'교시'}${v!=='조회'&&subj(+v)?' · '+esc(subj(+v)):''}" onclick="pickPeriod('${v}')">${v==='조회'?'조회':v}</button>`).join('')}</div>
+    <div class="seg-cap">${pt?`<b>${pt}</b>${sel.length?' · '+sel.map(v=>subj(+v)).filter(Boolean).map(esc).join(', '):''}`:'<span>숫자는 교시예요 · 고르면 기록에 함께 남아요 (선택)</span>'}</div>`;
 }
 function pickPeriod(v){
   if(M.kind==='결과'){const i=M.periods.indexOf(v);if(i>=0)M.periods.splice(i,1);else M.periods.push(v);M.periods.sort((a,b)=>a-b)}
@@ -1028,7 +1042,7 @@ function pDuty(){
   const assign=off=>D.areas.map((a,i)=>{const G=D.groups.length;const g=G?D.groups[(((i+w+off)%G)+G)%G]:null;return `<tr><td>${esc(a)}</td><td>${g?`<b>${esc(g.name)}</b><br><span class="muted">${esc(g.members)}</span>`:'-'}</td></tr>`}).join('');
   return `<div class="card"><h3>🙋 1인1역</h3>
     ${D.roles.length?`<table class="t">${D.roles.map(r=>`<tr><td style="width:40%">${esc(r.role)}</td><td><select onchange="setRole('${r.id}',this.value)" style="padding:6px 8px">${opts(r.sid)}</select></td><td style="width:30px"><button onclick="delRole('${r.id}')" style="color:#C7BCDD">✕</button></td></tr>`).join('')}</table>`:'<div class="empty">역할을 추가해 보세요 (예: 칠판 정리, 우유 당번)</div>'}
-    <div class="addline"><input id="role_in" placeholder="역할 이름" onkeydown="if(event.key==='Enter')addRole()"><button class="btn sm" onclick="addRole()">추가</button></div></div>
+    <div class="addline"><input id="role_in" placeholder="역할 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing)addRole()"><button class="btn sm" onclick="addRole()">추가</button></div></div>
 
   <div class="card"><h3>🧹 청소 당번 <span class="more">매주 월요일 자동 순환</span></h3>
     ${D.areas.length&&D.groups.length?`<div class="jua" style="color:var(--p5);margin-bottom:4px">이번 주 (${kdate(weekStart(today()),false)}~)</div><table class="t"><tr><th>구역</th><th>담당 조</th></tr>${assign(0)}</table>
@@ -1118,7 +1132,7 @@ function baseGrid(which){
 function openCell(which,dow,p){
   M={which,dow,p};
   openModal(`<h2>${WD[dow-1]}요일 ${p}교시</h2><div class="muted">${which==='cls'?'우리반 기본 시간표':'내 수업 기본 시간표'}</div>
-    <label class="lb">${which==='cls'?'과목 (선생님 이름도 적을 수 있어요)':'반·과목'}</label><input id="cell_v" value="${esc(baseCell(which,dow,p))}" placeholder="${which==='cls'?'예: 국어 김미산T':'예: 2-3 정보보호관리'}" onkeydown="if(event.key==='Enter')saveCell()">
+    <label class="lb">${which==='cls'?'과목 (선생님 이름도 적을 수 있어요)':'반·과목'}</label><input id="cell_v" value="${esc(baseCell(which,dow,p))}" placeholder="${which==='cls'?'예: 국어 김미산T':'예: 2-3 정보보호관리'}" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveCell()">
     <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="document.getElementById('cell_v').value='';saveCell()">비우기</button><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCell()">저장</button></div>`);
   setTimeout(()=>document.getElementById('cell_v')?.focus(),50);
 }
