@@ -325,7 +325,7 @@ function viewCheck(){
   const sec=(key,title,emoji)=>{
     const list=cl[key];const dn=list.filter(x=>x.done).length;
     return `<div class="card"><h3>${emoji} ${title} <span class="more">${dn}/${list.length}</span></h3>
-      ${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="toggleChk('${key}','${x.id}',event)">${esc(x.text)}</span><button class="x" onclick="delChk('${key}','${x.id}')">✕</button></div>`).join(''):'<div class="empty">할 일을 추가해 보세요</div>'}
+      ${list.length?list.map(x=>`<div class="chk ${x.done?'done':''}"><button class="box" onclick="toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="openChk('${key}','${x.id}')">${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span><button class="x edit" onclick="openChk('${key}','${x.id}')" title="수정">✏️</button></div>`).join(''):'<div class="empty">할 일을 추가해 보세요</div>'}
       <div class="addline"><input id="add_${key}" placeholder="${title} 할 일 추가" onkeydown="if(event.key==='Enter')addChk('${key}')"><button class="btn sm" onclick="addChk('${key}')">추가</button></div>
     </div>`;
   };
@@ -334,7 +334,7 @@ function viewCheck(){
       <button class="btn soft" style="flex:1" onclick="carryOver()">↪ 미완료 가져오기</button>
       <button class="btn soft" style="flex:1" onclick="openTemplates()">⭐ 매일 반복 항목</button>
     </div>
-    <p class="muted" style="text-align:center;margin-top:12px">'매일 반복 항목'은 새 날짜를 열 때 자동으로 들어가요</p>`;
+    <p class="muted" style="text-align:center;margin-top:12px">글자를 누르면 고치거나 관련 학생을 연결할 수 있어요 ✏️<br>'매일 반복 항목'은 새 날짜를 열 때 자동으로 들어가요</p>`;
 }
 function toggleChk(key,id,ev){
   const cl=S.checklists[chkDate];const it=cl[key].find(x=>x.id===id);it.done=!it.done;save();
@@ -343,6 +343,30 @@ function toggleChk(key,id,ev){
   render();
 }
 function addChk(key){const v=document.getElementById('add_'+key).value.trim();if(!v)return;S.checklists[chkDate][key].push({id:uid(),text:v,done:false});save();render();setTimeout(()=>document.getElementById('add_'+key)?.focus(),0)}
+/* --- 조·종례 항목 수정 + 관련 학생 --- */
+function openChk(key,id){
+  const it=S.checklists[chkDate][key].find(x=>x.id===id);if(!it)return;
+  M={key,id,sec:key,sids:[...(it.sids||[])]};
+  openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2><div class="muted">${kdate(chkDate)}</div>
+    <label class="lb">내용</label><textarea id="ck_text" rows="3">${esc(it.text)}</textarea>
+    <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
+    <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
+    ${activeStudents().length?`<div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>`:'<div class="muted">학생 명단을 먼저 등록해 주세요</div>'}
+    <label class="row" style="gap:10px;padding:12px 0 0"><input type="checkbox" id="ck_done" style="width:22px;height:22px" ${it.done?'checked':''}> 완료</label>
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn warn" onclick="if(confirm('이 항목을 지울까요?')){delChk('${key}','${id}');closeModal()}">삭제</button><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveChk()">저장</button></div>`);
+}
+function ckStuButtons(){return activeStudents().map(st=>`<button class="${M.sids.includes(st.id)?'pick':''}" onclick="ckTog('${st.id}')"><span class="sn">${esc(st.no||'')}</span><b>${esc(st.name)}</b></button>`).join('')}
+function ckTog(sid){const i=M.sids.indexOf(sid);if(i>=0)M.sids.splice(i,1);else M.sids.push(sid);document.getElementById('ck_stu').innerHTML=ckStuButtons()}
+function saveChk(){
+  const text=document.getElementById('ck_text').value.trim();if(!text){toast('내용을 입력해 주세요');return}
+  const cl=S.checklists[chkDate];const it=cl[M.key].find(x=>x.id===M.id);
+  Object.assign(it,{text,sids:M.sids,done:document.getElementById('ck_done').checked});
+  if(M.sec&&M.sec!==M.key){cl[M.key]=cl[M.key].filter(x=>x.id!==M.id);cl[M.sec].push(it)}
+  save();toast('수정했어요 ✏️');closeModal();
+}
+function chkForStudent(sid){
+  const out=[];Object.keys(S.checklists||{}).sort().reverse().forEach(d=>{const c=S.checklists[d];['jo','jong'].forEach(k=>(c[k]||[]).forEach(x=>{if((x.sids||[]).includes(sid))out.push({d,k,x})}))});return out;
+}
 function delChk(key,id){const cl=S.checklists[chkDate];cl[key]=cl[key].filter(x=>x.id!==id);save();render()}
 function carryOver(){
   const prev=Object.keys(S.checklists).filter(d=>d<chkDate).sort().reverse();
@@ -712,6 +736,7 @@ function openStudent(id){
     <label class="lb">보호자 연락처</label><div class="row"><input id="s_parent" type="tel" value="${esc(s.parent||'')}" placeholder="010-0000-0000">${pick('s_parent')}</div>
     ${HAS_CONTACTS?'':'<p class="muted" style="margin:6px 0 0">이 휴대폰에서는 연락처를 한 명씩 고를 수 없어요. 학생 명단 화면의 \'연락처 파일로 가져오기\'를 써 주세요.</p>'}
     <label class="lb">특이사항 메모</label><textarea id="s_memo">${esc(s.memo||'')}</textarea>
+    ${id&&chkForStudent(id).length?`<label class="lb">📝 관련 조회·종례 <span style="font-size:11px">${chkForStudent(id).length}건</span></label><div class="linked">${chkForStudent(id).slice(0,10).map(c=>`<button onclick="chkDate='${c.d}';closeModal();go('check')"><span class="muted">${kdate(c.d,false)} ${c.k==='jo'?'☀️ 조회':'🌙 종례'}</span><br>${c.x.done?'✅':'⬜'} ${esc(c.x.text)}</button>`).join('')}</div>`:''}
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delStudent('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveStudent()">저장</button></div>`);
 }
 function saveStudent(){

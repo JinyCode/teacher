@@ -285,3 +285,11 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .pchip.lunchc{background:#FFF3E8}
 .pchip.lunchc.on{background:#FFE4D1;border-color:#F5BE7E;color:#A0583A}
 .pchip small.free{color:#3C7A66}
+
+/* 조종례 관련 학생 */
+.stuts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.stut{font-size:12px;background:#FDEBF3;color:#B0476A;border-radius:9px;padding:1px 7px;text-decoration:none !important}
+.chk .x.edit{font-size:15px;opacity:.65}
+.spick.ckp button.pick{background:#FDEBF3;border-color:#F2A7C8;color:#B0476A}
+.linked{display:flex;flex-direction:column;gap:6px}
+.linked button{text-align:left;background:var(--p0);border-radius:12px;padding:8px 10px;font-size:14px}
