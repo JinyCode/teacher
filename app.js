@@ -79,6 +79,7 @@ function applyClsPreset(force){
 }
 applyClsPreset(false);
 (function migrateGender(){let ch=false;(S.students||[]).forEach(x=>{if(!x.gender){x.gender='남';ch=true}});if(ch)save()})();
+(function migrateDocs2(){if(S._docMig2)return;Object.values(S.attendance||{}).forEach(day=>Object.values(day).forEach(r=>{if(!r.docs)return;r.docs=r.docs.filter(x=>!/^조퇴계/.test(x.name));r.docs.forEach(x=>{if(/^결석계/.test(x.name))x.name=x.name.replace(/^결석계/,'결석신고서')})}));S._docMig2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
 (function migrateDocs(){let ch=false;Object.values(S.attendance||{}).forEach(day=>Object.values(day).forEach(r=>{if(!r.docs){r.docs=r.docNeeded?[{name:'증빙서류',done:!!r.docDone,date:r.docDate||''}]:[];delete r.docNeeded;delete r.docDone;delete r.docDate;ch=true}}));if(ch)save()})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장에 실패했어요 😢')}if(window.__syncReady)markDirty()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -265,7 +266,11 @@ function kmonth(ym){const [y,m]=ym.split('-');return y+'년 '+(+m)+'월'}
 function addMonth(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function docsOf(r){return r.docs||[]}
 function isPending(r){return docsOf(r).some(x=>!x.done)}
-function ruleDocs(reason,kind,bogeon){const key=bogeon?'보건':reason;return ((S.docRules||def().docRules)[key]||[]).map(x=>x.replace(/\{종류\}/g,kind))}
+function ruleDocs(reason,kind,bogeon,trip){
+  if(trip&&reason==='인정')return ['체험학습 결석신고서'];
+  const key=bogeon?'보건':reason;
+  return ((S.docRules||def().docRules)[key]||[]).map(x=>x.includes('{종류}계')?(kind==='결석'?x.replace('{종류}계','결석신고서'):kind==='조퇴'?null:x.replace(/\{종류\}/g,kind)):x.replace(/\{종류\}/g,kind)).filter(Boolean);
+}
 function monthRecs(ym){const out=[];Object.keys(S.attendance).filter(d=>d.startsWith(ym)).sort().forEach(d=>Object.entries(S.attendance[d]).forEach(([sid,r])=>out.push({date:d,sid,r})));return out}
 function pendingDocs(){
   const out=[];
@@ -322,8 +327,8 @@ function viewHome(){
     ${evs.length?evs.map(evItem).join(''):`<div class="empty">${W}은 등록된 일정이 없어요 🌙</div>`}
   </div>
 
-  <div class="card"><h3>📎 증빙서류 미제출 <span class="more">${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건</span></h3>
-    ${pend.length?docGroups(pend):'<div class="empty">밀린 서류가 없어요 👏</div>'}
+  <div class="card"><h3>📎 증빙서류 <span class="more">${pend.length?`미제출 ${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건`:'모두 받았어요 ✓'}</span></h3>
+    ${docRecs(ymOf(today())).length?docGroups(docRecs(ymOf(today()))):'<div class="empty">서류가 필요한 출결이 없어요 👏</div>'}
   </div>
 
   <div class="card"><h3>⏰ 다가오는 업무 마감</h3>
@@ -342,7 +347,7 @@ function periodText(r){
   if(r.kind==='결석'&&r.grp&&r.from!==r.to)return `${kdate(r.from,false)}~${kdate(r.to,false)} · ${r.days||''}일 결석`;
   return '';
 }
-function reasonTag(r){const c=REASONS[r.reason]||REASONS['기타'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${r.reason}${r.bogeon?'(보건)':''} ${r.kind}</span>${periodText(r)?`<span class="tag ptag">🕘 ${periodText(r)}</span>`:''}`}
+function reasonTag(r){const c=REASONS[r.reason]||REASONS['기타'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${r.trip?'체험학습':r.reason+(r.bogeon?'(보건)':'')} ${r.kind}</span>${periodText(r)?`<span class="tag ptag">🕘 ${periodText(r)}</span>`:''}`}
 function docRow(p){
   const n=diff(p.date,today());const miss=docsOf(p.r).filter(x=>!x.done).map(x=>x.name);
   return `<div class="row between" style="padding:7px 0;border-bottom:1.5px dashed var(--p2)">
@@ -350,26 +355,29 @@ function docRow(p){
     <button class="btn mint sm" onclick="markDoc('${p.date}','${p.sid}',event)">모두 제출</button></div>`;
 }
 function markDoc(d,sid,ev){const r=S.attendance[d]?.[sid];if(!r)return;docsOf(r).forEach(x=>{if(!x.done){x.done=true;x.date=today()}});save();if(ev)celebrate(ev.clientX,ev.clientY);toast('서류 제출 완료로 표시했어요 📎');render()}
-/* --- 증빙서류: 학생별로 묶어서 토글 --- */
+/* --- 증빙서류: 학생별로 묶어서 토글 (제출해도 그 달 동안은 남아서 다시 고칠 수 있어요) --- */
+function docRecs(ym){
+  const out=[];Object.keys(S.attendance).sort().forEach(d=>Object.entries(S.attendance[d]).forEach(([sid,r])=>{if(docsOf(r).length&&(isPending(r)||d.startsWith(ym)))out.push({date:d,sid,r})}));return out;
+}
 const DOC_OPEN=new Set();
 function docToggle(sid){if(DOC_OPEN.has(sid))DOC_OPEN.delete(sid);else DOC_OPEN.add(sid);render()}
 function docGroups(pend){
   const by={};pend.forEach(p=>{(by[p.sid]=by[p.sid]||[]).push(p)});
   const ids=Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||99)-(+(stu(b)?.no)||99));
   return ids.map(sid=>{
-    const L=by[sid];const miss=L.reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);
-    const oldest=Math.max(...L.map(p=>diff(p.date,today())));const open=DOC_OPEN.has(sid);
-    return `<div class="dgrp ${open?'open':''}">
+    const L=by[sid];const miss=L.reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);const tot=L.reduce((a,p)=>a+docsOf(p.r).length,0);
+    const oldest=Math.max(0,...L.filter(p=>isPending(p.r)).map(p=>diff(p.date,today())));const open=DOC_OPEN.has(sid);
+    return `<div class="dgrp ${open?'open':''} ${miss?'':'alldone'}">
       <button class="dgh" onclick="docToggle('${sid}')"><span class="dgn">${esc(sname(sid))}</span>
-        <span class="tbsum">${L.length}건 · 서류 ${miss}장</span>${oldest>=5?`<span class="dgw">${oldest}일째 ⚠️</span>`:''}<span class="tbarrow">▾</span></button>
-      ${open?`<div class="dgb">${L.map(p=>`<div class="dgr"><div class="row between"><span>${kdate(p.date,false)} ${reasonTag(p.r)}</span><button class="btn mint sm" onclick="markDoc('${p.date}','${p.sid}',event)">모두 제출</button></div>
+        <span class="tbsum">${miss?`미제출 ${miss}장`:'모두 제출 ✓'} <small style="opacity:.7">/ ${tot}장</small></span>${oldest>=5?`<span class="dgw">${oldest}일째 ⚠️</span>`:''}<span class="tbarrow">▾</span></button>
+      ${open?`<div class="dgb">${L.map(p=>`<div class="dgr"><div class="row between"><span>${kdate(p.date,false)} ${reasonTag(p.r)}</span>${isPending(p.r)?`<button class="btn mint sm" onclick="markDoc('${p.date}','${p.sid}',event)">모두 제출</button>`:'<span class="muted" style="font-size:12px">✓ 제출 완료</span>'}</div>
         ${p.r.memo?`<div class="muted" style="font-size:12px">${esc(p.r.memo)}</div>`:''}
-        ${docsOf(p.r).map((x,i)=>`<label class="row" style="gap:8px;padding:3px 0"><input type="checkbox" style="width:20px;height:20px" ${x.done?'checked':''} onchange="togDoc('${p.date}','${p.sid}',${i})"> <span style="${x.done?'color:var(--sub);text-decoration:line-through':''}">${esc(x.name)}</span></label>`).join('')}</div>`).join('')}
-        ${L.length>1?`<button class="btn mint full sm" style="margin-top:6px" onclick="L_ALL('${sid}',event)">${esc(stu(sid)?.name||'')} 서류 전부 제출</button>`:''}</div>`:''}
+        ${docsOf(p.r).map((x,i)=>`<label class="row" style="gap:8px;padding:3px 0"><input type="checkbox" style="width:20px;height:20px" ${x.done?'checked':''} onchange="togDoc('${p.date}','${p.sid}',${i})"> <span style="${x.done?'color:var(--sub)':''}">${esc(x.name)}</span>${x.done&&x.date?`<span class="muted" style="font-size:11px">${kdate(x.date,false)} 받음</span>`:''}</label>`).join('')}</div>`).join('')}
+        ${L.length>1&&miss?`<button class="btn mint full sm" style="margin-top:6px" onclick="L_ALL('${sid}',event)">${esc(stu(sid)?.name||'')} 서류 전부 제출</button>`:''}</div>`:''}
     </div>`;
   }).join('');
 }
-function L_ALL(sid,ev){pendingDocs().filter(p=>p.sid===sid).forEach(p=>docsOf(p.r).forEach(x=>{if(!x.done){x.done=true;x.date=today()}}));DOC_OPEN.delete(sid);save();if(ev)celebrate(ev.clientX,ev.clientY);toast('서류를 모두 받았어요 📎');render()}
+function L_ALL(sid,ev){pendingDocs().filter(p=>p.sid===sid).forEach(p=>docsOf(p.r).forEach(x=>{if(!x.done){x.done=true;x.date=today()}}));save();if(ev)celebrate(ev.clientX,ev.clientY);toast('서류를 모두 받았어요 📎');render()}
 function togDoc(d,sid,i){const r=S.attendance[d]?.[sid];if(!r)return;const x=docsOf(r)[i];x.done=!x.done;x.date=x.done?today():'';save();render()}
 function monthDocBanner(){
   const t=today();const d=parse(t);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
@@ -858,20 +866,23 @@ function viewAtt(){
       <span class="no">${esc(s.no||'·')}</span><span class="nm">${esc(s.name)} ${statusTag(s)}${s.gender==='여'?bogeonBadge(s.id,ym):''}${r?.memo?`<br><span class="muted">${esc(r.memo)}</span>`:''}</span>
       <span class="stags">${r?reasonTag(r)+(docsOf(r).length?(isPending(r)?' <span title="서류 미제출">📎</span>':' <span title="서류 제출">📎✅</span>'):''):'<span class="muted">출석</span>'}</span></button>`}).join('')}
     </div></div></div>`;
-  const docs=`<div class="card"><h3>📎 증빙서류 미제출 전체 <span class="more">${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건</span></h3>
-    ${pend.length?docGroups(pend):'<div class="empty">밀린 서류가 없어요 👏</div>'}
+  const drs=docRecs(ym);
+  const docs=`<div class="card"><h3>📎 증빙서류 <span class="more">${pend.length?`미제출 ${new Set(pend.map(p=>p.sid)).size}명 · ${pend.length}건`:'모두 받았어요 ✓'}</span></h3>
+    <p class="muted" style="margin:-4px 0 4px;font-size:12px">${kmonth(ym)} 기록과 밀린 서류 · 받은 서류도 남아서 다시 고칠 수 있어요</p>
+    ${drs.length?docGroups(drs):'<div class="empty">서류가 필요한 출결이 없어요 👏</div>'}
   </div>`;
   return month+day+attCalendar()+stuBox+docs;
 }
 function openAtt(sid){
   const r=(S.attendance[attDate]||{})[sid];const st=stu(sid);
-  M={sid,reason:r?.reason||'질병',kind:r?.kind||'결석',from:r?.grp?r.from:attDate,to:r?.grp?r.to:attDate,skipWk:r?.grp?r.skipWk!==false:true,grp:r?.grp||'',period:r?.period||'',periods:[...(r?.periods||[])],bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
+  M={sid,trip:!!r?.trip,reason:r?.reason||'질병',kind:r?.kind||'결석',from:r?.grp?r.from:attDate,to:r?.grp?r.to:attDate,skipWk:r?.grp?r.skipWk!==false:true,grp:r?.grp||'',period:r?.period||'',periods:[...(r?.periods||[])],bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
   docsOf(r||{}).forEach(x=>{if(x.done)M.done[x.name]=x.date||today()});
   openModal(`<h2>${esc(sname(sid))}${M.female?' <span class="tag" style="background:#FDEBF3;color:#B0476A">여</span>':''}</h2><div class="muted">${kdate(attDate)}</div>
     <label class="lb">구분</label><div class="chips">${Object.keys(REASONS).map(k=>`<button class="chip ${M.reason===k?'on':''}" data-g="reason" data-v="${k}" onclick="chipPick(this);attExtra()">${k}</button>`).join('')}</div>
     <label class="lb">종류</label><div class="chips">${KINDS.map(k=>`<button class="chip ${M.kind===k?'on':''}" data-g="kind" data-v="${k}" onclick="chipPick(this);attExtra()">${k}</button>`).join('')}</div>
     <div id="att_period"></div>
     <div id="att_bogeon"></div>
+    <div id="att_trip"></div>
     <label class="lb">사유 메모</label><input id="att_memo" value="${esc(r?.memo||'')}" placeholder="예: 병원 진료, 대회 참가">
     ${r&&r.kind==='지각'&&r.reason==='미인정'?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="att_cleaned" style="width:22px;height:22px" ${r.cleaned?'checked':''}> 🧹 청소 완료${r.cleaned?` <span class="muted">(${kdate(r.cleaned,false)})</span>`:''}</label>`:''}
     <label class="lb">필요한 증빙서류 <span style="font-size:11px">(받으면 체크)</span></label><div id="att_docs"></div>
@@ -934,7 +945,10 @@ function attExtra(){
       <label class="row" style="gap:10px"><input type="checkbox" id="att_bg" style="width:22px;height:22px" ${M.bogeon?'checked':''} onchange="M.bogeon=this.checked;attExtra()"> <b style="color:#B0476A">🩷 보건(생리) 인정으로 기록</b></label>
       <div class="muted" style="margin-top:4px">${kmonth(ymOf(attDate))} · ${bogeonText(u)}</div></div>`;
   }else bx.innerHTML=M.female&&M.reason!=='인정'?'':'';
-  const names=ruleDocs(M.reason,M.kind,M.bogeon);
+  const tx=document.getElementById('att_trip');
+  if(tx)tx.innerHTML=M.reason==='인정'?`<label class="row" style="gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#E6F7F0"><input type="checkbox" style="width:22px;height:22px" ${M.trip?'checked':''} onchange="M.trip=this.checked;if(this.checked){const m=document.getElementById('att_memo');if(m&&!m.value)m.value='교외체험학습'}attExtra()"> <b style="color:#2F6B57">🎒 교외체험학습</b> <span class="muted" style="font-size:12px">체험학습 결석신고서가 필요해요</span></label>`:'';
+  if(M.reason!=='인정')M.trip=false;
+  const names=ruleDocs(M.reason,M.kind,M.bogeon,M.trip);
   const dx=document.getElementById('att_docs');
   dx.innerHTML=(M.noDoc?'<div class="muted" style="padding:4px 0">이 출결은 증빙서류를 받지 않아요</div>':
     names.map((n,i)=>`<label class="row" style="gap:10px;padding:5px 0"><input type="checkbox" class="att_dk" data-n="${esc(n)}" style="width:22px;height:22px" ${M.done[n]?'checked':''} onchange="if(this.checked)M.done[this.dataset.n]=M.done[this.dataset.n]||today();else delete M.done[this.dataset.n]"> ${esc(n)}</label>`).join(''))+
@@ -949,8 +963,8 @@ function saveAtt(){
     const u=bogeonUse(M.sid,ymOf(days[0]),attDate);const add=M.kind==='결석'?BOGEON_LIMIT*days.length:1;
     if(u.units+add>BOGEON_LIMIT&&!confirm(`${kmonth(ymOf(days[0]))} 보건 인정 한도를 넘어요.\n(${bogeonText(u)})\n\n그래도 보건 인정으로 저장할까요?`))return;
   }
-  const docs=M.noDoc?[]:ruleDocs(M.reason,M.kind,M.bogeon).map(n=>({name:n,done:!!M.done[n],date:M.done[n]||''}));
-  const base={reason:M.reason,kind:M.kind,period:['지각','조퇴'].includes(M.kind)?M.period:'',periods:M.kind==='결과'?M.periods:[],bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim()};
+  const docs=M.noDoc?[]:ruleDocs(M.reason,M.kind,M.bogeon,M.trip).map(n=>({name:n,done:!!M.done[n],date:M.done[n]||''}));
+  const base={trip:M.reason==='인정'&&!!M.trip,reason:M.reason,kind:M.kind,period:['지각','조퇴'].includes(M.kind)?M.period:'',periods:M.kind==='결과'?M.periods:[],bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim()};
   if(M.grp)removeGroup(M.grp);
   else if(S.attendance[attDate]&&S.attendance[attDate][M.sid]){delete S.attendance[attDate][M.sid]}
   if(days.length>1){
@@ -1156,6 +1170,7 @@ function pStats(){
 }
 
 /* --- 월말 증빙서류 점검 --- */
+const MD_OPEN=new Set();
 function pMonthDoc(){
   const recs=monthRecs(docYM);const withDocs=recs.filter(x=>docsOf(x.r).length);
   const total=withDocs.reduce((a,x)=>a+docsOf(x.r).length,0);const done=withDocs.reduce((a,x)=>a+docsOf(x.r).filter(y=>y.done).length,0);
@@ -1166,11 +1181,13 @@ function pMonthDoc(){
     const list=by[sid];const need={};
     list.forEach(x=>docsOf(x.r).forEach(d=>{need[d.name]=need[d.name]||{n:0,miss:0};need[d.name].n++;if(!d.done)need[d.name].miss++}));
     const miss=Object.values(need).reduce((a,v)=>a+v.miss,0);
-    return `<div class="card" style="${miss?'box-shadow:inset 0 0 0 2px #FFC0C8,var(--shadow)':''}"><h3>${esc(sname(sid))} ${miss?`<span class="tag" style="background:#FFC0C8;color:#9B3B4E;font-family:'Gowun Dodum'">미제출 ${miss}</span>`:'<span class="tag" style="background:var(--mint);color:#2F6B57;font-family:\'Gowun Dodum\'">완료</span>'}</h3>
+    const op=MD_OPEN.has(sid);
+    return `<div class="card mdcard ${op?'open':''}" style="${miss?'box-shadow:inset 0 0 0 2px #FFC0C8,var(--shadow)':''}"><h3 class="mdh" onclick="MD_OPEN.has('${sid}')?MD_OPEN.delete('${sid}'):MD_OPEN.add('${sid}');render()">${esc(sname(sid))} ${miss?`<span class="tag" style="background:#FFC0C8;color:#9B3B4E;font-family:'Gowun Dodum'">미제출 ${miss}</span>`:'<span class="tag" style="background:var(--mint);color:#2F6B57;font-family:\'Gowun Dodum\'">완료</span>'}<span class="tbsum" style="margin-left:auto;font-family:'Gowun Dodum'">${list.length}건</span><span class="tbarrow">▾</span></h3>
+      ${op?`
       ${Object.keys(need).length?`<div style="background:var(--p0);border-radius:12px;padding:8px 10px;margin-bottom:8px"><div class="muted">필요한 서류</div>${Object.entries(need).map(([n,v])=>`<div>· ${esc(n)} <b>${v.n}장</b>${v.miss?` <span style="color:#B0476A">(미제출 ${v.miss})</span>`:' ✅'}</div>`).join('')}</div>`:''}
       ${list.map(x=>`<div style="padding:7px 0;border-top:1.5px dashed var(--p2)"><div class="row between"><span>${kdate(x.date)} ${reasonTag(x.r)}</span>${docsOf(x.r).some(d=>!d.done)?`<button class="btn mint sm" onclick="markDoc('${x.date}','${x.sid}',event)">모두 제출</button>`:''}</div>
         ${x.r.memo?`<div class="muted">${esc(x.r.memo)}</div>`:''}
-        ${docsOf(x.r).length?docsOf(x.r).map((d,i)=>`<label class="row" style="gap:8px;padding:3px 0"><input type="checkbox" style="width:20px;height:20px" ${d.done?'checked':''} onchange="togDoc('${x.date}','${x.sid}',${i})"> <span style="${d.done?'color:var(--sub);text-decoration:line-through':''}">${esc(d.name)}</span>${d.done&&d.date?`<span class="muted" style="font-size:11px">${kdate(d.date,false)}</span>`:''}</label>`).join(''):'<div class="muted">증빙서류 없음</div>'}</div>`).join('')}
+        ${docsOf(x.r).length?docsOf(x.r).map((d,i)=>`<label class="row" style="gap:8px;padding:3px 0"><input type="checkbox" style="width:20px;height:20px" ${d.done?'checked':''} onchange="togDoc('${x.date}','${x.sid}',${i})"> <span style="${d.done?'color:var(--sub);text-decoration:line-through':''}">${esc(d.name)}</span>${d.done&&d.date?`<span class="muted" style="font-size:11px">${kdate(d.date,false)}</span>`:''}</label>`).join(''):'<div class="muted">증빙서류 없음</div>'}</div>`).join('')}`:''}
     </div>`;
   }).join('');
   return `<div class="datenav"><button class="arr" onclick="docYM=addMonth(docYM,-1);render()">◀</button><div class="d">${kmonth(docYM)}<small>월말 증빙서류 점검</small></div><button class="arr" onclick="docYM=addMonth(docYM,1);render()">▶</button></div>
@@ -1734,7 +1751,7 @@ function pSettings(){
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)">
   </div>
   <div class="card"><h3>📎 출결별 필요한 증빙서류</h3>
-    <p class="muted" style="margin-top:-4px">한 줄에 서류 하나씩 적어요. <b>{종류}</b>는 결석·지각·조퇴·결과로 자동으로 바뀌어요. (예: {종류}계 → 지각계)<br>학교 출결 규정에 맞게 고쳐 쓰세요. 새로 입력하는 출결부터 적용돼요.</p>
+    <p class="muted" style="margin-top:-4px">한 줄에 서류 하나씩 적어요. <b>{종류}계</b>는 결석이면 <b>결석신고서</b>, 조퇴면 빼고, 지각·결과는 지각계·결과계로 바뀌어요. 교외체험학습(인정)은 <b>체험학습 결석신고서</b>만 받아요.<br>학교 출결 규정에 맞게 고쳐 쓰세요. 새로 입력하는 출결부터 적용돼요.</p>
     ${Object.keys(def().docRules).map(k=>`<label class="lb">${k==='보건'?'🩷 인정 (보건)':k}</label><textarea class="dr" data-k="${k}" rows="2">${esc(((S.docRules||{})[k]||def().docRules[k]).join('\n'))}</textarea>`).join('')}
     <button class="btn full" style="margin-top:10px" onclick="saveDocRules()">서류 종류 저장</button></div>
   <div class="card"><h3>🔒 보안</h3>

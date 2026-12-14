@@ -552,3 +552,11 @@ body{overflow-x:hidden}
 .dgrp.open{background:#fff;box-shadow:inset 0 0 0 2px var(--p2)}
 .dgb{padding:0 12px 10px}
 .dgr{padding:8px 0;border-top:1.5px dashed var(--p2)}
+
+.dgrp.alldone .dgn{color:var(--sub)}
+.dgrp.alldone .tbsum{background:#E6F7F0;color:#2F6B57}
+.mdcard .mdh{cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:0}
+.mdcard.open .mdh{margin-bottom:10px}
+.mdcard .tbarrow{font-size:14px;color:var(--p4);transition:transform .25s;transform:rotate(-90deg)}
+.mdcard.open .tbarrow{transform:none}
+.dgr .muted{white-space:nowrap}
