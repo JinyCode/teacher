@@ -138,7 +138,7 @@ function unlock(){document.getElementById('lock').style.display='none';document.
 function lockNow(){sessionStorage.removeItem('hr_unlocked');pin='';drawPin();document.getElementById('lock').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('nav').style.display='none'}
 
 /* ========== 공통 ========== */
-document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sub=null;render();window.scrollTo(0,0)});
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sub=null;if(tab==='check'&&typeof CHK_TAB!=='undefined')CHK_TAB=null;render();window.scrollTo(0,0)});
 function go(t,s=null){tab=t;sub=s;render();window.scrollTo(0,0)}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1700)}
 function celebrate(x,y){['💜','⭐','🌷','✨'].forEach((e,i)=>{const c=document.createElement('div');c.className='celebrate';c.textContent=e;c.style.left=(x-20+i*14)+'px';c.style.top=(y-10)+'px';c.style.animationDelay=(i*.08)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1300)})}
@@ -336,7 +336,37 @@ function ensureDay(d){
   if(!S.checklists[d]){S.checklists[d]={jo:S.templates.jo.map(t=>({id:uid(),text:t,done:false})),jong:S.templates.jong.map(t=>({id:uid(),text:t,done:false}))};save()}
   return S.checklists[d];
 }
-function moveChk(n,v){chkDate=v||addDays(chkDate,n);render()}
+function moveChk(n,v){chkDate=v||addDays(chkDate,n);CHK_TAB=null;render()}
+let CHK_TAB=null;
+function moveChkReset(){CHK_TAB=null}
+/* --- 1인1역을 조·종례에서 시키기·점검하기 --- */
+function roleCard(k){
+  const roles=(S.duties&&S.duties.roles)||[];
+  if(!roles.length)return `<div class="card"><h3>🙋 1인1역</h3><div class="empty">1인1역을 정해 두면 여기서 바로 일을 시키고 점검할 수 있어요<br><br><button class="btn soft sm" onclick="go('more','duty')">1인1역 정하기 ›</button></div></div>`;
+  const chk=(S.roleChecks||{})[chkDate]||{};const dn=roles.filter(r=>chk[r.id]).length;
+  return `<div class="card"><h3>🙋 1인1역 <span class="tbsum" style="font-family:'Gowun Dodum'">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="more" onclick="go('more','duty')">설정 ›</span></h3>
+    <p class="muted" style="margin:-4px 0 6px;font-size:12px">□ 눌러 오늘 했는지 점검 · <b>시키기</b>로 ${k==='jo'?'조회':'종례'} 할 일에 넣어요</p>
+    ${roles.map(r=>{const st=stu(r.sid);return `<div class="rolerow ${chk[r.id]?'done':''}"><button class="box" onclick="togRole('${r.id}',event)">${chk[r.id]?'✓':''}</button><span class="rn"><b>${esc(r.role)}</b><small>${st?'👤 '+esc(st.name):'<span style="color:#B0476A">담당 없음</span>'}</small></span><button class="btn soft sm" onclick="openRoleOrder('${r.id}','${k}')">시키기</button></div>`}).join('')}
+  </div>`;
+}
+function togRole(id,ev){S.roleChecks=S.roleChecks||{};const d=S.roleChecks[chkDate]=S.roleChecks[chkDate]||{};d[id]=!d[id];if(!d[id])delete d[id];save();
+  const roles=S.duties.roles;if(d[id]&&roles.every(r=>d[r.id])&&ev){celebrate(ev.clientX,ev.clientY);toast('1인1역 모두 확인! 🙋')}render()}
+function openRoleOrder(id,k){
+  const r=S.duties.roles.find(x=>x.id===id);const st=stu(r.sid);M={rid:id,sec:k,sid:r.sid};
+  openModal(`<h2>🙋 ${esc(r.role)} 시키기</h2><div class="muted">${st?'담당: '+esc(sname(st.id)):'담당 학생이 없어요 · 아래에서 골라요'}</div>
+    <label class="lb">시킬 일</label><input id="ro_text" value="" placeholder="예: 가정통신문 나눠주기, 교무실에서 프린트 받아오기">
+    <div class="chips" style="margin-top:6px">${['가정통신문 배부','프린트 받아오기','칠판 정리','창문 닫기','우유 가져오기'].map(t=>`<button class="chip sm" onclick="document.getElementById('ro_text').value='${t}'">${t}</button>`).join('')}</div>
+    <label class="lb">언제?</label><div class="chips"><button class="chip ${k==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${k==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
+    ${st?'':`<label class="lb">맡길 학생</label><select id="ro_sid">${activeStudents().map(a=>`<option value="${a.id}">${esc(sname(a.id))}</option>`).join('')}</select>`}
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveRoleOrder()">할 일에 넣기</button></div>`);
+  setTimeout(()=>document.getElementById('ro_text')?.focus(),80);
+}
+function saveRoleOrder(){
+  const r=S.duties.roles.find(x=>x.id===M.rid);const text=document.getElementById('ro_text').value.trim()||r.role;
+  const sid=M.sid||document.getElementById('ro_sid')?.value||'';
+  const cl=ensureDay(chkDate);cl[M.sec].push({id:uid(),text:`🙋 ${r.role}: ${text}`,done:false,sids:sid?[sid]:[]});
+  CHK_TAB=M.sec;save();toast(`${M.sec==='jo'?'조회':'종례'} 할 일에 넣었어요 🙋`);closeModal();
+}
 function viewCheck(){
   const cl=ensureDay(chkDate);
   const sec=(key,title,emoji,now)=>{
@@ -347,8 +377,11 @@ function viewCheck(){
     </div>`;
   };
   const ph=chkDate===today()?chkPhase():null;
-  const a=sec('jo','조회','☀️',ph==='jo'),b=sec('jong','종례','🌙',ph==='jong');
-  return datenav(chkDate,'moveChk')+(ph==='jong'?b+a:a+b)+`
+  const auto=ph||(chkDate===today()&&new Date().getHours()>=12?'jong':'jo');
+  const k=CHK_TAB||auto;
+  const cnt=x=>`${cl[x].filter(i=>i.done).length}/${cl[x].length}`;
+  const tabs=`<div class="seg2"><button class="${k==='jo'?'on':''}" onclick="CHK_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small>${ph==='jo'?' <span class="nowtag">지금</span>':''}</button><button class="${k==='jong'?'on':''}" onclick="CHK_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small>${ph==='jong'?' <span class="nowtag">지금</span>':''}</button></div>`;
+  return datenav(chkDate,'moveChk')+tabs+sec(k,k==='jo'?'조회':'종례',k==='jo'?'☀️':'🌙',ph===k)+roleCard(k)+`
     <div class="row" style="gap:10px">
       <button class="btn soft" style="flex:1" onclick="carryOver()">↪ 미완료 가져오기</button>
       <button class="btn soft" style="flex:1" onclick="openTemplates()">⭐ 매일 반복 항목</button>
@@ -369,6 +402,7 @@ function openChk(key,id){
   openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2><div class="muted">${kdate(chkDate)}</div>
     <label class="lb">내용 <span style="font-size:11px">(Enter 저장 · Shift+Enter 줄바꿈)</span></label><textarea id="ck_text" rows="3" data-enter="save">${esc(it.text)}</textarea>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
+    ${(S.duties.roles||[]).filter(r=>r.sid).length?`<label class="lb">🙋 1인1역으로 고르기</label><div class="chips">${S.duties.roles.filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="if(!M.sids.includes('${r.sid}'))ckTog('${r.sid}')">${esc(r.role)} · ${esc(stu(r.sid)?.name||'')}</button>`).join('')}</div>`:''}
     <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
     ${activeStudents().length?`<div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>`:'<div class="muted">학생 명단을 먼저 등록해 주세요</div>'}
     <label class="row" style="gap:10px;padding:12px 0 0"><input type="checkbox" id="ck_done" style="width:22px;height:22px" ${it.done?'checked':''}> 완료</label>

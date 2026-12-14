@@ -434,3 +434,14 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .cal-tkh .tbarrow{font-size:14px;color:var(--p4);transition:transform .25s;transform:rotate(-90deg)}
 .cal-tk.open .tbarrow{transform:none}
 .cal-tkb{padding:0 10px 4px}
+
+/* 1인1역 */
+.rolerow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1.5px dashed var(--p2)}
+.rolerow:last-child{border-bottom:none}
+.rolerow .box{width:26px;height:26px;border-radius:9px;border:2.5px solid #9FD8C4;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
+.rolerow.done .box{background:#7FCFB3;border-color:#7FCFB3}
+.rolerow .rn{flex:1;min-width:0;display:flex;flex-direction:column}
+.rolerow .rn b{font-weight:normal}
+.rolerow .rn small{font-size:12px;color:var(--sub)}
+.rolerow.done .rn b{color:var(--sub);text-decoration:line-through}
+.seg2 button small{font-family:'Gowun Dodum';font-size:11px;opacity:.75}
