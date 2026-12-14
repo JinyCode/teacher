@@ -153,7 +153,20 @@ document.addEventListener('keydown',e=>{
   const btns=[...sheet.querySelectorAll('.row .btn')].filter(b=>!b.classList.contains('soft')&&!b.classList.contains('warn')&&!b.classList.contains('mint')&&b.offsetParent!==null);
   const b=btns[btns.length-1];if(b){e.preventDefault();b.click()}
 });
-function openModal(html){document.getElementById('sheet').innerHTML='<div class="handle"></div>'+html;document.getElementById('modal').classList.add('show')}
+/* ========== ◀ 뒤로 버튼: 창 닫기 → 더보기 목록 → 홈 순서로 돌아가요 ========== */
+function navPush(){try{if(!(history.state&&history.state.hr))history.pushState({hr:1},'')}catch(e){}}
+function locked(){return document.getElementById('lock').style.display!=='none'}
+window.addEventListener('popstate',()=>{
+  if(locked())return;
+  const dp=document.getElementById('dpick');
+  if(dp&&dp.classList.contains('show'))closeDP();
+  else if(document.getElementById('modal').classList.contains('show'))closeModal();
+  else if(sub){sub=null;render();window.scrollTo(0,0)}
+  else if(tab!=='home'){tab='home';sub=null;render();window.scrollTo(0,0)}
+  else{history.back();return}
+  if(tab!=='home'||sub||document.getElementById('modal').classList.contains('show'))navPush();
+});
+function openModal(html){navPush();document.getElementById('sheet').innerHTML='<div class="handle"></div>'+html;document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show');if(typeof syncState!=='undefined')syncState.needRender=false;render()}
 function chipPick(el){const g=el.dataset.g;M[g]=el.dataset.v;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el))}
 function datenav(val,fnName,label=''){
@@ -167,6 +180,7 @@ function datenav(val,fnName,label=''){
 /* ========== 귀여운 날짜 선택 창 ========== */
 let DP={};
 function pickDate(cur,cb,opts={}){
+  navPush();
   const base=cur||today();const d=parse(base);
   DP={sel:cur||'',y:d.getFullYear(),m:d.getMonth(),cb,opts,mode:'day'};
   let el=document.getElementById('dpick');
@@ -219,6 +233,7 @@ function pickField(id,opt){
 }
 
 function render(){
+  if(tab!=='home'||sub)navPush();
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const views={home:viewHome,check:viewCheck,cal:viewCal,att:viewAtt,more:viewMore};
   const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'📒 출결 관리',more:'🌷 더보기'};
