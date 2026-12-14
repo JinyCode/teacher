@@ -239,3 +239,14 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .inst-step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1.5px dashed var(--p2)}
 .inst-step .gn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--p3);color:#fff;font-family:'Jua';display:flex;align-items:center;justify-content:center}
 .kbd{display:inline-block;min-width:22px;text-align:center;background:var(--p1);border:1.5px solid var(--p2);border-radius:8px;padding:0 5px;font-size:13px}
+
+/* 출결 교시 */
+.tag.ptag{background:#FFF7DB;color:#8A6A1F;margin-left:4px}
+.pchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pchip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:13px;background:var(--p1);border:2px solid transparent;font-size:14px}
+.pchip small{font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pchip.on{background:#FFF1B8;border-color:#E8C65A;color:#6B5212}
+.pchip.on small{color:#8A6A1F}
+.stu .nm{min-width:4.6em}
+.stags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;max-width:62%}
+.stags .ptag{margin-left:0}

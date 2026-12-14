@@ -271,7 +271,14 @@ function viewHome(){
     ${subs.map(s=>{const n=subDone(s);return `<div class="row between" style="padding:5px 0"><span>${esc(s.title)}</span><span class="muted">${n}/${ACT.length}명</span></div>`}).join('')}</div>`:''}
   `;
 }
-function reasonTag(r){const c=REASONS[r.reason]||REASONS['기타'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${r.reason}${r.bogeon?'(보건)':''} ${r.kind}</span>`}
+function periodText(r){
+  if(!r)return '';
+  if(r.kind==='지각'&&r.period)return r.period==='조회'?'조회 지각':r.period+'교시 지각';
+  if(r.kind==='조퇴'&&r.period)return r.period+'교시부터 조퇴';
+  if(r.kind==='결과'&&r.periods&&r.periods.length)return r.periods.join('·')+'교시 결과';
+  return '';
+}
+function reasonTag(r){const c=REASONS[r.reason]||REASONS['기타'];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${r.reason}${r.bogeon?'(보건)':''} ${r.kind}</span>${periodText(r)?`<span class="tag ptag">🕘 ${periodText(r)}</span>`:''}`}
 function docRow(p){
   const n=diff(p.date,today());const miss=docsOf(p.r).filter(x=>!x.done).map(x=>x.name);
   return `<div class="row between" style="padding:7px 0;border-bottom:1.5px dashed var(--p2)">
@@ -478,7 +485,7 @@ function viewAtt(){
   <div class="card"><h3>👩‍🎓 학생별 체크 <span class="more">이름을 누르세요</span></h3>
     ${activeStudents().map(s=>{const r=rec[s.id];return `<button class="stu ${r?'has':''}" style="width:100%;text-align:left" onclick="openAtt('${s.id}')">
       <span class="no">${esc(s.no||'·')}</span><span class="nm">${esc(s.name)} ${statusTag(s)}${s.gender==='여'?bogeonBadge(s.id,ym):''}${r?.memo?`<br><span class="muted">${esc(r.memo)}</span>`:''}</span>
-      ${r?reasonTag(r)+(docsOf(r).length?(isPending(r)?' <span title="서류 미제출">📎</span>':' <span title="서류 제출">📎✅</span>'):''):'<span class="muted">출석</span>'}</button>`}).join('')}
+      <span class="stags">${r?reasonTag(r)+(docsOf(r).length?(isPending(r)?' <span title="서류 미제출">📎</span>':' <span title="서류 제출">📎✅</span>'):''):'<span class="muted">출석</span>'}</span></button>`}).join('')}
   </div>
   <div class="card"><h3>📎 증빙서류 미제출 전체 <span class="more">${pend.length}건</span></h3>
     ${pend.length?pend.map(docRow).join(''):'<div class="empty">밀린 서류가 없어요 👏</div>'}
@@ -486,18 +493,36 @@ function viewAtt(){
 }
 function openAtt(sid){
   const r=(S.attendance[attDate]||{})[sid];const st=stu(sid);
-  M={sid,reason:r?.reason||'질병',kind:r?.kind||'결석',bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
+  M={sid,reason:r?.reason||'질병',kind:r?.kind||'결석',period:r?.period||'',periods:[...(r?.periods||[])],bogeon:!!r?.bogeon,noDoc:r?!docsOf(r).length:false,done:{},female:st?.gender==='여'};
   docsOf(r||{}).forEach(x=>{if(x.done)M.done[x.name]=x.date||today()});
   openModal(`<h2>${esc(sname(sid))}${M.female?' <span class="tag" style="background:#FDEBF3;color:#B0476A">여</span>':''}</h2><div class="muted">${kdate(attDate)}</div>
     <label class="lb">구분</label><div class="chips">${Object.keys(REASONS).map(k=>`<button class="chip ${M.reason===k?'on':''}" data-g="reason" data-v="${k}" onclick="chipPick(this);attExtra()">${k}</button>`).join('')}</div>
     <label class="lb">종류</label><div class="chips">${KINDS.map(k=>`<button class="chip ${M.kind===k?'on':''}" data-g="kind" data-v="${k}" onclick="chipPick(this);attExtra()">${k}</button>`).join('')}</div>
+    <div id="att_period"></div>
     <div id="att_bogeon"></div>
     <label class="lb">사유 메모</label><input id="att_memo" value="${esc(r?.memo||'')}" placeholder="예: 병원 진료, 대회 참가">
     <label class="lb">필요한 증빙서류 <span style="font-size:11px">(받으면 체크)</span></label><div id="att_docs"></div>
     <div class="row" style="margin-top:16px;gap:10px">${r?`<button class="btn warn" onclick="clearAtt('${sid}')">출석으로</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveAtt()">저장</button></div>`);
   attExtra();
 }
+function attPeriods(){
+  const px=document.getElementById('att_period');if(!px)return;
+  const k=M.kind;if(!['지각','조퇴','결과'].includes(k)){px.innerHTML='';return}
+  const n=TT().periods||7;const dow=parse(attDate).getDay();
+  const subj=p=>{if(dow<1||dow>5)return '';const r=dayRows(attDate).find(x=>x.p===p);return r&&r.cls.now?r.cls.now.replace(/\s+\S+T$/,''):''};
+  const opts=(k==='지각'?['조회']:[]).concat(Array.from({length:n},(_,i)=>String(i+1)));
+  const on=v=>k==='결과'?M.periods.includes(v):String(M.period)===v;
+  const label={지각:'몇 교시에 지각했나요?',조퇴:'몇 교시부터 조퇴했나요?',결과:'빠진 교시를 모두 골라요'}[k];
+  px.innerHTML=`<label class="lb">🕘 ${label}</label><div class="pchips">${opts.map(v=>`<button class="pchip ${on(v)?'on':''}" onclick="pickPeriod('${v}')"><b>${v==='조회'?'조회':v+'교시'}</b>${v!=='조회'&&subj(+v)?`<small>${esc(subj(+v))}</small>`:''}</button>`).join('')}</div>
+    <div class="muted" style="margin-top:6px">${periodText({kind:k,period:M.period,periods:M.periods})||'교시를 고르면 기록에 함께 남아요 (선택)'}</div>`;
+}
+function pickPeriod(v){
+  if(M.kind==='결과'){const i=M.periods.indexOf(v);if(i>=0)M.periods.splice(i,1);else M.periods.push(v);M.periods.sort((a,b)=>a-b)}
+  else M.period=String(M.period)===v?'':v;
+  attPeriods();
+}
 function attExtra(){
+  attPeriods();
   const canB=M.female&&M.reason==='인정'&&['결석','지각','조퇴'].includes(M.kind);
   if(!canB)M.bogeon=false;
   const bx=document.getElementById('att_bogeon');
@@ -521,7 +546,7 @@ function saveAtt(){
   }
   S.attendance[attDate]=S.attendance[attDate]||{};
   const docs=M.noDoc?[]:ruleDocs(M.reason,M.kind,M.bogeon).map(n=>({name:n,done:!!M.done[n],date:M.done[n]||''}));
-  S.attendance[attDate][M.sid]={reason:M.reason,kind:M.kind,bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim(),docs};
+  S.attendance[attDate][M.sid]={reason:M.reason,kind:M.kind,period:['지각','조퇴'].includes(M.kind)?M.period:'',periods:M.kind==='결과'?M.periods:[],bogeon:!!M.bogeon,memo:document.getElementById('att_memo').value.trim(),docs};
   save();toast('출결을 저장했어요 ✅');closeModal();
 }
 function clearAtt(sid){delete S.attendance[attDate][sid];if(!Object.keys(S.attendance[attDate]).length)delete S.attendance[attDate];save();toast('출석으로 바꿨어요');closeModal()}
@@ -735,7 +760,7 @@ function copyMonthDoc(){
   Object.keys(by).sort((a,b)=>(+(stu(a)?.no)||999)-(+(stu(b)?.no)||999)).forEach(sid=>{
     txt+=`\n${sname(sid)}\n`;
     by[sid].forEach(x=>{const r=x.r;const miss=docsOf(r).filter(d=>!d.done).map(d=>d.name);
-      txt+=`- ${kdate(x.date,false)} ${r.reason}${r.bogeon?'(보건)':''} ${r.kind}${r.memo?' ('+r.memo+')':''} : ${docsOf(r).length?(miss.length?'미제출 '+miss.join(', '):'제출 완료'):'서류 없음'}\n`});
+      txt+=`- ${kdate(x.date,false)} ${r.reason}${r.bogeon?'(보건)':''} ${r.kind}${periodText(r)?' ['+periodText(r)+']':''}${r.memo?' ('+r.memo+')':''} : ${docsOf(r).length?(miss.length?'미제출 '+miss.join(', '):'제출 완료'):'서류 없음'}\n`});
   });
   const done=()=>toast('목록을 복사했어요 📋');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done));else fallbackCopy(txt,done);
