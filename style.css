@@ -467,3 +467,20 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .cqrow .rn small{font-size:12px;color:var(--sub)}
 .cqbtn{background:var(--mint);color:#2F6B57;box-shadow:0 3px 0 #9FD8C4}
 .cqall{background:var(--mint);color:#2F6B57;box-shadow:0 3px 0 #9FD8C4}
+
+/* 조·종례 분류별 묶음 */
+.ckg{margin-top:10px;border-radius:16px;background:var(--gb);padding:4px 10px 6px;border-left:4px solid var(--gc)}
+.ckgh{display:flex;align-items:center;justify-content:space-between;font-family:'Jua';font-size:14.5px;color:var(--text);padding:6px 2px 2px}
+.ckgh small{font-family:'Gowun Dodum';font-size:12px;color:var(--sub)}
+.ckg .chk{border-bottom:1.5px dashed rgba(255,255,255,.9)}
+.ckg .chk:last-child{border-bottom:none}
+.ckg .chk .box{background:#fff}
+.ckg .chk.done .box{background:var(--p3)}
+.ckauto{font-size:14px;padding:7px 4px;border-bottom:1.5px dashed rgba(255,255,255,.9);cursor:pointer}
+.ckauto s{color:var(--sub)}
+.ckadd{margin-top:12px}
+.ckcats{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.ckcats::-webkit-scrollbar{display:none}
+.ckcats button{flex:none;font-size:12.5px;padding:5px 10px;border-radius:12px;background:var(--p0);border:1.5px solid var(--p2);white-space:nowrap}
+.ckcats button.on{background:var(--gb);border-color:var(--gc);font-weight:bold}
+.ckcats{flex-wrap:wrap;overflow:visible}
