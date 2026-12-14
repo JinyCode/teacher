@@ -341,18 +341,21 @@ let CHK_TAB=null;
 function moveChkReset(){CHK_TAB=null}
 /* --- 1인1역을 조·종례에서 시키기·점검하기 --- */
 function roleCard(k){
-  const roles=(S.duties&&S.duties.roles)||[];
+  const L=LD();const wl=weeklyOf(chkDate);
+  const pseudo=[...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...wl.map((sid,i)=>({id:'wk'+i,role:'📅 주번',sid}))];
+  const roles=[...pseudo,...((S.duties&&S.duties.roles)||[])];
   if(!roles.length)return `<div class="card"><h3>🙋 1인1역</h3><div class="empty">1인1역을 정해 두면 여기서 바로 일을 시키고 점검할 수 있어요<br><br><button class="btn soft sm" onclick="go('more','duty')">1인1역 정하기 ›</button></div></div>`;
   const chk=(S.roleChecks||{})[chkDate]||{};const dn=roles.filter(r=>chk[r.id]).length;
-  return `<div class="card"><h3>🙋 1인1역 <span class="tbsum" style="font-family:'Gowun Dodum'">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="more" onclick="go('more','duty')">설정 ›</span></h3>
+  return `<div class="card"><h3>🙋 임원·주번·1인1역 <span class="tbsum" style="font-family:'Gowun Dodum'">${chkDate===today()?'오늘':kdate(chkDate,false)} 점검 ${dn}/${roles.length}</span><span class="more" onclick="go('more','duty')">설정 ›</span></h3>
     <p class="muted" style="margin:-4px 0 6px;font-size:12px">□ 눌러 오늘 했는지 점검 · <b>시키기</b>로 ${k==='jo'?'조회':'종례'} 할 일에 넣어요</p>
     ${roles.map(r=>{const st=stu(r.sid);return `<div class="rolerow ${chk[r.id]?'done':''}"><button class="box" onclick="togRole('${r.id}',event)">${chk[r.id]?'✓':''}</button><span class="rn"><b>${esc(r.role)}</b><small>${st?'👤 '+esc(st.name):'<span style="color:#B0476A">담당 없음</span>'}</small></span><button class="btn soft sm" onclick="openRoleOrder('${r.id}','${k}')">시키기</button></div>`}).join('')}
   </div>`;
 }
+function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...wl.map((sid,i)=>({id:'wk'+i,role:'📅 주번',sid})),...(S.duties.roles||[])]}
 function togRole(id,ev){S.roleChecks=S.roleChecks||{};const d=S.roleChecks[chkDate]=S.roleChecks[chkDate]||{};d[id]=!d[id];if(!d[id])delete d[id];save();
-  const roles=S.duties.roles;if(d[id]&&roles.every(r=>d[r.id])&&ev){celebrate(ev.clientX,ev.clientY);toast('1인1역 모두 확인! 🙋')}render()}
+  const roles=allRoles();if(d[id]&&roles.every(r=>d[r.id])&&ev){celebrate(ev.clientX,ev.clientY);toast('1인1역 모두 확인! 🙋')}render()}
 function openRoleOrder(id,k){
-  const r=S.duties.roles.find(x=>x.id===id);const st=stu(r.sid);M={rid:id,sec:k,sid:r.sid};
+  const r=allRoles().find(x=>x.id===id);const st=stu(r.sid);M={rid:id,sec:k,sid:r.sid};
   openModal(`<h2>🙋 ${esc(r.role)} 시키기</h2><div class="muted">${st?'담당: '+esc(sname(st.id)):'담당 학생이 없어요 · 아래에서 골라요'}</div>
     <label class="lb">시킬 일</label><input id="ro_text" value="" placeholder="예: 가정통신문 나눠주기, 교무실에서 프린트 받아오기">
     <div class="chips" style="margin-top:6px">${['가정통신문 배부','프린트 받아오기','칠판 정리','창문 닫기','우유 가져오기'].map(t=>`<button class="chip sm" onclick="document.getElementById('ro_text').value='${t}'">${t}</button>`).join('')}</div>
@@ -362,9 +365,9 @@ function openRoleOrder(id,k){
   setTimeout(()=>document.getElementById('ro_text')?.focus(),80);
 }
 function saveRoleOrder(){
-  const r=S.duties.roles.find(x=>x.id===M.rid);const text=document.getElementById('ro_text').value.trim()||r.role;
+  const r=allRoles().find(x=>x.id===M.rid);const text=document.getElementById('ro_text').value.trim()||r.role;
   const sid=M.sid||document.getElementById('ro_sid')?.value||'';
-  const cl=ensureDay(chkDate);cl[M.sec].push({id:uid(),text:`🙋 ${r.role}: ${text}`,done:false,sids:sid?[sid]:[]});
+  const cl=ensureDay(chkDate);cl[M.sec].push({id:uid(),text:`${/^[👑🎖📅]/u.test(r.role)?'':'🙋 '}${r.role}: ${text}`,done:false,sids:sid?[sid]:[]});
   CHK_TAB=M.sec;save();toast(`${M.sec==='jo'?'조회':'종례'} 할 일에 넣었어요 🙋`);closeModal();
 }
 function viewCheck(){
@@ -402,7 +405,7 @@ function openChk(key,id){
   openModal(`<h2>✏️ ${key==='jo'?'조회':'종례'} 항목 수정</h2><div class="muted">${kdate(chkDate)}</div>
     <label class="lb">내용 <span style="font-size:11px">(Enter 저장 · Shift+Enter 줄바꿈)</span></label><textarea id="ck_text" rows="3" data-enter="save">${esc(it.text)}</textarea>
     <label class="lb">조회 / 종례</label><div class="chips"><button class="chip ${key==='jo'?'on':''}" data-g="sec" data-v="jo" onclick="chipPick(this)">☀️ 조회</button><button class="chip ${key==='jong'?'on':''}" data-g="sec" data-v="jong" onclick="chipPick(this)">🌙 종례</button></div>
-    ${(S.duties.roles||[]).filter(r=>r.sid).length?`<label class="lb">🙋 1인1역으로 고르기</label><div class="chips">${S.duties.roles.filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="if(!M.sids.includes('${r.sid}'))ckTog('${r.sid}')">${esc(r.role)} · ${esc(stu(r.sid)?.name||'')}</button>`).join('')}</div>`:''}
+    ${allRoles().filter(r=>r.sid).length?`<label class="lb">🙋 임원·주번·1인1역으로 고르기</label><div class="chips">${allRoles().filter(r=>r.sid).map(r=>`<button class="chip sm" onclick="if(!M.sids.includes('${r.sid}'))ckTog('${r.sid}')">${esc(r.role)} · ${esc(stu(r.sid)?.name||'')}</button>`).join('')}</div>`:''}
     <label class="lb">👤 관련 학생 <span style="font-size:11px">(여러 명 고를 수 있어요)</span></label>
     ${activeStudents().length?`<div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>`:'<div class="muted">학생 명단을 먼저 등록해 주세요</div>'}
     <label class="row" style="gap:10px;padding:12px 0 0"><input type="checkbox" id="ck_done" style="width:22px;height:22px" ${it.done?'checked':''}> 완료</label>
@@ -852,7 +855,7 @@ function viewMore(){
     ['counsel','💬','학생 상담',`예정 ${plannedCounsels().length} · 완료 ${(S.counsel||[]).filter(c=>cStatus(c)==='완료').length}`],
     ['submit','📮','제출물 체크','동의서·회신·과제'],
     ['notice','📢','전달사항','종례 때 전달할 내용'],
-    ['duty','🧹','1인1역·청소','역할과 당번 순환표'],
+    ['duty','🧹','임원·주번·1인1역','회장·부회장·주번·청소'],
     ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
     ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인'],
     ['settings','⚙️','백업·설정','데이터 저장·불러오기']
@@ -865,7 +868,7 @@ function pStudents(){
   const all=sortedStudents();const act=all.filter(isActive);const gone=all.filter(x=>!isActive(x));
   const cnt=k=>all.filter(x=>(x.status||'재학')===k).length;
   const row=s=>`<button class="stu" style="width:100%;text-align:left;${isActive(s)?'':'opacity:.6'}" onclick="openStudent('${s.id}')"><span class="no">${esc(s.no||'·')}</span>
-      <span class="nm">${esc(s.name)} ${statusTag(s)}${s.memo?`<br><span class="muted">${esc(s.memo)}</span>`:''}${!s.phone&&!s.parent&&isActive(s)?`<br><span class="muted">연락처 없음</span>`:''}</span>
+      <span class="nm">${esc(s.name)} ${statusTag(s)}${leaderTag(s.id)}${s.memo?`<br><span class="muted">${esc(s.memo)}</span>`:''}${!s.phone&&!s.parent&&isActive(s)?`<br><span class="muted">연락처 없음</span>`:''}</span>
       ${s.phone?`<a href="tel:${esc(s.phone)}" onclick="event.stopPropagation()" style="text-decoration:none;font-size:20px">📱</a>`:''}${s.parent?`<a href="tel:${esc(s.parent)}" onclick="event.stopPropagation()" style="text-decoration:none;font-size:20px">👪</a>`:''}</button>`;
   return `<div class="card"><h3>👩‍🎓 학생 명단 <span class="more">재적 ${act.length}명</span></h3>
     ${all.length?`<div class="sumchips" style="margin-bottom:12px">${['재학','전입','전출','자퇴'].map(k=>`<div class="statbox"><b>${cnt(k)}</b><span class="muted">${k}</span></div>`).join('')}</div>`:''}
@@ -1242,12 +1245,38 @@ function noticeTo(id,key){const n=S.notices.find(x=>x.id===id);const cl=ensureDa
 function delNotice(id){S.notices=S.notices.filter(x=>x.id!==id);save();render()}
 
 /* --- 1인1역·청소 --- */
+/* --- 학급 임원·주번 --- */
+function LD(){const D=S.duties;D.leaders=D.leaders||{pres:'',vice:''};D.weekly=D.weekly||{};D.wAuto=D.wAuto||{on:false,start:weekStart(today()),idx:0};return D}
+function weeklyOf(d){
+  const D=LD();const wk=weekStart(d||today());
+  if(D.weekly[wk])return D.weekly[wk].filter(Boolean);
+  if(D.wAuto.on){const A=activeStudents();if(!A.length)return [];const n=Math.floor(diff(D.wAuto.start,wk)/7);if(n<0)return [];
+    const i=((D.wAuto.idx+n*2)%A.length+A.length)%A.length;return [A[i].id,A[(i+1)%A.length].id].filter((v,j,a)=>a.indexOf(v)===j)}
+  return [];
+}
+function leaderTag(sid){const D=LD();const w=weeklyOf();return (D.leaders.pres===sid?'<span class="tag ldt">👑 회장</span>':'')+(D.leaders.vice===sid?'<span class="tag ldt">🎖️ 부회장</span>':'')+(w.includes(sid)?'<span class="tag ldt wk">📅 주번</span>':'')}
+function setLeader(k,v){LD().leaders[k]=v;save();render()}
+function setWeekly(i,v){const D=LD();const wk=weekStart(WK_VIEW);const cur=(D.weekly[wk]||weeklyOf(WK_VIEW)).slice(0,2);while(cur.length<2)cur.push('');cur[i]=v;D.weekly[wk]=cur;save();render()}
+function clearWeekly(){const D=LD();delete D.weekly[weekStart(WK_VIEW)];save();render()}
+let WK_VIEW=today();
+function setWAuto(on){const D=LD();D.wAuto.on=on;if(on){const A=activeStudents();const cur=weeklyOf(WK_VIEW);const i=Math.max(0,A.findIndex(a=>a.id===cur[0]));D.wAuto.start=weekStart(WK_VIEW);D.wAuto.idx=i}save();render()}
 function pDuty(){
   const D=S.duties;
   const opts=sel=>`<option value="">— 선택 —</option>`+activeStudents().map(s=>`<option value="${s.id}" ${sel===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('');
   const w=Math.floor(diff(weekStart(D.startDate),weekStart(today()))/7);
   const assign=off=>D.areas.map((a,i)=>{const G=D.groups.length;const g=G?D.groups[(((i+w+off)%G)+G)%G]:null;return `<tr><td>${esc(a)}</td><td>${g?`<b>${esc(g.name)}</b><br><span class="muted">${esc(g.members)}</span>`:'-'}</td></tr>`}).join('');
-  return `<div class="card"><h3>🙋 1인1역</h3>
+  const L=LD();const wk=weekStart(WK_VIEW);const wl=weeklyOf(WK_VIEW);const manual=!!L.weekly[wk];
+  const lead=`<div class="card"><h3>👑 학급 임원</h3>
+    <table class="t"><tr><td style="width:40%">👑 회장</td><td><select onchange="setLeader('pres',this.value)" style="padding:6px 8px">${opts(L.leaders.pres)}</select></td></tr>
+    <tr><td>🎖️ 부회장</td><td><select onchange="setLeader('vice',this.value)" style="padding:6px 8px">${opts(L.leaders.vice)}</select></td></tr></table></div>
+  <div class="card"><h3>📅 주번 <span class="more">2명 · 매주 월요일 바뀜</span></h3>
+    <div class="datenav" style="box-shadow:none;background:var(--p0);margin-bottom:10px"><button class="arr" onclick="WK_VIEW=addDays(WK_VIEW,-7);render()">◀</button><div class="d">${kdate(wk,false)} ~ ${kdate(addDays(wk,4),false)}<small>${wk===weekStart(today())?'이번 주':wk===weekStart(addDays(today(),7))?'다음 주':'주'}${manual?' · 직접 정함':L.wAuto.on?' · 번호 순서 자동':''}</small></div><button class="arr" onclick="WK_VIEW=addDays(WK_VIEW,7);render()">▶</button></div>
+    <table class="t"><tr><td style="width:40%">주번 1</td><td><select onchange="setWeekly(0,this.value)" style="padding:6px 8px">${opts(wl[0]||'')}</select></td></tr>
+    <tr><td>주번 2</td><td><select onchange="setWeekly(1,this.value)" style="padding:6px 8px">${opts(wl[1]||'')}</select></td></tr></table>
+    <label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" style="width:22px;height:22px" ${L.wAuto.on?'checked':''} onchange="setWAuto(this.checked)"> <span>번호 순서대로 2명씩 자동으로 돌리기<br><span class="muted" style="font-size:12px">이 주의 주번 1부터 시작해요 · 직접 고른 주는 그대로 둬요</span></span></label>
+    ${manual&&L.wAuto.on?`<button class="btn soft sm" style="margin-top:8px" onclick="clearWeekly()">이 주는 자동 순서로 되돌리기</button>`:''}
+  </div>`;
+  return lead+`<div class="card"><h3>🙋 1인1역</h3>
     ${D.roles.length?`<table class="t">${D.roles.map(r=>`<tr><td style="width:40%">${esc(r.role)}</td><td><select onchange="setRole('${r.id}',this.value)" style="padding:6px 8px">${opts(r.sid)}</select></td><td style="width:30px"><button onclick="delRole('${r.id}')" style="color:#C7BCDD">✕</button></td></tr>`).join('')}</table>`:'<div class="empty">역할을 추가해 보세요 (예: 칠판 정리, 우유 당번)</div>'}
     <div class="addline"><input id="role_in" placeholder="역할 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing)addRole()"><button class="btn sm" onclick="addRole()">추가</button></div></div>
 

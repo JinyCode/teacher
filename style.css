@@ -445,3 +445,4 @@ table.ttg td,table.ttg th{padding:3px 2px;border-bottom:none}
 .rolerow .rn small{font-size:12px;color:var(--sub)}
 .rolerow.done .rn b{color:var(--sub);text-decoration:line-through}
 .seg2 button small{font-family:'Gowun Dodum';font-size:11px;opacity:.75}
+.tag.ldt{background:#FFF1B8;color:#6B5212;margin-left:3px;font-size:11px}.tag.ldt.wk{background:#E6F7F0;color:#2F6B57}
