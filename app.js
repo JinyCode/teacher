@@ -414,7 +414,7 @@ let ROLE_OPEN=localStorage.getItem('hr_role_open')==='1';
 function roleCard(k){
   const L=LD();const wl=weeklyOf(chkDate);
   const pseudo=[...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...cleanRoles()];
-  const roles=[...pseudo,...((S.duties&&S.duties.roles)||[])];
+  const roles=[...pseudo,...myRoles()];
   if(!roles.length)return `<div class="card"><h3>🙋 1인1역</h3><div class="empty">1인1역을 정해 두면 여기서 바로 일을 시키고 점검할 수 있어요<br><br><button class="btn soft sm" onclick="go('more','duty')">1인1역 정하기 ›</button></div></div>`;
   const chk=(S.roleChecks||{})[chkDate]||{};const dn=roles.filter(r=>chk[r.id]).length;
   return `<div class="card taskbox ${ROLE_OPEN?'open':''}">
@@ -426,7 +426,10 @@ function roleCard(k){
     </div></div>
   </div>`;
 }
-function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...cleanRoles(),...(S.duties.roles||[])]}
+function allRoles(){const L=LD();const wl=weeklyOf(chkDate);return [...(L.leaders.pres?[{id:'pres',role:'👑 회장',sid:L.leaders.pres}]:[]),...(L.leaders.vice?[{id:'vice',role:'🎖️ 부회장',sid:L.leaders.vice}]:[]),...(wl.length?[{id:'wk',role:'📅 주번',sid:wl[0],sids:wl}]:[]),...cleanRoles(),...myRoles()]}
+/* 1인1역: 한 역할에 여러 학생 */
+function roleSids(r){return (r.sids&&r.sids.length?r.sids:(r.sid?[r.sid]:[])).filter(Boolean)}
+function myRoles(){return ((S.duties&&S.duties.roles)||[]).map(r=>{const a=roleSids(r);return {...r,sid:a[0]||'',sids:a.length>1?a:null}})}
 function togRole(id,ev){S.roleChecks=S.roleChecks||{};const d=S.roleChecks[chkDate]=S.roleChecks[chkDate]||{};d[id]=!d[id];if(!d[id])delete d[id];save();
   const roles=allRoles();if(d[id]&&roles.every(r=>d[r.id])&&ev){celebrate(ev.clientX,ev.clientY);toast('1인1역 모두 확인! 🙋')}render()}
 function openRoleOrder(id,k){
@@ -1410,7 +1413,7 @@ function roleNoWeekly(r){return r.noWeekly!==undefined?r.noWeekly:/청소도구�
 function weeklyExcluded(){
   const D=LD();const ex={};
   if(D.leaders.pres)ex[D.leaders.pres]='회장';if(D.leaders.vice)ex[D.leaders.vice]='부회장';
-  (D.roles||[]).forEach(r=>{if(r.sid&&roleNoWeekly(r))ex[r.sid]=r.role});
+  (D.roles||[]).forEach(r=>{if(roleNoWeekly(r))roleSids(r).forEach(x=>{ex[x]=r.role})});
   return ex;
 }
 function weeklyPool(){const ex=weeklyExcluded();return activeStudents().filter(a=>!ex[a.id])}
@@ -1446,15 +1449,22 @@ function pDuty(){
     ${manual&&L.wAuto.on?`<button class="btn soft sm" style="margin-top:8px" onclick="clearWeekly()">이 주는 자동 순서로 되돌리기</button>`:''}
   </div>`;
   return lead+`<div class="card"><h3>🙋 1인1역</h3>
-    ${D.roles.length?`<table class="t">${D.roles.map(r=>`<tr><td style="width:40%">${esc(r.role)}<br><label class="nwk"><input type="checkbox" ${roleNoWeekly(r)?'checked':''} onchange="setRoleNoWeekly('${r.id}',this.checked)"> 주번 제외</label></td><td><select onchange="setRole('${r.id}',this.value)" style="padding:6px 8px">${opts(r.sid)}</select></td><td style="width:30px"><button onclick="delRole('${r.id}')" style="color:#C7BCDD">✕</button></td></tr>`).join('')}</table>`:'<div class="empty">역할을 추가해 보세요 (예: 칠판 정리, 우유 당번)</div>'}
+    ${D.roles.length?D.roles.map(r=>{const a=roleSids(r);return `<div class="carow"><div style="flex:1;min-width:0"><b>${esc(r.role)}</b>${a.length>1?` <span class="pairtag">${a.length}명</span>`:''}<div class="muted" style="font-size:12.5px">${a.length?a.map(x=>'👤 '+esc(stu(x)?.name||'')).join(' · '):'<span style="color:#B0476A">담당 학생 없음</span>'}</div><label class="nwk"><input type="checkbox" ${roleNoWeekly(r)?'checked':''} onchange="setRoleNoWeekly('${r.id}',this.checked)"> 주번 제외</label></div><button class="btn soft sm" onclick="openRoleStu('${r.id}')">학생 고르기</button><button onclick="delRole('${r.id}')" style="color:#C7BCDD;padding:0 4px">✕</button></div>`}).join(''):'<div class="empty">역할을 추가해 보세요 (예: 칠판 정리, 우유 당번)</div>'}
     <div class="addline"><input id="role_in" placeholder="역할 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing)addRole()"><button class="btn sm" onclick="addRole()">추가</button></div></div>
 
   <div class="card"><h3>🧹 청소 구역 <span class="more">구역마다 학생을 정해요</span></h3>
     ${CA().length?CA().map(a=>`<div class="carow"><div style="flex:1;min-width:0"><b>${esc(a.name)}</b><div class="muted" style="font-size:12.5px">${(a.sids||[]).length?(a.sids||[]).map(x=>'👤 '+esc(stu(x)?.name||'')).join(' · '):'<span style="color:#B0476A">담당 학생 없음</span>'}</div></div><button class="btn soft sm" onclick="openCleanArea('${a.id}')">학생 고르기</button><button onclick="delCleanArea('${a.id}')" style="color:#C7BCDD;padding:0 4px">✕</button></div>`).join(''):'<div class="empty">청소 구역을 추가해 보세요 (예: 교실 바닥, 칠판, 복도, 분리수거)</div>'}
     <div class="addline"><input id="ca_in" placeholder="청소 구역 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing)addCleanArea()"><button class="btn sm" onclick="addCleanArea()">추가</button></div></div>`;
 }
-function addRole(){const v=document.getElementById('role_in').value.trim();if(!v)return;S.duties.roles.push({id:uid(),role:v,sid:''});save();render()}
-function setRole(id,sid){S.duties.roles.find(r=>r.id===id).sid=sid;save()}
+function addRole(){const v=document.getElementById('role_in').value.trim();if(!v)return;S.duties.roles.push({id:uid(),role:v,sid:'',sids:[]});save();render();setTimeout(()=>document.getElementById('role_in')?.focus(),0)}
+function setRole(id,sid){const r=S.duties.roles.find(r=>r.id===id);r.sid=sid;r.sids=sid?[sid]:[];save()}
+function openRoleStu(id){
+  const r=S.duties.roles.find(x=>x.id===id);M={roleid:id,sids:roleSids(r)};
+  openModal(`<h2>🙋 ${esc(r.role)}</h2><div class="muted">이 역할을 맡을 학생을 골라요 (여러 명 가능)</div>
+    <div class="spick ckp" id="ck_stu">${ckStuButtons()}</div>
+    <div class="row" style="margin-top:16px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveRoleStu()">저장</button></div>`);
+}
+function saveRoleStu(){const r=S.duties.roles.find(x=>x.id===M.roleid);r.sids=[...M.sids];r.sid=M.sids[0]||'';save();toast('1인1역 담당을 저장했어요 🙋');closeModal()}
 function delRole(id){S.duties.roles=S.duties.roles.filter(r=>r.id!==id);save();render()}
 /* --- 청소 구역 (조 없이 학생 직접 지정) --- */
 function CA(){const D=S.duties;if(!D.cleanAreas){D.cleanAreas=(D.areas||[]).map(n=>({id:uid(),name:n,sids:[]}))}return D.cleanAreas}
