@@ -699,3 +699,24 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .nfsw span:before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .nfsw input:checked+span{background:var(--p4)}
 .nfsw input:checked+span:before{transform:translateX(18px)}
+/* 🏷️ 내 일과 스티커 */
+.stk{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 1.2px #fff) drop-shadow(0 1.5px 2px rgba(110,86,176,.28))}
+.mcstk{position:absolute;right:-1px;top:-3px;width:19px;height:19px;z-index:1;transform:rotate(8deg)}
+.mcstk em{position:absolute;right:-3px;bottom:-4px;font-style:normal;font-size:9px;line-height:12px;min-width:12px;text-align:center;background:#F38FB4;color:#fff;border-radius:6px;transform:rotate(-8deg)}
+.mleg .k{width:9px !important;height:9px !important;border-radius:3px !important;background:#FFE58F;box-shadow:0 0 0 1.5px #6E56B0 inset}
+.mdchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.mdchip{display:flex;align-items:center;gap:6px;background:#FFFBF0;border:1.5px dashed #F2D98A;border-radius:14px;padding:4px 10px 4px 5px;font-size:13.5px;color:#3B3447;cursor:pointer}
+.mdchip .stk{width:28px;height:28px;flex:none}
+.mdchip span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.mdchip small{font-size:11px;color:var(--sub)}
+.hello .mdchips.big{margin:8px 0 0;max-width:calc(100% - 84px)}
+.hello .mdchip{background:rgba(255,255,255,.85);border-color:rgba(255,255,255,.9);border-style:solid}
+.stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px}
+.stkgrid button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border-radius:14px;background:var(--p0);border:2px solid transparent;cursor:pointer}
+.stkgrid button .stk{width:36px;height:36px}
+.stkgrid button small{font-size:11.5px;color:var(--sub)}
+.stkgrid button.on{background:#fff;border-color:var(--p4);box-shadow:0 2px 8px rgba(110,86,176,.18)}
+.stkgrid button.on .stk{transform:rotate(-6deg) scale(1.08)}
+.wg-stks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;max-width:calc(100% - 80px)}
+.wg-stks span{display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.88);color:#5B4A86;border-radius:10px;padding:2px 8px 2px 3px;font-size:12px}
+.wg-stks .stk{width:20px;height:20px}
