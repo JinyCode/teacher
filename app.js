@@ -300,6 +300,7 @@ function bogeonText(u){
 }
 function bogeonBadge(sid,ym){const u=bogeonUse(sid,ym);if(!u.units)return '';const full=u.units>=BOGEON_LIMIT;const over=u.units>BOGEON_LIMIT;return `<span class="tag" style="background:${full?'#FFC0C8':'#FDEBF3'};color:#B0476A">🩷 ${over?'한도 초과 ⚠️':u.abs?'결석 사용':u.late+'/'+BOGEON_LIMIT}</span>`}
 function eventsOn(d){return S.events.filter(e=>e.date<=d&&(e.endDate||e.date)>=d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
+const HOME_ART='<svg class="hart" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"><ellipse cx="46" cy="86" rx="30" ry="4" fill="#6E56B0" opacity=".12"/><rect x="22" y="16" width="50" height="64" rx="10" fill="#fff" stroke="#6E56B0" stroke-width="3"/><rect x="18" y="12" width="50" height="66" rx="10" fill="#B9A3F0" stroke="#6E56B0" stroke-width="3"/><path d="M18 22a10 10 0 0 1 10-10h4v66h-4a10 10 0 0 1-10-10z" fill="#9E86E3"/><path d="M18 22a10 10 0 0 1 10-10h40" fill="none" stroke="#6E56B0" stroke-width="3" stroke-linecap="round"/><g fill="#fff" stroke="#6E56B0" stroke-width="2"><circle cx="25" cy="26" r="2.6"/><circle cx="25" cy="45" r="2.6"/><circle cx="25" cy="64" r="2.6"/></g><rect x="37" y="24" width="24" height="15" rx="5" fill="#fff" stroke="#6E56B0" stroke-width="2.4"/><path d="M42 31.5h14" stroke="#C9B6F0" stroke-width="2.4" stroke-linecap="round"/><path d="M49 63s-8-4.6-8-10a4.2 4.2 0 0 1 8-1.8 4.2 4.2 0 0 1 8 1.8c0 5.4-8 10-8 10z" fill="#F7B6CF" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><path d="M58 78v10l3.5-3 3.5 3V78" fill="#F38FB4" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><g transform="rotate(32 78 50)"><rect x="74" y="26" width="9" height="40" rx="2.5" fill="#FFE58F" stroke="#6E56B0" stroke-width="2.4"/><rect x="74" y="26" width="9" height="6" rx="2.5" fill="#F7B6CF" stroke="#6E56B0" stroke-width="2.4"/><path d="M74 66l4.5 9 4.5-9z" fill="#FFE4D1" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><path d="M77.2 71.5l1.3 3.5 1.3-3.5z" fill="#6E56B0"/></g><path d="M80 8l1.6 4.4L86 14l-4.4 1.6L80 20l-1.6-4.4L74 14l4.4-1.6z" fill="#FFE58F" stroke="#6E56B0" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="40" r="2.4" fill="#F7B6CF"/><circle cx="88" cy="30" r="1.8" fill="#fff"/></svg>';
 function viewHome(){
   const t=baseDay();const W=dayWord(t);ensureDay(t);
   const cl=S.checklists[t];const all=[...cl.jo,...cl.jong];const done=all.filter(x=>x.done).length;
@@ -314,7 +315,7 @@ function viewHome(){
   const greet=shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  <div class="hello slim"><div class="deco">${CAT_SVG}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>
+  <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
     <div class="hicons"><button onclick="openTTSheet('${t}')"><span>🕘</span>시간표</button><button onclick="calSel='${t}';go('cal')"><span>📅</span>달력</button><button onclick="go('more','submit')"><span>📮</span>제출물</button></div></div>
 
