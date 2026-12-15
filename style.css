@@ -720,3 +720,15 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .wg-stks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;max-width:calc(100% - 80px)}
 .wg-stks span{display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.88);color:#5B4A86;border-radius:10px;padding:2px 8px 2px 3px;font-size:12px}
 .wg-stks .stk{width:20px;height:20px}
+/* 위젯: 고양이 학교 = 앱 열기, 업무 알림 종 */
+.wg-art{background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}
+.wg-art:hover{transform:scale(1.06) rotate(-3deg)}
+.wg-art:active{transform:scale(.94)}
+.wg-clock{right:14px !important}
+.wg-tk{align-items:center}
+.wg-tb,.wg-tt{cursor:pointer}
+.wg-at{display:block;font-style:normal;font-size:10.5px;color:#B08A2E;margin-top:1px}
+.wg-bell{flex:none;width:28px;height:28px;border:0;background:none;padding:3px;border-radius:9px;cursor:pointer}
+.wg-bell svg{width:100%;height:100%}
+.wg-bell.on{background:#FFF4D6}
+.wg-bell.off{opacity:.45}

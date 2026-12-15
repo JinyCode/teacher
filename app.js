@@ -816,6 +816,7 @@ function openTask(id,date,cat){
     <label class="lb">분류</label><div class="chips">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
     <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveTask()">
     <label class="lb">메모 (선택)</label><input id="tk_memo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
+    <label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_alarm" style="width:22px;height:22px" ${k.alarm?'checked':''}> 🔔 시간 다가오면 알림 <span class="muted" style="font-size:12px">시간(교시)을 고른 업무만</span></label>
     ${id?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_done" style="width:22px;height:22px" ${k.done?'checked':''}> 완료</label>`:''}
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delTask('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveTask()">저장</button></div>`);
   taskSlots();
@@ -834,7 +835,8 @@ function saveTask(){
   const title=document.getElementById('tk_title').value.trim();const date=document.getElementById('tk_date').value;
   if(!title||!date){toast('할 일과 날짜를 입력해 주세요');return}
   S.tasks=S.tasks||[];
-  const data={title,date,cat:M.cat||'담임',slot:M.slot||'',memo:document.getElementById('tk_memo').value.trim()};
+  const data={title,date,cat:M.cat||'담임',slot:M.slot||'',memo:document.getElementById('tk_memo').value.trim(),alarm:!!document.getElementById('tk_alarm')?.checked};
+  if(data.alarm&&data.slot&&!nfDevOn())setTimeout(()=>nfEnable(true),300);
   if(M.id){const k=S.tasks.find(x=>x.id===M.id);const d=document.getElementById('tk_done').checked;Object.assign(k,data,{done:d,doneDate:d?(k.doneDate||today()):''})}
   else S.tasks.push({id:uid(),...data,done:false,doneDate:''});
   calSel=date;const dd=parse(date);calY=dd.getFullYear();calM=dd.getMonth();
@@ -2146,7 +2148,7 @@ function syncOff(){
 /* ========== 🔔 알림 ==========
    앱(또는 위젯)이 열려 있거나 백그라운드에 있을 때 정해진 시각에 알려줘요.
    켜고 끄기는 기기마다, 시각·종류 설정은 모든 기기에 같이 저장돼요. */
-const NF_DEF={jo:{on:true,time:''},jong:{on:true,time:''},task:{on:true,before:5},tmr:{on:true,time:'16:50'},doc:{on:false,time:'08:30'}};
+const NF_DEF={jo:{on:true,time:''},jong:{on:true,time:''},task:{on:true,before:5,all:false},tmr:{on:true,time:'16:50'},doc:{on:false,time:'08:30'}};
 function NF(){S.notif=S.notif||{};Object.keys(NF_DEF).forEach(k=>{S.notif[k]=Object.assign({},NF_DEF[k],S.notif[k]||{})});return S.notif}
 function m2t(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function t2m(t){const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);return x?+x[1]*60+ +x[2]:null}
@@ -2172,7 +2174,7 @@ function nfEvents(d){
   if(N.jo.on){const L=undone('jo');out.push({id:'jo',at:t2m(nfTime('jo')),title:'☀️ 조회 시간이에요',body:L.length?`할 일 ${L.length}개\n`+lines(L):'오늘 조회 할 일을 확인해요',go:'check'})}
   if(N.jong.on){const L=undone('jong');const subs=(S.submissions||[]).filter(x=>!x.closed&&activeStudents().length&&subStat(x).missing.length&&x.due&&x.due<=nextSchoolDay(d));
     out.push({id:'jong',at:t2m(nfTime('jong')),title:'🌙 종례 시간이에요',body:(L.length?`할 일 ${L.length}개\n`+lines(L):'오늘 종례 할 일을 확인해요')+(subs.length?`\n📮 ${subs.map(x=>x.title+' 미제출 '+subStat(x).missing.length+'명').join(', ')}`:''),go:'check'})}
-  if(N.task.on)tasksOn(d).filter(k=>!k.done&&k.slot).forEach(k=>{const s=slotStart(k.slot);if(s!=null)out.push({id:'tk_'+k.id,at:s-(+N.task.before||0),title:`📋 ${slotLabel(k.slot)} 업무`,body:k.title,go:'cal'})});
+  if(N.task.on)tasksOn(d).filter(k=>!k.done&&k.slot&&(k.alarm||N.task.all)).forEach(k=>{const s=slotStart(k.slot);if(s!=null)out.push({id:'tk_'+k.id,at:s-(+N.task.before||0),title:`📋 ${slotLabel(k.slot)} 업무`,body:k.title,go:'cal'})});
   if(N.task.on)myDaysOn(d).forEach(x=>{const a=t2m(x.time);if(a!=null)out.push({id:'md_'+x.id,at:a-(+N.task.before||0),title:`🏷️ ${mdName(x)} 시간이에요`,body:(x.time||'')+(x.memo?' · '+x.memo:''),go:'cal'})});
   if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
     const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+e.title),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
@@ -2219,7 +2221,7 @@ function nfCard(){
     <div class="nfrow" style="background:var(--p0);border-radius:14px;padding:10px 12px"><label class="nfsw"><input type="checkbox" ${dev?'checked':''} onchange="nfEnable(this.checked)"><span></span></label><div class="nfl"><b>이 기기에서 알림 받기</b><small class="muted">${!sup?'이 브라우저는 알림을 지원하지 않아요':den?'⚠️ 브라우저에서 알림이 차단되어 있어요 · 주소창 왼쪽 자물쇠에서 허용해 주세요':'휴대폰·컴퓨터 각각 켜 주세요'}</small></div></div>
     ${tg('jo','☀️ 조회 알림',`<div class="nfs">${tm('jo',true)}</div><small class="muted">남은 조회 할 일을 보여줘요</small>`)}
     ${tg('jong','🌙 종례 알림',`<div class="nfs">${tm('jong',true)}</div><small class="muted">남은 종례 할 일과 마감 다가온 제출물</small>`)}
-    ${tg('task','📋 업무 알림',`<div class="nfs"><select onchange="nfSet('task','before',+this.value)">${[0,5,10,15,30].map(v=>`<option value="${v}" ${+N.task.before===v?'selected':''}>${v?v+'분 전':'정각'}</option>`).join('')}</select></div><small class="muted">교시·점심 등 시간을 정한 업무</small>`)}
+    ${tg('task','📋 업무 알림',`<div class="nfs"><select onchange="nfSet('task','before',+this.value)">${[0,5,10,15,30].map(v=>`<option value="${v}" ${+N.task.before===v?'selected':''}>${v?v+'분 전':'정각'}</option>`).join('')}</select></div><label class="row" style="gap:6px;font-size:12.5px"><input type="checkbox" style="width:16px;height:16px" ${N.task.all?'checked':''} onchange="nfSet('task','all',this.checked)"> 🔔 안 켠 업무도 모두 알림</label><small class="muted">🔔을 켠 업무를 교시·점심 시작 전에 알려줘요 · 교시·점심 등 시간을 정한 업무</small>`)}
     ${tg('tmr','🔔 내일 일정 알림',`<div class="nfs">${tm('tmr')}</div><small class="muted">다음 등교일 일정·마감·상담이 있을 때</small>`)}
     ${tg('doc','📎 증빙서류 알림',`<div class="nfs">${tm('doc')}</div><small class="muted">아직 안 받은 서류가 있을 때</small>`)}
     ${dev&&today_.length?`<div class="muted" style="font-size:12px;margin-top:8px">오늘 남은 알림: ${today_.slice(0,6).map(e=>m2t(e.at)+' '+esc(e.title.replace(/^\S+\s/,''))).join(' · ')}</div>`:''}
@@ -2253,9 +2255,8 @@ function viewWidget(){
   return `<div class="wg">
     <div class="wg-hero">
       <div class="wg-hl"><span class="wg-dow">${t===today()?'오늘':dayWord(t)} · ${DOW[d.getDay()]}요일</span><div class="wg-date">${d.getMonth()+1}<em>월</em> ${d.getDate()}<em>일</em></div><div class="wg-greet">${greet}</div>${myDaysOn(t).length?`<div class="wg-stks">${myDaysOn(t).map(x=>`<span>${stk(x.type)}${esc(mdName(x))}${x.time?' '+esc(x.time.split(/[~-]/)[0]):''}</span>`).join('')}</div>`:''}</div>
-      <div class="wg-art">${SCHOOL_SVG}</div>
+      <button class="wg-art" onclick="wgOpenApp()" title="담임 수첩 열기" aria-label="담임 수첩 열기">${SCHOOL_SVG}</button>
       <div class="wg-clock">${now.toTimeString().slice(0,5)}</div>
-      <button class="wg-open" onclick="wgOpenApp()" title="앱 열기">↗</button>
     </div>
     ${wgNowClass(t)}
     ${evs.length?`<div class="wg-evs">${evs.slice(0,3).map(e=>`<span class="${e.cat==='학사'?'hak':''}">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
@@ -2268,13 +2269,25 @@ function viewWidget(){
       <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📒</span><b>출결</b><small>${att.length?att.length+'명':''}</small></div>
         ${att.length?`<div class="wg-att">${att.map(([sid,r])=>{const c=REASONS[r.reason]||REASONS['기타'];return `<span style="background:${c.bg};color:${c.fg}">${esc(stu(sid)?.name||'')}<i>${esc(r.kind)}</i></span>`}).join('')}</div>`:'<div class="wg-ok">모두 출석 💜</div>'}</div>
       <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📋</span><b>업무</b><small>${tk.length?(tkLeft.length?tkLeft.length+'개':'완료'):''}</small></div>
-        ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk" onclick="togTask('${x.id}')"><span class="wg-tb" style="border-color:${c.color}"></span><span class="wg-tt">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}</span></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
+        ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk"><span class="wg-tb" style="border-color:${c.color}" onclick="togTask('${x.id}')"></span><span class="wg-tt" onclick="togTask('${x.id}')">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}${x.alarm&&x.slot?`<em class="wg-at">🔔 ${tkAlarmAt(x)}</em>`:''}</span><button class="wg-bell ${x.alarm&&x.slot?'on':''} ${x.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${x.id}')" title="알림" aria-label="${x.alarm?'알림 끄기':'알림 켜기'}">${x.alarm&&x.slot?BELL_ON:BELL_OFF}</button></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
     </div>
     ${subs.length?`<div class="wg-card wg-subs"><div class="wg-mh"><span class="wg-ic sm">📮</span><b>제출물</b></div>${subs.slice(0,3).map(x=>{const st=subStat(x);const p=Math.round(st.done.length/st.total*100);return `<div class="wg-sb"><div class="wg-sbt"><span>${esc(x.title)}</span><small>${x.due?dday(x.due)+' · ':''}미제출 ${st.missing.length}명</small></div><div class="wg-bar mint"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`:''}
     ${tmEv.length?`<div class="wg-tm"><span class="wg-ic sm">🔔</span><div><b>${dayWord(tm)} 일정</b><small>${tmEv.slice(0,3).map(e=>esc(e.title)).join(' · ')}</small></div></div>`:''}
   </div>`;
 }
 let WG_K=null;
+const BELL_ON='<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" fill="#FFD66B" stroke="#6E56B0" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="#6E56B0" stroke-width="1.8" stroke-linecap="round"/><path d="M3 8.5q.5-3 3-5M21 8.5q-.5-3-3-5" fill="none" stroke="#F38FB4" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const BELL_OFF='<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" fill="none" stroke="#C3B6E3" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="#C3B6E3" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function tkAlarmAt(k){const s=slotStart(k.slot);return s==null?'':m2t(s-(+NF().task.before||0))}
+async function tkBell(id){
+  const k=S.tasks.find(x=>x.id===id);if(!k)return;
+  if(!k.slot){toast('시간(교시)을 정한 업무만 알림을 켤 수 있어요');return}
+  k.alarm=!k.alarm;save();render();
+  if(!k.alarm){toast('알림을 껐어요');return}
+  if(!NF().task.on){NF().task.on=true;save()}
+  if(!nfDevOn()){await nfEnable(true);if(!nfDevOn()){toast('이 기기 알림이 꺼져 있어요 · 더보기 › 알림·위젯에서 켜 주세요');return}}
+  toast(`${tkAlarmAt(k)}에 알려 드릴게요 🔔`);
+}
 function wgList(t,k){
   const L=S.checklists[t][k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));
   if(!L.length)return '<div class="wg-ok">오늘은 할 일이 없어요 🌸</div>';
@@ -2286,8 +2299,13 @@ function renderWidget(){
   m.innerHTML=viewWidget();
 }
 function wgOpenApp(){
-  try{if(window.opener&&!window.opener.closed){window.opener.focus();return}}catch(e){}
-  location.href='./';
+  // 항상 위 창(PiP) 안: 앱 창을 앞으로 가져오고 위젯은 닫기
+  try{if(window.parent!==window&&typeof window.parent.hrOpenApp==='function'){window.parent.hrOpenApp();return}}catch(e){}
+  // 일반 창(팝업): 앱 창을 앞으로, 위젯 창은 닫기
+  try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(e){}
+  if(window.top!==window){window.open('./','_blank');try{window.top.close()}catch(e){}return}
+  // 휴대폰 바로가기로 연 위젯: 같은 창이 앱으로 바뀌어요
+  location.replace('./');
 }
 if(WIDGET){setInterval(()=>{if(document.getElementById('lock').style.display==='none')render()},60000)}
 /* 같은 기기의 다른 창(위젯·앱)에서 바꾼 기록을 바로 반영 */
@@ -2302,6 +2320,7 @@ async function openWidgetWin(plain){
     try{
       const pw=await documentPictureInPicture.requestWindow({width:340,height:560});
       pw.document.body.style.margin='0';
+      pw.hrOpenApp=()=>{try{window.focus()}catch(e){}pw.close()};
       const f=pw.document.createElement('iframe');f.src=url;f.style.cssText='border:0;width:100vw;height:100vh;display:block';
       pw.document.body.appendChild(f);toast('위젯을 띄웠어요 · 다른 창 위에 계속 떠 있어요');return;
     }catch(e){}
