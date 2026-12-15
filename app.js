@@ -469,7 +469,7 @@ function chkCat(x){
   return '기타';
 }
 function chkRow(key,x,d,full){
-  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}</span>${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
+  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}${(x.cm||[]).length?(full?`<span class="cmts">${x.cm.map(c=>`<span class="cmt">💬 ${esc(c.t)}</span>`).join('')}</span>`:`<span class="cmtn">💬 ${x.cm.length}</span>`):''}</span><button class="x cmb ${(x.cm||[]).length?'on':''}" onclick="chkDate='${d}';openCmt('${key}','${x.id}')" title="코멘트">💬</button>${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
 }
 let CK_OPEN=localStorage.getItem('hr_ck_open')||'';
 function ckToggle(c){CK_OPEN=CK_OPEN===c?'':c;localStorage.setItem('hr_ck_open',CK_OPEN);render()}
@@ -572,6 +572,18 @@ function saveChk(){
 function chkForStudent(sid){
   const out=[];Object.keys(S.checklists||{}).sort().reverse().forEach(d=>{const c=S.checklists[d];['jo','jong'].forEach(k=>(c[k]||[]).forEach(x=>{if((x.sids||[]).includes(sid))out.push({d,k,x})}))});return out;
 }
+/* 조·종례 항목 코멘트 */
+function openCmt(key,id){
+  const it=S.checklists[chkDate][key].find(x=>x.id===id);if(!it)return;M={cmKey:key,cmId:id};
+  openModal(`<h2>💬 코멘트</h2><div class="cmtsrc">${esc(it.text)}</div><div id="cm_list">${cmtList(it)}</div>
+    <div class="addline" style="margin-top:10px"><input id="cm_in" placeholder="코멘트 입력 (예: 3명 아직 안 냄, 내일 다시 안내)" onkeydown="if(event.key==='Enter'&&!event.isComposing)addCmt()"><button class="btn sm" onclick="addCmt()">달기</button></div>
+    <button class="btn soft full" style="margin-top:12px" onclick="closeModal()">닫기</button>`);
+  setTimeout(()=>document.getElementById('cm_in')?.focus(),80);
+}
+function cmtItem(){return (S.checklists[chkDate]||{})[M.cmKey]?.find(x=>x.id===M.cmId)}
+function cmtList(it){const L=it.cm||[];return L.length?L.map(c=>{const t=new Date(c.at);return `<div class="cmrow"><div style="flex:1;min-width:0"><div>${esc(c.t)}</div><small class="muted">${kdate(fmt(t),false)} ${t.toTimeString().slice(0,5)}</small></div><button onclick="delCmt('${c.id}')" style="color:#C7BCDD;padding:0 4px">✕</button></div>`}).join(''):'<div class="empty" style="padding:14px">아직 코멘트가 없어요</div>'}
+function addCmt(){const i=document.getElementById('cm_in');const v=i.value.trim();if(!v)return;const it=cmtItem();if(!it)return;(it.cm=it.cm||[]).push({id:uid(),t:v,at:Date.now()});save();i.value='';document.getElementById('cm_list').innerHTML=cmtList(it);render();i.focus()}
+function delCmt(cid){const it=cmtItem();if(!it)return;it.cm=(it.cm||[]).filter(c=>c.id!==cid);save();document.getElementById('cm_list').innerHTML=cmtList(it);render()}
 function delChk(key,id){const cl=S.checklists[chkDate];cl[key]=cl[key].filter(x=>x.id!==id);save();render()}
 function carryOver(){
   const prev=Object.keys(S.checklists).filter(d=>d<chkDate).sort().reverse();

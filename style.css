@@ -566,3 +566,12 @@ body{overflow-x:hidden}
 .pwrap{position:relative}
 .pwrap input{padding-right:64px;width:100%;box-sizing:border-box}
 .pwrap .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#EFE7FF;color:#6B54A8;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+.cmts{display:flex;flex-direction:column;gap:3px;margin-top:5px}
+.cmt{display:block;background:#FFF8E6;border-left:3px solid #F2CF7A;border-radius:0 8px 8px 0;padding:4px 8px;font-size:12.5px;color:#6B5A3A;line-height:1.4}
+.cmt .ic{width:13px;height:13px;vertical-align:-2px}
+.cmtn{display:inline-block;margin-left:6px;font-size:11.5px;color:#B08A2E;background:#FFF4D6;border-radius:8px;padding:1px 6px}
+.chk .x.cmb{font-size:15px;opacity:.45;padding:0 3px}
+.chk .x.cmb.on{opacity:1}
+.chk.done .cmt{opacity:.7}
+.cmtsrc{background:var(--p0);border-radius:12px;padding:8px 12px;margin:6px 0 10px;font-size:14px}
+.cmrow{display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px dashed #EEE6FA}
