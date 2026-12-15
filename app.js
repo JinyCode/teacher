@@ -2315,6 +2315,7 @@ window.addEventListener('storage',e=>{
 });
 /* 컴퓨터: 항상 위에 떠 있는 작은 창 */
 async function openWidgetWin(plain){
+  if(plain===undefined)plain=localStorage.getItem('hr_wg_mode')!=='top';else localStorage.setItem('hr_wg_mode',plain?'win':'top');
   const url='./?widget=1';
   if(!plain&&'documentPictureInPicture' in window){
     try{
@@ -2332,8 +2333,8 @@ function widgetCard(){
   const pc=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   return `<div class="card"><h3>🪟 위젯처럼 쓰기</h3>
     <p class="muted" style="margin-top:-4px">오늘 날짜·지금 수업·조회/종례 할 일·출결·업무만 담은 작은 화면이에요. 체크하면 바로 저장되고 1분마다 새로 고쳐져요.</p>
-    ${pc?`<div class="row" style="gap:8px"><button class="btn" style="flex:1" onclick="openWidgetWin()">📌 항상 위에 띄우기</button><button class="btn soft" style="flex:1" onclick="openWidgetWin(true)">🪟 일반 창으로 열기</button></div>
-      <p class="muted" style="font-size:12px;margin:6px 0 0"><b>항상 위에 띄우기</b>는 다른 창 위에 계속 떠 있어요. 맨 위의 검은 막대는 크롬이 보안을 위해 꼭 붙이는 것이라 없앨 수 없어요.<br><b>일반 창으로 열기</b>는 검은 막대 없이 열리지만, 다른 창을 누르면 뒤로 가려져요. 앱을 설치했다면 연보라 제목줄의 앱 창으로 열려요.</p>`
+    ${pc?`<div class="row" style="gap:8px"><button class="btn ${localStorage.getItem('hr_wg_mode')==='top'?'':'soft'}" style="flex:1" onclick="openWidgetWin(false);render()">📌 항상 위에 띄우기</button><button class="btn ${localStorage.getItem('hr_wg_mode')==='top'?'soft':''}" style="flex:1" onclick="openWidgetWin(true);render()">🪟 일반 창으로 열기</button></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0"><b>항상 위에 띄우기</b>는 다른 창 위에 계속 떠 있지만, 크롬이 맨 위에 검은 막대를 꼭 붙여요 (보안 때문에 색을 바꾸거나 없앨 수 없어요).<br><b>일반 창으로 열기</b>는 검은 막대 없이 열리고, 다른 창을 누르면 뒤로 가려져요. ${isStandalone()?'설치한 앱에서 열면 연보라 제목줄로 열려요.':'<b>컴퓨터에 앱을 설치하고</b> 앱에서 열면 제목줄이 연보라색이 돼요.'}<br>홈의 📌 버튼은 마지막에 고른 방식으로 열려요.</p>`
     :`<a class="btn full" style="display:block;text-align:center;text-decoration:none" href="./?widget=1">📱 위젯 화면 열기</a>
       <p class="muted" style="font-size:12px;margin:6px 0 0">설치한 앱 아이콘을 <b>길게 누르면</b> '위젯 보기 · 조·종례 · 출결 · 달력' 바로가기가 나와요. 바로가기를 끌어 홈 화면에 따로 놓을 수도 있어요 (안드로이드).</p>`}
   </div>`;
