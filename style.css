@@ -724,7 +724,6 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .wg-art{background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}
 .wg-art:hover{transform:scale(1.06) rotate(-3deg)}
 .wg-art:active{transform:scale(.94)}
-.wg-clock{right:14px !important}
 .wg-tk{align-items:center}
 .wg-tb,.wg-tt{cursor:pointer}
 .wg-at{display:block;font-style:normal;font-size:10.5px;color:#B08A2E;margin-top:1px}
@@ -732,3 +731,18 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .wg-bell svg{width:100%;height:100%}
 .wg-bell.on{background:#FFF4D6}
 .wg-bell.off{opacity:.45}
+
+/* 위젯 머리: 큰 시계 + 알림 종 */
+.wg-hero{min-height:118px}
+.wg-tr{position:absolute;right:12px;top:11px;display:flex;align-items:center;gap:6px;z-index:2}
+.wg-tr .wg-clock{position:static;font-family:'Jua',sans-serif;font-size:24px;line-height:1;background:rgba(255,255,255,.88);color:var(--p5);border-radius:14px;padding:6px 11px 5px;letter-spacing:.5px;box-shadow:0 2px 8px rgba(110,86,176,.18)}
+.wg-nf{width:36px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.55);padding:6px;cursor:pointer}
+.wg-nf.on{background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(110,86,176,.18)}
+.wg-nf svg{width:100%;height:100%}
+.wg-art{bottom:4px !important}
+/* 앱 업무 알림 종 */
+.chk .x.tkbell{width:32px;height:32px;padding:5px;border-radius:10px;flex:none}
+.chk .x.tkbell svg{width:100%;height:100%}
+.chk .x.tkbell.on{background:#FFF4D6}
+.chk .x.tkbell.off{opacity:.4}
+.tkat{display:inline-block;margin-left:6px;font-size:11.5px;color:#B08A2E;background:#FFF4D6;border-radius:8px;padding:0 6px}

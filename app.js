@@ -794,7 +794,7 @@ function taskTag(k){const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<span 
 function taskItem(k,showDate){
   const c=TASK_CATS[k.cat]||TASK_CATS['담임'];
   return `<div class="chk ${k.done?'done':''}"><button class="box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button>
-    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}<br>${taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}</span></div>`;
+    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}<br>${taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}</div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
 function addTypeSwitch(cur){
@@ -2256,7 +2256,7 @@ function viewWidget(){
     <div class="wg-hero">
       <div class="wg-hl"><span class="wg-dow">${t===today()?'오늘':dayWord(t)} · ${DOW[d.getDay()]}요일</span><div class="wg-date">${d.getMonth()+1}<em>월</em> ${d.getDate()}<em>일</em></div><div class="wg-greet">${greet}</div>${myDaysOn(t).length?`<div class="wg-stks">${myDaysOn(t).map(x=>`<span>${stk(x.type)}${esc(mdName(x))}${x.time?' '+esc(x.time.split(/[~-]/)[0]):''}</span>`).join('')}</div>`:''}</div>
       <button class="wg-art" onclick="wgOpenApp()" title="담임 수첩 열기" aria-label="담임 수첩 열기">${SCHOOL_SVG}</button>
-      <div class="wg-clock">${now.toTimeString().slice(0,5)}</div>
+      <div class="wg-tr"><button class="wg-nf ${nfDevOn()?'on':''}" onclick="wgNf()" title="알림" aria-label="${nfDevOn()?'알림 끄기':'알림 켜기'}">${nfDevOn()?BELL_ON:BELL_OFF}</button><div class="wg-clock">${now.toTimeString().slice(0,5)}</div></div>
     </div>
     ${wgNowClass(t)}
     ${evs.length?`<div class="wg-evs">${evs.slice(0,3).map(e=>`<span class="${e.cat==='학사'?'hak':''}">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
@@ -2269,7 +2269,7 @@ function viewWidget(){
       <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📒</span><b>출결</b><small>${att.length?att.length+'명':''}</small></div>
         ${att.length?`<div class="wg-att">${att.map(([sid,r])=>{const c=REASONS[r.reason]||REASONS['기타'];return `<span style="background:${c.bg};color:${c.fg}">${esc(stu(sid)?.name||'')}<i>${esc(r.kind)}</i></span>`}).join('')}</div>`:'<div class="wg-ok">모두 출석 💜</div>'}</div>
       <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📋</span><b>업무</b><small>${tk.length?(tkLeft.length?tkLeft.length+'개':'완료'):''}</small></div>
-        ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk"><span class="wg-tb" style="border-color:${c.color}" onclick="togTask('${x.id}')"></span><span class="wg-tt" onclick="togTask('${x.id}')">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}${x.alarm&&x.slot?`<em class="wg-at">🔔 ${tkAlarmAt(x)}</em>`:''}</span><button class="wg-bell ${x.alarm&&x.slot?'on':''} ${x.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${x.id}')" title="알림" aria-label="${x.alarm?'알림 끄기':'알림 켜기'}">${x.alarm&&x.slot?BELL_ON:BELL_OFF}</button></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
+        ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk"><span class="wg-tb" style="border-color:${c.color}" onclick="togTask('${x.id}')"></span><span class="wg-tt" onclick="togTask('${x.id}')">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}${x.alarm&&x.slot?`<em class="wg-at">🔔 ${tkAlarmAt(x)||'교시 시간 필요'}</em>`:''}</span><button class="wg-bell ${x.alarm&&x.slot?'on':''} ${x.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${x.id}')" title="알림" aria-label="${x.alarm?'알림 끄기':'알림 켜기'}">${x.alarm&&x.slot?BELL_ON:BELL_OFF}</button></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
     </div>
     ${subs.length?`<div class="wg-card wg-subs"><div class="wg-mh"><span class="wg-ic sm">📮</span><b>제출물</b></div>${subs.slice(0,3).map(x=>{const st=subStat(x);const p=Math.round(st.done.length/st.total*100);return `<div class="wg-sb"><div class="wg-sbt"><span>${esc(x.title)}</span><small>${x.due?dday(x.due)+' · ':''}미제출 ${st.missing.length}명</small></div><div class="wg-bar mint"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`:''}
     ${tmEv.length?`<div class="wg-tm"><span class="wg-ic sm">🔔</span><div><b>${dayWord(tm)} 일정</b><small>${tmEv.slice(0,3).map(e=>esc(e.title)).join(' · ')}</small></div></div>`:''}
@@ -2279,6 +2279,11 @@ let WG_K=null;
 const BELL_ON='<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" fill="#FFD66B" stroke="#6E56B0" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="#6E56B0" stroke-width="1.8" stroke-linecap="round"/><path d="M3 8.5q.5-3 3-5M21 8.5q-.5-3-3-5" fill="none" stroke="#F38FB4" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const BELL_OFF='<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" fill="none" stroke="#C3B6E3" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="#C3B6E3" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function tkAlarmAt(k){const s=slotStart(k.slot);return s==null?'':m2t(s-(+NF().task.before||0))}
+async function wgNf(){
+  if(nfDevOn()){if(confirm('이 기기의 알림을 끌까요?'))await nfEnable(false);return}
+  await nfEnable(true);
+  if(nfDevOn())toast('알림을 켰어요 · 조회·종례와 🔔 켠 업무를 알려 드려요');
+}
 async function tkBell(id){
   const k=S.tasks.find(x=>x.id===id);if(!k)return;
   if(!k.slot){toast('시간(교시)을 정한 업무만 알림을 켤 수 있어요');return}
@@ -2286,7 +2291,7 @@ async function tkBell(id){
   if(!k.alarm){toast('알림을 껐어요');return}
   if(!NF().task.on){NF().task.on=true;save()}
   if(!nfDevOn()){await nfEnable(true);if(!nfDevOn()){toast('이 기기 알림이 꺼져 있어요 · 더보기 › 알림·위젯에서 켜 주세요');return}}
-  toast(`${tkAlarmAt(k)}에 알려 드릴게요 🔔`);
+  toast(tkAlarmAt(k)?`${tkAlarmAt(k)}에 알려 드릴게요 🔔`:'시간표 › 교시별 시간을 넣어 주시면 그 시간에 알려 드릴게요');
 }
 function wgList(t,k){
   const L=S.checklists[t][k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));
