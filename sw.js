@@ -1,8 +1,8 @@
 /* 담임 수첩 — 앱 설치와 오프라인 실행을 위한 서비스 워커
    화면 파일은 '인터넷 먼저, 안 되면 저장본'으로 열어서 수정사항이 바로 보여요.
    GitHub 기록(api.github.com)은 건드리지 않아요. */
-const CACHE='homeroom-v64';
-const SHELL=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icons/icon-64.png','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='homeroom-v65';
+const SHELL=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icons/icon-64.png?v=2','./icons/icon-180.png?v=2','./icons/icon-192.png?v=2','./icons/icon-512.png?v=2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

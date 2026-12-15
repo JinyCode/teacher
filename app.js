@@ -2059,7 +2059,7 @@ window.addEventListener('appinstalled',()=>{installEvt=null;localStorage.setItem
 function installCard(where){
   if(isStandalone()||localStorage.getItem('hr_installed')==='1'&&!installEvt)return '';
   if(where==='home'&&localStorage.getItem('hr_install_hide')===today())return '';
-  return `<div class="card instcard"><div class="row" style="gap:12px"><img src="icons/icon-180.png" alt="" style="width:52px;height:52px;border-radius:14px;box-shadow:var(--shadow)">
+  return `<div class="card instcard"><div class="row" style="gap:12px"><img src="icons/icon-180.png?v=2" alt="" style="width:52px;height:52px;border-radius:14px;box-shadow:var(--shadow)">
     <div style="flex:1"><b class="jua" style="font-size:17px;color:var(--p5)">담임 수첩 앱으로 설치하기</b><div class="muted">홈 화면·바탕화면에서 바로 열고, 인터넷이 약해도 열려요</div></div>
     ${where==='home'?`<button class="dp-x" onclick="localStorage.setItem('hr_install_hide',today());render()">✕</button>`:''}</div>
     <button class="btn full" style="margin-top:12px" onclick="installApp()">📲 앱 설치</button></div>`;
