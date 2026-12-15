@@ -2176,39 +2176,55 @@ function nfCard(){
 /* ========== 🪟 위젯 ==========
    작은 창으로 오늘 할 일만 보여줘요. 컴퓨터는 항상 위에 떠 있는 창(크롬·엣지), 휴대폰은 앱 아이콘 길게 눌러 '위젯'으로 열어요 */
 function wgNowClass(t){
-  if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);
-  if(cp){const r=rows[cp-1];const nx=rows[cp];return `<div class="wg-now"><span class="wg-pill">지금 ${cp}교시</span> <b>${esc(r.cls.now||'수업 없음')}</b>${nx&&nx.cls.now?` <small>· 다음 ${nx.p}교시 ${esc(nx.cls.now)}</small>`:''}</div>`}
-  const m=new Date().getHours()*60+new Date().getMinutes();const tt=TT();
-  for(let i=0;i<tt.periods;i++){const x=(tt.times[i]||'').match(/(\d{1,2}):(\d{2})/);if(x&&+x[1]*60+ +x[2]>m){const r=rows[i];return r.cls.now?`<div class="wg-now"><span class="wg-pill soft">다음 ${i+1}교시</span> <b>${esc(r.cls.now)}</b> <small>${esc(tt.times[i])}</small></div>`:''}}
+  if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);const tt=TT();
+  const n=new Date();const m=n.getHours()*60+n.getMinutes();
+  const subj=s=>{const x=String(s||'').match(/^(.*?)\s*(\S+T)$/);return x?`<b>${esc(x[1])}</b><small>${esc(x[2])}</small>`:`<b>${esc(s||'수업 없음')}</b>`};
+  if(cp){const r=rows[cp-1];const nx=rows[cp];const x=hm(tt.times[cp-1]);const pct=x&&x[1]?Math.max(0,Math.min(100,Math.round((m-x[0])/(x[1]-x[0])*100))):0;
+    return `<div class="wg-card wg-now"><div class="wg-pn"><span>${cp}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live">● 지금</span>${subj(r.cls.now)}</div><div class="wg-bar"><i style="width:${pct}%"></i></div>${nx&&nx.cls.now?`<div class="wg-next">다음 ${nx.p}교시 · ${esc(nx.cls.now)}</div>`:'<div class="wg-next">마지막 수업이에요</div>'}</div></div>`}
+  for(let i=0;i<tt.periods;i++){const x=hm(tt.times[i]);if(x&&x[0]>m){const r=rows[i];if(!r.cls.now)continue;
+    return `<div class="wg-card wg-now soon"><div class="wg-pn"><span>${i+1}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live soft">곧</span>${subj(r.cls.now)}</div><div class="wg-next">${m2t(x[0])} 시작 · ${x[0]-m}분 남음</div></div></div>`}}
   return '';
 }
 function viewWidget(){
   const t=baseDay();ensureDay(t);const cl=S.checklists[t];
-  const ph=t===today()?chkPhase():null;const k=ph||(t===today()&&new Date().getHours()>=12?'jong':'jo');
-  const list=cl[k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));const left=list.filter(x=>!x.done).length;
+  const ph=t===today()?chkPhase():null;const auto=ph||(t===today()&&new Date().getHours()>=12?'jong':'jo');const k=WG_K||auto;
+  const L=cl[k].filter(x=>!x.post);const dn=L.filter(x=>x.done).length;const pct=L.length?Math.round(dn/L.length*100):100;
   const att=Object.entries(S.attendance[t]||{});
   const tk=tasksOn(t);const tkLeft=tk.filter(x=>!x.done);
   const tm=nextSchoolDay(t);const tmEv=eventsOn(tm);
   const subs=(S.submissions||[]).filter(x=>!x.closed&&activeStudents().length&&subStat(x).missing.length&&(!x.due||x.due<=tm));
-  const evs=eventsOn(t);
+  const evs=eventsOn(t);const d=parse(t);const now=new Date();
+  const greet=t!==today()?'내일을 미리 준비해요':ph==='jo'?'좋은 아침이에요':ph==='jong'?'오늘도 수고 많으셨어요':now.getHours()<12?'오늘도 화이팅이에요':'천천히, 하나씩 해봐요';
+  const ring=`<div class="wg-ring" style="--p:${pct}"><span>${L.length?dn+'/'+L.length:'✓'}</span></div>`;
   return `<div class="wg">
-    <div class="wg-head"><div><div class="wg-date">${kdate(t)}</div><small>${t===today()?'오늘':dayWord(t)} · ${new Date().toTimeString().slice(0,5)}</small></div><button class="wg-open" onclick="wgOpenApp()" title="앱 열기">↗</button></div>
+    <div class="wg-hero">
+      <div class="wg-hl"><span class="wg-dow">${t===today()?'오늘':dayWord(t)} · ${DOW[d.getDay()]}요일</span><div class="wg-date">${d.getMonth()+1}<em>월</em> ${d.getDate()}<em>일</em></div><div class="wg-greet">${greet}</div></div>
+      <div class="wg-art">${SCHOOL_SVG}</div>
+      <div class="wg-clock">${now.toTimeString().slice(0,5)}</div>
+      <button class="wg-open" onclick="wgOpenApp()" title="앱 열기">↗</button>
+    </div>
     ${wgNowClass(t)}
-    ${evs.length?`<div class="wg-ev">${evs.slice(0,3).map(e=>`<span>${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
-    <div class="wg-sec"><div class="wg-st"><span>${k==='jo'?'☀️ 조회':'🌙 종례'}${ph?' <span class="nowtag">지금</span>':''}</span><small>${left?left+'개 남음':'모두 완료 ✓'}</small><button class="wg-sw" onclick="WG_K=WG_K==='jo'?'jong':'jo';render()">${(WG_K||k)==='jo'?'종례 보기':'조회 보기'}</button></div>
-      ${wgList(t,WG_K||k)}</div>
-    <div class="wg-sec"><div class="wg-st"><span>📒 출결</span><small>${att.length?att.length+'명':'특이사항 없음'}</small></div>
-      ${att.length?`<div class="wg-att">${att.map(([sid,r])=>`<span>${esc(stu(sid)?.name||'')} <i>${esc(r.reason)}${esc(r.kind)}</i></span>`).join('')}</div>`:''}</div>
-    ${tk.length?`<div class="wg-sec"><div class="wg-st"><span>📋 업무</span><small>${tkLeft.length?tkLeft.length+'개 남음':'완료 ✓'}</small></div>${tkLeft.slice(0,5).map(x=>`<div class="wg-it" onclick="togTask('${x.id}')"><span class="wg-b"></span><span>${x.slot?`<small class="wg-slot">${esc(slotLabel(x.slot))}</small> `:''}${esc(x.title)}</span></div>`).join('')}</div>`:''}
-    ${subs.length?`<div class="wg-sec"><div class="wg-st"><span>📮 제출물</span></div>${subs.slice(0,3).map(x=>`<div class="wg-line">${esc(x.title)} <small>미제출 ${subStat(x).missing.length}명${x.due?' · '+kdate(x.due,false):''}</small></div>`).join('')}</div>`:''}
-    ${tmEv.length?`<div class="wg-tm">🔔 ${dayWord(tm)}: ${tmEv.slice(0,3).map(e=>esc(e.title)).join(', ')}</div>`:''}
+    ${evs.length?`<div class="wg-evs">${evs.slice(0,3).map(e=>`<span class="${e.cat==='학사'?'hak':''}">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
+    <div class="wg-card wg-ck ${k}">
+      <div class="wg-ch"><span class="wg-ic">${k==='jo'?'☀️':'🌙'}</span><div class="wg-ct"><b>${k==='jo'?'조회':'종례'}${ph===k?' <span class="nowtag">지금</span>':''}</b><small>${L.length?(L.length-dn?`${L.length-dn}개 남았어요`:'모두 끝났어요 🎉'):'할 일이 없어요'}</small></div>${ring}</div>
+      <div class="wg-seg"><button class="${k==='jo'?'on':''}" onclick="WG_K='jo';render()">조회</button><button class="${k==='jong'?'on':''}" onclick="WG_K='jong';render()">종례</button></div>
+      ${wgList(t,k)}
+    </div>
+    <div class="wg-row2">
+      <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📒</span><b>출결</b><small>${att.length?att.length+'명':''}</small></div>
+        ${att.length?`<div class="wg-att">${att.map(([sid,r])=>{const c=REASONS[r.reason]||REASONS['기타'];return `<span style="background:${c.bg};color:${c.fg}">${esc(stu(sid)?.name||'')}<i>${esc(r.kind)}</i></span>`}).join('')}</div>`:'<div class="wg-ok">모두 출석 💜</div>'}</div>
+      <div class="wg-card wg-mini"><div class="wg-mh"><span class="wg-ic sm">📋</span><b>업무</b><small>${tk.length?(tkLeft.length?tkLeft.length+'개':'완료'):''}</small></div>
+        ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk" onclick="togTask('${x.id}')"><span class="wg-tb" style="border-color:${c.color}"></span><span class="wg-tt">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}</span></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
+    </div>
+    ${subs.length?`<div class="wg-card wg-subs"><div class="wg-mh"><span class="wg-ic sm">📮</span><b>제출물</b></div>${subs.slice(0,3).map(x=>{const st=subStat(x);const p=Math.round(st.done.length/st.total*100);return `<div class="wg-sb"><div class="wg-sbt"><span>${esc(x.title)}</span><small>${x.due?dday(x.due)+' · ':''}미제출 ${st.missing.length}명</small></div><div class="wg-bar mint"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`:''}
+    ${tmEv.length?`<div class="wg-tm"><span class="wg-ic sm">🔔</span><div><b>${dayWord(tm)} 일정</b><small>${tmEv.slice(0,3).map(e=>esc(e.title)).join(' · ')}</small></div></div>`:''}
   </div>`;
 }
 let WG_K=null;
 function wgList(t,k){
   const L=S.checklists[t][k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));
-  if(!L.length)return '<div class="wg-empty">할 일이 없어요</div>';
-  return L.map(x=>`<div class="wg-it ${x.done?'done':''}" onclick="chkDate='${t}';toggleChk('${k}','${x.id}')"><span class="wg-b">${x.done?'✓':''}</span><span>${x.pri?'<b class="wg-pri">★</b> ':''}${esc(x.text)}${(x.sids||[]).length?` <small>👤 ${x.sids.map(id=>esc(stu(id)?.name||'')).join('·')}</small>`:''}</span></div>`).join('');
+  if(!L.length)return '<div class="wg-ok">오늘은 할 일이 없어요 🌸</div>';
+  return `<div class="wg-list">${L.map(x=>`<div class="wg-it ${x.done?'done':''} ${x.pri&&!x.done?'pri':''}" onclick="chkDate='${t}';toggleChk('${k}','${x.id}',event)"><span class="wg-b">${x.done?'✓':''}</span><span class="wg-tx">${esc(x.text)}${(x.sids||[]).length?`<small>👤 ${x.sids.map(id=>esc(stu(id)?.name||'')).join(' · ')}</small>`:''}</span>${x.pri&&!x.done?'<span class="wg-star">★</span>':''}</div>`).join('')}</div>`;
 }
 function renderWidget(){
   const m=document.getElementById('main');if(!m)return;
