@@ -5,6 +5,7 @@ const TILE_IC={"students": "<svg viewBox=\"0 0 120 108\"><path d=\"M24 50 L17 10
 TILE_IC.students=CAT_SVG;
 const SCHOOL_SVG=CAT_SVG;
 TILE_IC.monthdoc='<svg viewBox="0 0 40 40"><rect x="8" y="6" width="24" height="30" rx="5" fill="#FFF1B8" stroke="#6E56B0" stroke-width="2.2"/><rect x="14" y="3" width="12" height="7" rx="3" fill="#E6DDF8" stroke="#6E56B0" stroke-width="2"/><path d="M13 18l2 2 3.5-4M13 27l2 2 3.5-4" fill="none" stroke="#6E56B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 18h5M22 27h5" stroke="#F38FB4" stroke-width="2.4" stroke-linecap="round"/></svg>';
+TILE_IC.notif='<svg viewBox="0 0 40 40"><path d="M11 27V18a9 9 0 0 1 18 0v9l2.5 3h-23z" fill="#FFE58F" stroke="#6E56B0" stroke-width="2.2" stroke-linejoin="round"/><path d="M16.5 33a3.5 3.5 0 0 0 7 0" fill="none" stroke="#6E56B0" stroke-width="2.2" stroke-linecap="round"/><path d="M20 6v3" stroke="#6E56B0" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="20" r="1.2" fill="#6E56B0"/><circle cx="23.5" cy="20" r="1.2" fill="#6E56B0"/><path d="M18.6 23q1.4 1 2.8 0" fill="none" stroke="#6E56B0" stroke-width="1.5" stroke-linecap="round"/><path d="M32 9l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#F7B6CF"/></svg>';
 TILE_IC.timetable='<svg viewBox="0 0 40 40"><rect x="5" y="7" width="26" height="26" rx="6" fill="#E6DDF8" stroke="#6E56B0" stroke-width="2.2"/><path d="M5 15h26M14 15v18M22.5 15v18M5 24h26" stroke="#6E56B0" stroke-width="1.8"/><rect x="14.8" y="15.8" width="7" height="7.4" fill="#FAD4E4"/><circle cx="30" cy="29" r="7.5" fill="#FFF1B8" stroke="#6E56B0" stroke-width="2.2"/><path d="M30 25.5V29l2.4 1.6" fill="none" stroke="#6E56B0" stroke-width="2" stroke-linecap="round"/></svg>';
 const PW = '0205';
 const KEY = 'homeroomDiary_v1';
@@ -1058,7 +1059,7 @@ function clearAtt(sid){
 
 /* ========== 더보기 ========== */
 function viewMore(){
-  const pages={monthdoc:pMonthDoc,timetable:pTimetable,students:pStudents,counsel:pCounsel,submit:pSubmit,notice:pNotice,duty:pDuty,stats:pStats,settings:pSettings};
+  const pages={monthdoc:pMonthDoc,timetable:pTimetable,students:pStudents,counsel:pCounsel,submit:pSubmit,notice:pNotice,duty:pDuty,stats:pStats,settings:pSettings,notif:()=>nfCard()+widgetCard()};
   if(sub&&pages[sub])return `<button class="back" onclick="go('more')">‹ 더보기</button>`+pages[sub]();
   const tiles=[
     ['students','👩‍🎓','학생 명단',`재적 ${activeStudents().length}명${S.students.length-activeStudents().length?' · 전출·자퇴 '+(S.students.length-activeStudents().length)+'명':''}`],
@@ -1069,6 +1070,7 @@ function viewMore(){
     ['duty','🧹','임원·주번·1인1역','회장·부회장·주번·청소 구역'],
     ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
     ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인'],
+    ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
     ['settings','⚙️','백업·설정','데이터 저장·불러오기']
   ];
   return `<div class="tiles">${tiles.map(t=>`<button class="tile" onclick="go('more','${t[0]}')"><div class="e">${TILE_IC[t[0]]}</div><div class="t">${t[2]}</div><div class="s">${t[3]}</div></button>`).join('')}</div>`;
@@ -1817,7 +1819,7 @@ function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 
 /* --- 백업·설정 --- */
 function pSettings(){
   const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
-  return installCard('settings')+widgetCard()+syncCard()+`<div class="card"><h3>💾 백업</h3>
+  return installCard('settings')+syncCard()+`<div class="card"><h3>💾 백업</h3>
     <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 위의 GitHub 연동을 켜거나, 기기를 바꾸기 전에 꼭 백업 파일을 받아 두세요.'}</p>
     <p class="muted">현재 데이터: ${size}KB</p>
     <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
@@ -2088,6 +2090,89 @@ function syncOff(){
   SY.tok='';SY.pw='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
 }
 
+/* ========== 🔔 알림 ==========
+   앱(또는 위젯)이 열려 있거나 백그라운드에 있을 때 정해진 시각에 알려줘요.
+   켜고 끄기는 기기마다, 시각·종류 설정은 모든 기기에 같이 저장돼요. */
+const NF_DEF={jo:{on:true,time:''},jong:{on:true,time:''},task:{on:true,before:5},tmr:{on:true,time:'16:50'},doc:{on:false,time:'08:30'}};
+function NF(){S.notif=S.notif||{};Object.keys(NF_DEF).forEach(k=>{S.notif[k]=Object.assign({},NF_DEF[k],S.notif[k]||{})});return S.notif}
+function m2t(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function t2m(t){const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);return x?+x[1]*60+ +x[2]:null}
+function nfAutoTime(k){
+  const t=TT();const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
+  if(k==='jo')return m2t(first?first[0]-15:500);
+  return m2t(lastEnd?lastEnd-5:975);
+}
+function nfTime(k){const n=NF()[k];return n.time||(k==='jo'||k==='jong'?nfAutoTime(k):'')}
+function nfDevOn(){return localStorage.getItem('hr_notif_dev')==='1'&&'Notification' in window&&Notification.permission==='granted'}
+function slotStart(slot){
+  const t=TT();const per=i=>{const x=hm(t.times[i]);return x?x[0]:null};
+  if(slot==='조회전')return t2m(nfTime('jo'));
+  if(slot==='종례후')return t2m(nfTime('jong'));
+  if(slot==='점심'){const x=hm(t.times[3]);return x&&x[1]?x[1]:720}
+  const i=+slot-1;return per(i);
+}
+function nfEvents(d){
+  const N=NF();const out=[];const w=parse(d).getDay();if(w===0||w===6)return out;
+  const cl=S.checklists[d]||{jo:[],jong:[]};
+  const undone=k=>(cl[k]||[]).filter(x=>!x.done&&!x.post);
+  const lines=L=>L.slice(0,4).map(x=>(x.pri?'★ ':'· ')+x.text).join('\n')+(L.length>4?`\n외 ${L.length-4}개`:'');
+  if(N.jo.on){const L=undone('jo');out.push({id:'jo',at:t2m(nfTime('jo')),title:'☀️ 조회 시간이에요',body:L.length?`할 일 ${L.length}개\n`+lines(L):'오늘 조회 할 일을 확인해요',go:'check'})}
+  if(N.jong.on){const L=undone('jong');const subs=(S.submissions||[]).filter(x=>!x.closed&&activeStudents().length&&subStat(x).missing.length&&x.due&&x.due<=nextSchoolDay(d));
+    out.push({id:'jong',at:t2m(nfTime('jong')),title:'🌙 종례 시간이에요',body:(L.length?`할 일 ${L.length}개\n`+lines(L):'오늘 종례 할 일을 확인해요')+(subs.length?`\n📮 ${subs.map(x=>x.title+' 미제출 '+subStat(x).missing.length+'명').join(', ')}`:''),go:'check'})}
+  if(N.task.on)tasksOn(d).filter(k=>!k.done&&k.slot).forEach(k=>{const s=slotStart(k.slot);if(s!=null)out.push({id:'tk_'+k.id,at:s-(+N.task.before||0),title:`📋 ${slotLabel(k.slot)} 업무`,body:k.title,go:'cal'})});
+  if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
+    const parts=[...ev.map(e=>'· '+e.title),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
+    if(parts.length)out.push({id:'tmr',at:t2m(N.tmr.time),title:`🔔 ${dayWord(tm)} 일정`,body:parts.slice(0,5).join('\n'),go:'cal'})}
+  if(N.doc.on){const n=pendingDocs().reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);if(n)out.push({id:'doc',at:t2m(N.doc.time),title:'📎 받을 증빙서류가 있어요',body:`미제출 ${n}장 · 학생에게 받아 주세요`,go:'att'})}
+  return out.filter(e=>e.at!=null);
+}
+async function nfShow(title,body,go,tag){
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    const opt={body,tag:tag||title,icon:'icons/cat-school-192.png',badge:'icons/cat-school-64.png',data:{go},renotify:true};
+    if(reg)await reg.showNotification(title,opt);else{const n=new Notification(title,opt);n.onclick=()=>{window.focus();go&&goTab(go);n.close()}}
+  }catch(e){try{new Notification(title,{body})}catch(x){}}
+  if(document.visibilityState==='visible')toast(title);
+}
+function nfTick(){
+  if(!nfDevOn())return;
+  const d=today();const n=new Date();const m=n.getHours()*60+n.getMinutes();
+  nfEvents(d).forEach(e=>{
+    if(m<e.at||m>e.at+10)return;
+    const key='hr_nf_'+d+'_'+e.id;if(localStorage.getItem(key))return;
+    localStorage.setItem(key,'1');nfShow(e.title,e.body,e.go,e.id+d);
+  });
+  // 지난 기록 정리
+  if(Math.random()<.02)Object.keys(localStorage).filter(k=>k.startsWith('hr_nf_')&&k.slice(6,16)<addDays(d,-3)).forEach(k=>localStorage.removeItem(k));
+}
+setInterval(nfTick,20000);setTimeout(nfTick,3000);
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go&&typeof goTab==='function'&&document.getElementById('lock').style.display==='none'){if(e.data.go==='check')CHK_TAB=null;goTab(e.data.go)}});
+async function nfEnable(on){
+  if(!on){localStorage.setItem('hr_notif_dev','0');render();toast('이 기기 알림을 껐어요');return}
+  if(!('Notification' in window)){toast('⚠️ 이 브라우저는 알림을 지원하지 않아요 (아이폰은 홈 화면에 설치한 앱에서 켜 주세요)');render();return}
+  let p=Notification.permission;if(p!=='granted')p=await Notification.requestPermission();
+  if(p!=='granted'){toast('⚠️ 알림이 차단되어 있어요 · 브라우저 설정에서 알림을 허용해 주세요');localStorage.setItem('hr_notif_dev','0');render();return}
+  localStorage.setItem('hr_notif_dev','1');render();nfShow('🔔 알림을 켰어요','조회·종례 시간에 할 일을 알려 드릴게요','home','hello');
+}
+function nfSet(k,f,v){NF()[k][f]=v;save();render()}
+function nfTest(){if(!nfDevOn()){toast('먼저 이 기기 알림을 켜 주세요');return}const e=nfEvents(today()).find(x=>x.id==='jo')||{title:'☀️ 조회 시간이에요',body:'알림 예시예요',go:'check'};nfShow('[미리보기] '+e.title,e.body,e.go,'test')}
+function nfCard(){
+  const N=NF();const dev=nfDevOn();const sup='Notification' in window;const den=sup&&Notification.permission==='denied';
+  const tg=(k,label,extra)=>`<div class="nfrow"><label class="nfsw"><input type="checkbox" ${N[k].on?'checked':''} onchange="nfSet('${k}','on',this.checked)"><span></span></label><div class="nfl"><b>${label}</b>${extra}</div></div>`;
+  const tm=(k,auto)=>`<input type="time" class="nft" value="${esc(N[k].time||(auto?nfTime(k):''))}" onchange="nfSet('${k}','time',this.value)">${auto&&N[k].time?`<button class="nfa" onclick="nfSet('${k}','time','')">자동</button>`:auto?'<small class="muted">시간표 기준 자동</small>':''}`;
+  const today_=nfEvents(today()).filter(e=>e.at>=new Date().getHours()*60+new Date().getMinutes()).sort((a,b)=>a.at-b.at);
+  return `<div class="card" id="nfcard"><h3>🔔 알림 <span class="more">${dev?'이 기기 켜짐':'이 기기 꺼짐'}</span></h3>
+    <div class="nfrow" style="background:var(--p0);border-radius:14px;padding:10px 12px"><label class="nfsw"><input type="checkbox" ${dev?'checked':''} onchange="nfEnable(this.checked)"><span></span></label><div class="nfl"><b>이 기기에서 알림 받기</b><small class="muted">${!sup?'이 브라우저는 알림을 지원하지 않아요':den?'⚠️ 브라우저에서 알림이 차단되어 있어요 · 주소창 왼쪽 자물쇠에서 허용해 주세요':'휴대폰·컴퓨터 각각 켜 주세요'}</small></div></div>
+    ${tg('jo','☀️ 조회 알림',`<div class="nfs">${tm('jo',true)}</div><small class="muted">남은 조회 할 일을 보여줘요</small>`)}
+    ${tg('jong','🌙 종례 알림',`<div class="nfs">${tm('jong',true)}</div><small class="muted">남은 종례 할 일과 마감 다가온 제출물</small>`)}
+    ${tg('task','📋 업무 알림',`<div class="nfs"><select onchange="nfSet('task','before',+this.value)">${[0,5,10,15,30].map(v=>`<option value="${v}" ${+N.task.before===v?'selected':''}>${v?v+'분 전':'정각'}</option>`).join('')}</select></div><small class="muted">교시·점심 등 시간을 정한 업무</small>`)}
+    ${tg('tmr','🔔 내일 일정 알림',`<div class="nfs">${tm('tmr')}</div><small class="muted">다음 등교일 일정·마감·상담이 있을 때</small>`)}
+    ${tg('doc','📎 증빙서류 알림',`<div class="nfs">${tm('doc')}</div><small class="muted">아직 안 받은 서류가 있을 때</small>`)}
+    ${dev&&today_.length?`<div class="muted" style="font-size:12px;margin-top:8px">오늘 남은 알림: ${today_.slice(0,6).map(e=>m2t(e.at)+' '+esc(e.title.replace(/^\S+\s/,''))).join(' · ')}</div>`:''}
+    <button class="btn soft sm full" style="margin-top:10px" onclick="nfTest()">🔔 알림 미리보기</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">주말에는 알림이 오지 않아요. 앱이나 위젯을 <b>완전히 닫으면</b> 알림이 오지 않으니, 컴퓨터는 위젯을 띄워 두고 휴대폰은 앱을 닫지 말고 홈으로 나가 주세요.</p>
+  </div>`;
+}
 /* ========== 🪟 위젯 ==========
    작은 창으로 오늘 할 일만 보여줘요. 컴퓨터는 항상 위에 떠 있는 창(크롬·엣지), 휴대폰은 앱 아이콘 길게 눌러 '위젯'으로 열어요 */
 function wgNowClass(t){
