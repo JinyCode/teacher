@@ -597,3 +597,38 @@ body{overflow-x:hidden}
 .cct{flex:1;min-width:0;word-break:break-all}
 .ccm{display:block;font-size:12px;color:#8A6A3A;margin-top:2px}
 .chk.post .tx{text-decoration:none}
+/* 🪟 위젯 모드 */
+html.widget header.top,html.widget nav.bottom,html.widget .fab{display:none !important}
+html.widget body{padding-bottom:0}
+html.widget #main{padding:10px 10px 14px}
+.wg{display:flex;flex-direction:column;gap:8px}
+.wg-head{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#C9B6F0,#E4D8FA);border-radius:18px;padding:10px 14px;color:#4A3A7A}
+.wg-date{font-family:'Jua',sans-serif;font-size:20px}
+.wg-head small{color:#6E5AA6}
+.wg-open{width:34px;height:34px;border-radius:12px;border:0;background:#fff;color:var(--p5);font-size:18px;cursor:pointer}
+.wg-now{background:#fff;border-radius:14px;padding:8px 12px;font-size:14px;box-shadow:var(--shadow)}
+.wg-now small{color:var(--sub)}
+.wg-pill{display:inline-block;background:var(--p4);color:#fff;border-radius:9px;padding:1px 8px;font-size:12px}
+.wg-pill.soft{background:var(--p1);color:var(--p5)}
+.wg-ev{display:flex;flex-wrap:wrap;gap:6px}
+.wg-ev span{background:#FFF4D6;color:#8A6A12;border-radius:10px;padding:3px 9px;font-size:12.5px}
+.wg-sec{background:#fff;border-radius:16px;padding:8px 10px;box-shadow:var(--shadow)}
+.wg-st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--p5);margin-bottom:2px}
+.wg-st small{color:var(--sub);font-size:12px}
+.wg-sw{margin-left:auto;border:0;background:var(--p0);color:var(--p5);border-radius:9px;padding:3px 8px;font-size:11.5px;cursor:pointer}
+.wg-it{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;font-size:14px;cursor:pointer;border-radius:8px}
+.wg-it:active{background:var(--p0)}
+.wg-it small{color:var(--sub);font-size:11.5px}
+.wg-b{width:18px;height:18px;flex:none;border:2px solid var(--p3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;margin-top:1px}
+.wg-it.done{color:var(--sub)}
+.wg-it.done span:last-child{text-decoration:line-through}
+.wg-it.done .wg-b{background:var(--p4);border-color:var(--p4)}
+.wg-pri{color:#F38FB4}
+.wg-slot{background:var(--p0);border-radius:6px;padding:0 5px}
+.wg-att{display:flex;flex-wrap:wrap;gap:5px}
+.wg-att span{background:#FDEBF3;border-radius:10px;padding:2px 8px;font-size:12.5px}
+.wg-att i{font-style:normal;color:#B0476A;font-size:11.5px}
+.wg-line{font-size:13.5px;padding:2px 0}
+.wg-line small{color:#B0476A}
+.wg-tm{background:#FFF0F2;color:#9B3B4E;border-radius:12px;padding:7px 10px;font-size:13px}
+.wg-empty{color:var(--sub);font-size:13px;padding:4px 2px}

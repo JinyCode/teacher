@@ -94,12 +94,16 @@ function stu(id){return S.students.find(s=>s.id===id)}
 function sname(id){const s=stu(id);return s?(s.no?s.no+'번 ':'')+s.name:'(삭제된 학생)'}
 
 /* ========== 화면 상태 ========== */
-let tab='home', sub=null;
+let tab=['check','cal','att','more'].includes(new URLSearchParams(location.search).get('go'))?new URLSearchParams(location.search).get('go'):'home', sub=null;
 let chkDate=baseDay(), attDate=baseDay(), calSel=baseDay();
 let calY=parse(baseDay()).getFullYear(), calM=parse(baseDay()).getMonth();
 let counselFilter='', statYM=today().slice(0,7), docYM=today().slice(0,7);
 let M={}; // 모달 임시 상태
 
+/* ========== 위젯 모드 (?widget=1) ========== */
+const QS=new URLSearchParams(location.search);
+const WIDGET=QS.get('widget')==='1';
+if(WIDGET)document.documentElement.classList.add('widget');
 /* ========== 잠금 화면 ========== */
 let pin='';
 (function initLock(){
@@ -110,13 +114,13 @@ let pin='';
     if(k==='')b.style.visibility='hidden';
     b.onclick=()=>pinKey(k);pad.appendChild(b);
   });
-  if(sessionStorage.getItem('hr_unlocked')==='1')setTimeout(unlock,0);
+  if(sessionStorage.getItem('hr_unlocked')==='1'||(WIDGET&&+localStorage.getItem('hr_unlock_until')>Date.now()))setTimeout(unlock,0);
 })();
 function pinKey(k){
   if(k==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
   drawPin();
   if(pin.length===4){
-    if(pin===PW){sessionStorage.setItem('hr_unlocked','1');setTimeout(unlock,150)}
+    if(pin===PW){sessionStorage.setItem('hr_unlocked','1');localStorage.setItem('hr_unlock_until',String(Date.now()+12*3600e3));setTimeout(unlock,150)}
     else{const p=document.getElementById('pdots');p.classList.add('shake');setTimeout(()=>{p.classList.remove('shake');pin='';drawPin()},420)}
   }
 }
@@ -136,8 +140,8 @@ document.addEventListener('keydown',e=>{
   pinKey(k);
 });
 function drawPin(){document.querySelectorAll('#pdots i').forEach((el,i)=>el.classList.toggle('f',i<pin.length))}
-function unlock(){document.getElementById('lock').style.display='none';document.getElementById('app').style.display='';document.getElementById('nav').style.display='';render();if(typeof startSync==='function')startSync()}
-function lockNow(){sessionStorage.removeItem('hr_unlocked');pin='';drawPin();document.getElementById('lock').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('nav').style.display='none'}
+function unlock(){if(!WIDGET)localStorage.setItem('hr_unlock_until',String(Date.now()+12*3600e3));document.getElementById('lock').style.display='none';document.getElementById('app').style.display='';document.getElementById('nav').style.display='';render();if(typeof startSync==='function')startSync()}
+function lockNow(){sessionStorage.removeItem('hr_unlocked');localStorage.removeItem('hr_unlock_until');pin='';drawPin();document.getElementById('lock').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('nav').style.display='none'}
 
 /* ========== 공통 ========== */
 document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sub=null;if(tab==='check'&&typeof CHK_TAB!=='undefined')CHK_TAB=null;render();window.scrollTo(0,0)});
@@ -251,12 +255,13 @@ function pickField(id,opt){
 }
 
 function render(){
+  if(WIDGET){renderWidget();return}
   if(tab!=='home'||sub)navPush();
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const views={home:viewHome,check:viewCheck,cal:viewCal,att:viewAtt,more:viewMore};
   const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'📒 출결 관리',more:'🌷 더보기'};
   document.getElementById('htitle').textContent=titles[tab];
-  document.getElementById('hright').innerHTML=`<div class="row" style="gap:6px">${typeof syncChip==='function'?syncChip():''}${tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒</button>':''}</div>`;
+  document.getElementById('hright').innerHTML=`<div class="row" style="gap:6px">${typeof syncChip==='function'?syncChip():''}${tab==='home'&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'<button class="hbtn" onclick="openWidgetWin()" title="위젯 띄우기">📌</button>':''}${tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒</button>':''}</div>`;
   document.getElementById('main').innerHTML=views[tab]();
 }
 
@@ -1812,7 +1817,7 @@ function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 
 /* --- 백업·설정 --- */
 function pSettings(){
   const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
-  return installCard('settings')+syncCard()+`<div class="card"><h3>💾 백업</h3>
+  return installCard('settings')+widgetCard()+syncCard()+`<div class="card"><h3>💾 백업</h3>
     <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 위의 GitHub 연동을 켜거나, 기기를 바꾸기 전에 꼭 백업 파일을 받아 두세요.'}</p>
     <p class="muted">현재 데이터: ${size}KB</p>
     <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
@@ -2083,6 +2088,82 @@ function syncOff(){
   SY.tok='';SY.pw='';saveSY();clearInterval(syncState.poll);syncState.status='';syncState.err='';render();
 }
 
+/* ========== 🪟 위젯 ==========
+   작은 창으로 오늘 할 일만 보여줘요. 컴퓨터는 항상 위에 떠 있는 창(크롬·엣지), 휴대폰은 앱 아이콘 길게 눌러 '위젯'으로 열어요 */
+function wgNowClass(t){
+  if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);
+  if(cp){const r=rows[cp-1];const nx=rows[cp];return `<div class="wg-now"><span class="wg-pill">지금 ${cp}교시</span> <b>${esc(r.cls.now||'수업 없음')}</b>${nx&&nx.cls.now?` <small>· 다음 ${nx.p}교시 ${esc(nx.cls.now)}</small>`:''}</div>`}
+  const m=new Date().getHours()*60+new Date().getMinutes();const tt=TT();
+  for(let i=0;i<tt.periods;i++){const x=(tt.times[i]||'').match(/(\d{1,2}):(\d{2})/);if(x&&+x[1]*60+ +x[2]>m){const r=rows[i];return r.cls.now?`<div class="wg-now"><span class="wg-pill soft">다음 ${i+1}교시</span> <b>${esc(r.cls.now)}</b> <small>${esc(tt.times[i])}</small></div>`:''}}
+  return '';
+}
+function viewWidget(){
+  const t=baseDay();ensureDay(t);const cl=S.checklists[t];
+  const ph=t===today()?chkPhase():null;const k=ph||(t===today()&&new Date().getHours()>=12?'jong':'jo');
+  const list=cl[k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));const left=list.filter(x=>!x.done).length;
+  const att=Object.entries(S.attendance[t]||{});
+  const tk=tasksOn(t);const tkLeft=tk.filter(x=>!x.done);
+  const tm=nextSchoolDay(t);const tmEv=eventsOn(tm);
+  const subs=(S.submissions||[]).filter(x=>!x.closed&&activeStudents().length&&subStat(x).missing.length&&(!x.due||x.due<=tm));
+  const evs=eventsOn(t);
+  return `<div class="wg">
+    <div class="wg-head"><div><div class="wg-date">${kdate(t)}</div><small>${t===today()?'오늘':dayWord(t)} · ${new Date().toTimeString().slice(0,5)}</small></div><button class="wg-open" onclick="wgOpenApp()" title="앱 열기">↗</button></div>
+    ${wgNowClass(t)}
+    ${evs.length?`<div class="wg-ev">${evs.slice(0,3).map(e=>`<span>${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
+    <div class="wg-sec"><div class="wg-st"><span>${k==='jo'?'☀️ 조회':'🌙 종례'}${ph?' <span class="nowtag">지금</span>':''}</span><small>${left?left+'개 남음':'모두 완료 ✓'}</small><button class="wg-sw" onclick="WG_K=WG_K==='jo'?'jong':'jo';render()">${(WG_K||k)==='jo'?'종례 보기':'조회 보기'}</button></div>
+      ${wgList(t,WG_K||k)}</div>
+    <div class="wg-sec"><div class="wg-st"><span>📒 출결</span><small>${att.length?att.length+'명':'특이사항 없음'}</small></div>
+      ${att.length?`<div class="wg-att">${att.map(([sid,r])=>`<span>${esc(stu(sid)?.name||'')} <i>${esc(r.reason)}${esc(r.kind)}</i></span>`).join('')}</div>`:''}</div>
+    ${tk.length?`<div class="wg-sec"><div class="wg-st"><span>📋 업무</span><small>${tkLeft.length?tkLeft.length+'개 남음':'완료 ✓'}</small></div>${tkLeft.slice(0,5).map(x=>`<div class="wg-it" onclick="togTask('${x.id}')"><span class="wg-b"></span><span>${x.slot?`<small class="wg-slot">${esc(slotLabel(x.slot))}</small> `:''}${esc(x.title)}</span></div>`).join('')}</div>`:''}
+    ${subs.length?`<div class="wg-sec"><div class="wg-st"><span>📮 제출물</span></div>${subs.slice(0,3).map(x=>`<div class="wg-line">${esc(x.title)} <small>미제출 ${subStat(x).missing.length}명${x.due?' · '+kdate(x.due,false):''}</small></div>`).join('')}</div>`:''}
+    ${tmEv.length?`<div class="wg-tm">🔔 ${dayWord(tm)}: ${tmEv.slice(0,3).map(e=>esc(e.title)).join(', ')}</div>`:''}
+  </div>`;
+}
+let WG_K=null;
+function wgList(t,k){
+  const L=S.checklists[t][k].filter(x=>!x.post).sort((a,b)=>(a.done-b.done)||((b.pri?1:0)-(a.pri?1:0)));
+  if(!L.length)return '<div class="wg-empty">할 일이 없어요</div>';
+  return L.map(x=>`<div class="wg-it ${x.done?'done':''}" onclick="chkDate='${t}';toggleChk('${k}','${x.id}')"><span class="wg-b">${x.done?'✓':''}</span><span>${x.pri?'<b class="wg-pri">★</b> ':''}${esc(x.text)}${(x.sids||[]).length?` <small>👤 ${x.sids.map(id=>esc(stu(id)?.name||'')).join('·')}</small>`:''}</span></div>`).join('');
+}
+function renderWidget(){
+  const m=document.getElementById('main');if(!m)return;
+  document.getElementById('htitle').textContent='';document.getElementById('hright').innerHTML='';
+  m.innerHTML=viewWidget();
+}
+function wgOpenApp(){
+  try{if(window.opener&&!window.opener.closed){window.opener.focus();return}}catch(e){}
+  location.href='./';
+}
+if(WIDGET){setInterval(()=>{if(document.getElementById('lock').style.display==='none')render()},60000)}
+/* 같은 기기의 다른 창(위젯·앱)에서 바꾼 기록을 바로 반영 */
+window.addEventListener('storage',e=>{
+  if(e.key===KEY&&e.newValue){S=load();if(typeof canApplyNow!=='function'||canApplyNow())render();else syncState.needRender=true}
+  else if(e.key===SYNC_META&&e.newValue){try{SM=JSON.parse(e.newValue)||{}}catch(x){}}
+});
+/* 컴퓨터: 항상 위에 떠 있는 작은 창 */
+async function openWidgetWin(){
+  const url='./?widget=1';
+  if('documentPictureInPicture' in window){
+    try{
+      const pw=await documentPictureInPicture.requestWindow({width:340,height:560});
+      pw.document.body.style.margin='0';
+      const f=pw.document.createElement('iframe');f.src=url;f.style.cssText='border:0;width:100vw;height:100vh;display:block';
+      pw.document.body.appendChild(f);toast('위젯을 띄웠어요 · 다른 창 위에 계속 떠 있어요');return;
+    }catch(e){}
+  }
+  const w=window.open(url,'hr_widget','popup=yes,width=360,height=600');
+  if(!w)toast('팝업이 막혔어요 · 주소창 오른쪽에서 팝업을 허용해 주세요');
+}
+function widgetCard(){
+  const pc=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return `<div class="card"><h3>🪟 위젯처럼 쓰기</h3>
+    <p class="muted" style="margin-top:-4px">오늘 날짜·지금 수업·조회/종례 할 일·출결·업무만 담은 작은 화면이에요. 체크하면 바로 저장되고 1분마다 새로 고쳐져요.</p>
+    ${pc?`<button class="btn full" onclick="openWidgetWin()">📌 위젯 띄우기</button>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">크롬·엣지에서는 <b>다른 창 위에 항상 떠 있는</b> 작은 창으로 열려요. 모서리를 끌어 크기를 바꿀 수 있어요.</p>`
+    :`<a class="btn full" style="display:block;text-align:center;text-decoration:none" href="./?widget=1">📱 위젯 화면 열기</a>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">설치한 앱 아이콘을 <b>길게 누르면</b> '위젯 보기 · 조·종례 · 출결 · 달력' 바로가기가 나와요. 바로가기를 끌어 홈 화면에 따로 놓을 수도 있어요 (안드로이드).</p>`}
+  </div>`;
+}
 /* ========== 📲 앱 설치 ========== */
 let installEvt=null;
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
