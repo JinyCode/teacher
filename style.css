@@ -978,3 +978,9 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .dayp-r{display:flex;align-items:center;gap:6px}
 .dayp-r b{width:24px;font-family:'Jua',sans-serif;font-weight:normal;color:var(--p5)}
 .ttc.off{display:block;text-align:center;color:#D9D0EC;padding:8px 0}
+/* 학생 팝업 증빙서류: 서류 이름은 글자색만 (미제출 빨강 · 제출 초록) */
+.si-dv .dchip{background:none !important;padding:3px 4px;font-size:13px}
+.si-dv .dchip.no{color:#D9415E}
+.si-dv .dchip.ok{color:#2E8B5F}
+.si-dv .dchip small{color:inherit;opacity:.65}
+.si-dv .dchip+.dchip::before{content:'·';color:#C9BFE0;margin-right:6px}
