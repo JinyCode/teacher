@@ -1341,6 +1341,12 @@ function fallbackCopy(txt,cb){const ta=document.createElement('textarea');ta.val
 let counselTab='plan';
 const C_TIMES=['아침','점심시간','방과후','1교시','2교시','3교시','4교시','5교시','6교시','7교시'];
 const C_TOPICS=['진로','학업','교우관계','가정','건강','생활','기타'];
+const C_SLOTS=[['조회','☀️'],['1교시','1'],['2교시','2'],['3교시','3'],['4교시','4'],['점심시간','🍚'],['5교시','5'],['6교시','6'],['7교시','7'],['방과후','🌙']];
+const C_CATS=[['진로','🧭'],['진학','🎓'],['학업','📚'],['교우관계','🤝'],['가정','🏠'],['건강','🩺'],['정서·마음','💗'],['생활','🌱'],['학교생활','🏫'],['기타','💬']];
+function cSlotUI(){const el=document.getElementById('c_slots');if(!el)return;
+  el.innerHTML=C_SLOTS.map(([v,ic])=>`<button class="cslot ${M.cslot===v?'on':''} ${/^\d/.test(ic)?'n':''}" onclick="M.cslot=M.cslot==='${v}'?'':'${v}';cSlotUI()"><b>${ic}</b><small>${v==='점심시간'?'점심':v}</small></button>`).join('')}
+function cCatUI(){const el=document.getElementById('c_cats');if(!el)return;
+  el.innerHTML=C_CATS.map(([v,ic])=>`<button class="ccat ${M.tcats.includes(v)?'on':''}" onclick="const i=M.tcats.indexOf('${v}');if(i>=0)M.tcats.splice(i,1);else M.tcats.push('${v}');cCatUI()"><span>${ic}</span>${v}</button>`).join('')}
 function cStatus(c){return c.status||'완료'}
 function plannedCounsels(){return (S.counsel||[]).filter(c=>cStatus(c)==='예정').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
 function counselsOn(d){return (S.counsel||[]).filter(c=>c.date===d&&cStatus(c)!=='취소')}
@@ -1379,7 +1385,11 @@ function openCounsel(id,mode){
   const c=id?S.counsel.find(x=>x.id===id):{date:today(),reqDate:today(),sid:counselFilter||'',status:mode==='req'?'예정':'완료'};
   const st=cStatus(c);
   if(!mode)mode=st==='예정'?'req':'rec';
-  M={id:id||null,mode};
+  // 예전 기록: 시간·주제 글에서 칸을 찾아 채워요
+  let cslot=c.slot||'',tdet=c.tdet??'',tcats=c.tcats?[...c.tcats]:[],tnote=c.tnote??'';
+  if(!c.slot&&c.time){const f=C_SLOTS.find(([v])=>c.time.startsWith(v))||(c.time.startsWith('아침')?['조회']:null);if(f){cslot=f[0];tdet=c.time.slice((f[0]==='조회'&&c.time.startsWith('아침'))?2:f[0].length).trim()}else tdet=c.time}
+  if(!c.tcats&&c.topic){const parts=c.topic.split(/\s*[,·]\s*/);tcats=parts.filter(x=>C_CATS.some(([v])=>v===x));tnote=parts.filter(x=>!C_CATS.some(([v])=>v===x)).join(', ')}
+  M={id:id||null,mode,cslot,tcats};
   const title=!id?(mode==='req'?'📝 상담 신청 받기':'✏️ 상담 기록'):(st==='예정'&&mode==='rec'?'✏️ 상담 내용 기록':st==='예정'?'📅 예정된 상담':'✏️ 상담 기록 수정');
   const recPart=`<div class="cbox"><div class="jua" style="color:var(--p5);margin-bottom:2px">📝 상담 후 기록</div>
     <label class="lb">상담 내용</label><textarea id="c_content" rows="5" placeholder="학생이 이야기한 내용, 선생님의 조언 등">${esc(c.content||'')}</textarea>
@@ -1389,17 +1399,20 @@ function openCounsel(id,mode){
     <label class="lb">학생</label><select id="c_sid">${sortedStudents().filter(s=>isActive(s)||s.id===c.sid).map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
     <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">상담 날짜</label>${dateField('c_date',c.date)}</div>
       <div style="flex:1"><label class="lb">신청한 날</label>${dateField('c_req',c.reqDate||'',true)}</div></div>
-    <label class="lb">시간</label><input id="c_time" value="${esc(c.time||'')}" placeholder="예: 점심시간, 방과후 4시">
-    <div class="chips" style="margin-top:6px">${C_TIMES.map(t=>`<button class="chip sm" onclick="document.getElementById('c_time').value='${t}'">${t}</button>`).join('')}</div>
-    <label class="lb">상담 주제 · 신청 사유</label><input id="c_topic" value="${esc(c.topic||'')}" placeholder="예: 진로 고민, 친구 관계">
-    <div class="chips" style="margin-top:6px">${C_TOPICS.map(t=>`<button class="chip sm" onclick="const el=document.getElementById('c_topic');el.value=el.value?el.value+', ${t}':'${t}'">${t}</button>`).join('')}</div>
+    <label class="lb">🕘 시간 <span style="font-size:11px">(누르면 고르고, 한 번 더 누르면 빼요)</span></label><div class="cslots" id="c_slots"></div>
+    <input id="c_tdet" value="${esc(tdet)}" placeholder="상세 시간 (예: 12:40, 4시 10분, 교무실)" style="margin-top:8px">
+    <label class="lb">💭 상담 주제 <span style="font-size:11px">(여러 개 고를 수 있어요)</span></label><div class="ccats" id="c_cats"></div>
+    <textarea id="c_topic" rows="2" placeholder="추가 내용 (예: 문과·이과 선택 고민, 짝꿍과 다툼)" style="margin-top:8px">${esc(tnote)}</textarea>
     ${mode==='rec'?recPart:`${id?`<button class="btn mint full" style="margin-top:16px" onclick="saveCounsel(false);openCounsel('${id}','rec')">✏️ 상담 끝! 내용 기록하기</button>`:'<p class="muted" style="margin-top:12px">상담이 끝나면 예정 목록에서 \'기록하기\'를 눌러 내용을 적어요.</p>'}`}
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delCounsel('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveCounsel(true)">${mode==='rec'?'상담 완료로 저장':'예정으로 저장'}</button></div>`);
+  cSlotUI();cCatUI();
 }
 function saveCounsel(close){
   const date=document.getElementById('c_date').value||today();
   const data={sid:document.getElementById('c_sid').value,date,reqDate:document.getElementById('c_req').value,
-    time:document.getElementById('c_time').value.trim(),topic:document.getElementById('c_topic').value.trim()};
+    slot:M.cslot||'',tdet:document.getElementById('c_tdet').value.trim(),tcats:[...(M.tcats||[])],tnote:document.getElementById('c_topic').value.trim()};
+  data.time=[data.slot,data.tdet].filter(Boolean).join(' ');
+  data.topic=[data.tcats.join('·'),data.tnote].filter(Boolean).join(' · ');
   if(M.mode==='rec'){
     const content=document.getElementById('c_content').value.trim();if(!content){toast('상담 내용을 입력해 주세요');return false}
     Object.assign(data,{content,follow:document.getElementById('c_follow').value.trim(),followDone:document.getElementById('c_fdone').checked,status:'완료'});
@@ -1615,13 +1628,14 @@ function dayRows(d){
 }
 /* 지금이 조회 시간인지 종례 시간인지: 교시 시간이 있으면 그걸로, 없으면 07:00~08:50 조회 / 15:00~18:00 종례 */
 function hm(str){const m=String(str||'').match(/(\d{1,2}):(\d{2})/g);return m?m.map(x=>{const [h,mm]=x.split(':');return +h*60+ +mm}):null}
+const PH_JO=[450,500],PH_JONG=[930,1020];
 function chkPhase(){
   const n=new Date();if(fmt(n)!==baseDay())return null;
   const m=n.getHours()*60+n.getMinutes();const t=TT();
   const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
-  const joEnd=first?first[0]:530,jongStart=lastEnd?lastEnd-10:900;
-  if(m>=360&&m<joEnd)return 'jo';
-  if(m>=jongStart&&m<1080)return 'jong';
+  // 조회 07:30~08:20 · 종례 15:30~17:00
+  if(m>=PH_JO[0]&&m<PH_JO[1])return 'jo';
+  if(m>=PH_JONG[0]&&m<PH_JONG[1])return 'jong';
   return null;
 }
 /* 홈 조·종례 카드: 조회 시간엔 조회, 종례 시간엔 종례, 그 밖엔 오전 조회·오후 종례 */
@@ -1732,7 +1746,7 @@ function chkOpenList(key,d){
   return h||`<div class="empty" style="padding:10px 0">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
 }
 function homeChk(t){
-  const ph=chkPhase();const cls=t===today()&&!ph&&inClassTime();
+  const ph=chkPhase();const cls=false;
   const cl=ensureDay(t);const cnt=x=>{const L=cl[x].filter(i=>!i.post);return `${L.filter(i=>i.done).length}/${L.length}`};
   const head=(k,now)=>`<div class="hck-h ${k}"><span>${k==='jo'?'☀️ 조회':'🌙 종례'}</span><small>${cnt(k)}</small>${now?'<span class="nowtag">지금</span>':''}</div>`;
   let body,mode;
@@ -2224,8 +2238,8 @@ function m2t(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(
 function t2m(t){const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);return x?+x[1]*60+ +x[2]:null}
 function nfAutoTime(k){
   const t=TT();const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
-  if(k==='jo')return m2t(first?first[0]-15:500);
-  return m2t(lastEnd?lastEnd-5:975);
+  if(k==='jo')return m2t(PH_JO[0]);
+  return m2t(PH_JONG[0]);
 }
 function nfTime(k){const n=NF()[k];return n.time||(k==='jo'||k==='jong'?nfAutoTime(k):'')}
 function nfDevOn(){return localStorage.getItem('hr_notif_dev')==='1'&&'Notification' in window&&Notification.permission==='granted'}
@@ -2285,7 +2299,7 @@ function nfTest(){if(!nfDevOn()){toast('먼저 이 기기 알림을 켜 주세�
 function nfCard(){
   const N=NF();const dev=nfDevOn();const sup='Notification' in window;const den=sup&&Notification.permission==='denied';
   const tg=(k,label,extra)=>`<div class="nfrow"><label class="nfsw"><input type="checkbox" ${N[k].on?'checked':''} onchange="nfSet('${k}','on',this.checked)"><span></span></label><div class="nfl"><b>${label}</b>${extra}</div></div>`;
-  const tm=(k,auto)=>`<input type="time" class="nft" value="${esc(N[k].time||(auto?nfTime(k):''))}" onchange="nfSet('${k}','time',this.value)">${auto&&N[k].time?`<button class="nfa" onclick="nfSet('${k}','time','')">자동</button>`:auto?'<small class="muted">시간표 기준 자동</small>':''}`;
+  const tm=(k,auto)=>`<input type="time" class="nft" value="${esc(N[k].time||(auto?nfTime(k):''))}" onchange="nfSet('${k}','time',this.value)">${auto&&N[k].time?`<button class="nfa" onclick="nfSet('${k}','time','')">자동</button>`:auto?'<small class="muted">조회 07:30 · 종례 15:30 자동</small>':''}`;
   const today_=nfEvents(today()).filter(e=>e.at>=new Date().getHours()*60+new Date().getMinutes()).sort((a,b)=>a.at-b.at);
   return `<div class="card" id="nfcard"><h3>🔔 알림 <span class="more">${dev?'이 기기 켜짐':'이 기기 꺼짐'}</span></h3>
     <div class="nfrow" style="background:var(--p0);border-radius:14px;padding:10px 12px"><label class="nfsw"><input type="checkbox" ${dev?'checked':''} onchange="nfEnable(this.checked)"><span></span></label><div class="nfl"><b>이 기기에서 알림 받기</b><small class="muted">${!sup?'이 브라우저는 알림을 지원하지 않아요':den?'⚠️ 브라우저에서 알림이 차단되어 있어요 · 주소창 왼쪽 자물쇠에서 허용해 주세요':'휴대폰·컴퓨터 각각 켜 주세요'}</small></div></div>

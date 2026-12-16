@@ -837,3 +837,14 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .si-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;border:0;background:none;padding:6px 0;border-bottom:1px dashed var(--p2);font-size:13.5px;cursor:pointer;text-align:left}
 .si-chips{display:flex;flex-wrap:wrap;gap:5px}
 .si-none{font-size:13px;color:var(--sub);padding:2px 0}
+/* 상담 시간·주제 고르기 */
+.cslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;border:1.5px solid #E3DAF5;background:#fff;border-radius:14px;cursor:pointer;color:var(--p5)}
+.cslot b{font-size:17px;font-weight:normal;line-height:1}
+.cslot.n b{font-family:'Jua',sans-serif;font-size:19px}
+.cslot small{font-size:11px;color:var(--sub)}
+.cslot.on{background:var(--p4);border-color:var(--p4);color:#fff;box-shadow:0 3px 8px rgba(110,86,176,.25)}
+.cslot.on small{color:#fff}
+.ccats{display:flex;flex-wrap:wrap;gap:6px}
+.ccat{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #E3DAF5;background:#fff;border-radius:14px;padding:6px 11px;font-size:13.5px;color:#3B3447;cursor:pointer}
+.ccat.on{background:#FDEBF3;border-color:#F38FB4;color:#B0476A;font-weight:bold}
