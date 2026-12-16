@@ -326,6 +326,7 @@ function viewHome(){
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
     <div class="hicons"><button onclick="openTTSheet('${t}')"><span>🕘</span>시간표</button><button onclick="calSel='${t}';go('cal')"><span>📅</span>달력</button><button onclick="go('more','submit')"><span>📮</span>제출물</button></div></div>
 
+  ${homeTT(t)}
   ${homeAlert(t)}
   ${homeAttSum(t)}
   ${homeChk(t)}
@@ -1704,6 +1705,25 @@ function toggleLate(sid){
   if(day[sid]){if(day[sid].cleaned&&!confirm('이미 청소로 클리어한 기록이에요. 지울까요?'))return;delete day[sid];if(!Object.keys(day).length)delete JL()[d]}
   else day[sid]={at:new Date().toTimeString().slice(0,5)};
   save();openLateCheck(d);
+}
+/* 🕘 홈 맨 위: 지금 우리반 시간표 */
+function splitSubj(x){const m=String(x||'').match(/^(.*?)\s*(\S+T)$/);return m?[m[1],m[2]]:[String(x||''),'']}
+function homeTT(t){
+  const dow=parse(t).getDay();if(dow<1||dow>5)return '';
+  const rows=dayRows(t);if(!rows.some(r=>r.cls.now))return '';
+  const isT=t===today();const cp=isT?curPeriod(t):0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
+  const st=i=>{const x=hm(rows[i].time);return x?x[0]:null};const en=i=>{const x=hm(rows[i].time);return x&&x[1]?x[1]:null};
+  let head='';
+  if(!isT)head=`<b>${dayWord(t)} 시간표</b>`;
+  else if(cp){const [a,b]=splitSubj(rows[cp-1].cls.now);head=`<span class="htt-live">● ${cp}교시</span><b>${esc(a||'수업 없음')}</b>${b?`<small>${esc(b)}</small>`:''}${en(cp-1)!=null?`<small class="htt-end">~${m2t(en(cp-1))}</small>`:''}`}
+  else{let nx=-1;for(let i=0;i<rows.length;i++){if(st(i)!=null&&st(i)>m&&rows[i].cls.now){nx=i;break}}
+    if(nx>=0){const [a]=splitSubj(rows[nx].cls.now);const lunch=nx===4&&m>=(en(3)||0);head=`<span class="htt-live soft">${m<(st(0)||0)?'수업 전':lunch?'🍚 점심시간':'쉬는 시간'}</span><b>다음 ${nx+1}교시 ${esc(a)}</b><small class="htt-end">${m2t(st(nx))}</small>`}
+    else head=`<span class="htt-live soft">오늘 수업 끝</span><b>수고하셨어요 💜</b>`}
+  return `<div class="card htt" onclick="openTTSheet('${t}')">
+    <div class="htt-h">${head}<span class="htt-more">›</span></div>
+    <div class="htt-g" style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))">${rows.map((r,i)=>{const [a,b]=splitSubj(r.cls.now);const past=isT&&en(i)!=null&&en(i)<=m;
+      return `<div class="htt-c ${cp===r.p?'now':''} ${past?'past':''} ${r.cls.sw?'sw':''}"><small>${r.p}</small><b>${esc(a||'-')}</b>${b?`<i>${esc(b.replace(/T$/,''))}</i>`:''}</div>`}).join('')}</div>
+  </div>`;
 }
 /* ========== 🏠 홈 (출결 요약 · 조·종례 · 오늘 업무) ========== */
 function inClassTime(){

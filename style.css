@@ -848,3 +848,21 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .ccats{display:flex;flex-wrap:wrap;gap:6px}
 .ccat{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #E3DAF5;background:#fff;border-radius:14px;padding:6px 11px;font-size:13.5px;color:#3B3447;cursor:pointer}
 .ccat.on{background:#FDEBF3;border-color:#F38FB4;color:#B0476A;font-weight:bold}
+/* 🕘 홈: 지금 우리반 시간표 */
+.htt{padding:12px 12px 12px;cursor:pointer}
+.htt-h{display:flex;align-items:baseline;gap:7px;padding:0 4px 9px;flex-wrap:wrap}
+.htt-h b{font-family:'Jua',sans-serif;font-weight:normal;font-size:18px;color:var(--p5)}
+.htt-h small{font-size:12px;color:var(--sub)}
+.htt-h .htt-end{color:var(--p4)}
+.htt-live{align-self:center;font-size:12px;background:#FDEBF3;color:#E0608F;border-radius:9px;padding:2px 8px}
+.htt-live.soft{background:var(--p0);color:var(--p5)}
+.htt-more{margin-left:auto;color:var(--p3);font-size:18px;align-self:center}
+.htt-g{display:grid;gap:4px}
+.htt-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 1px 6px;border-radius:12px;background:var(--p0);min-width:0}
+.htt-c small{font-family:'Jua',sans-serif;font-size:11px;color:var(--p4);line-height:1}
+.htt-c b{font-weight:normal;font-size:12.5px;color:#3B3447;line-height:1.2;text-align:center;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
+.htt-c i{font-style:normal;font-size:10px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.htt-c.now{background:var(--p4);box-shadow:0 4px 10px rgba(110,86,176,.3);transform:translateY(-2px)}
+.htt-c.now small,.htt-c.now b,.htt-c.now i{color:#fff}
+.htt-c.past{opacity:.45}
+.htt-c.sw::after{content:'교체';position:absolute;top:-6px;right:-2px;font-size:9px;background:#FFE58F;color:#6B5212;border-radius:6px;padding:0 4px}
