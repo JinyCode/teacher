@@ -103,7 +103,7 @@ let counselFilter='', statYM=today().slice(0,7), docYM=today().slice(0,7);
 let M={}; // 모달 임시 상태
 
 /* ========== 위젯 모드 (?widget=1) ========== */
-const THEMES=[['ivory','구름','#FFFFFF','#A9D2F2','☁️'],['yellow','토끼','#FFF1E6','#FFC3A0','🐰'],['purple','보라','#F4EFFC','#C9B6F0','💜'],['pink','하트','#FFE9F0','#FF8FAE','💗'],['blue','고래','#E3F1FC','#8EC5EF','🐳']];
+const THEMES=[['ivory','구름','#FFFFFF','#A9D2F2','☁️'],['yellow','토끼','#FFF1E6','#FFC3A0','🐰'],['purple','야옹이','#F4EFFC','#C9B6F0','💜'],['pink','하트','#FFE9F0','#FF8FAE','💗'],['blue','고래','#E3F1FC','#8EC5EF','🐳']];
 function applyTheme(t){t=THEMES.some(x=>x[0]===t)?t:'purple';document.documentElement.setAttribute('data-theme',t);const m=document.querySelector('meta[name=theme-color]');const th=THEMES.find(x=>x[0]===t);if(m)m.setAttribute('content',th[3])}
 applyTheme(localStorage.getItem('hr_theme')||'purple');
 function setTheme(t){localStorage.setItem('hr_theme',t);applyTheme(t);lockArt();S.theme=t;save();render();toast(`${THEMES.find(x=>x[0]===t)[1]} 테마로 바꿨어요 ${THEMES.find(x=>x[0]===t)[4]}`)}
@@ -729,14 +729,14 @@ function calMonth(){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
     const evs=eventsOn(ds);const hak=evs.some(e=>e.cat==='학사');const oth=evs.some(e=>e.cat!=='학사');
     const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;
-    cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
+    cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">${ds===calSel?`<span class="mcadd" role="button" aria-label="이 날에 추가" onclick="event.stopPropagation();calPick('${ds}')">＋</span>`:''}
       ${myDaysOn(ds).length?`<span class="mcstk">${stk(myDaysOn(ds)[0].type)}${myDaysOn(ds).length>1?`<em>${myDaysOn(ds).length}</em>`:''}</span>`:''}<b>${d}</b><span class="md">${oth?'<i class="e"></i>':''}${tk?'<i class="t"></i>':''}${cs?'<i class="c"></i>':''}${sb?'<i class="s"></i>':''}</span></button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 누르면 일과 · 업무 · 상담 중에 골라서 추가할 수 있어요</span></div>
+    <div class="cahint2"><span>날짜를 누르고 ＋를 누르면 일과 · 업무 · 상담을 추가해요</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
@@ -885,24 +885,23 @@ function openTask(id,date,cat){
   const k=id?S.tasks.find(x=>x.id===id):{date:date||calSel,cat:cat||'담임',title:'',memo:''};
   M={id:id||null,cat:k.cat,slot:k.slot||''};
   openModal(`${id?'<h2>✏️ 업무 수정</h2>':addTypeSwitch('task')}
-    <label class="lb">날짜</label>${dateField('tk_date',k.date,false,'taskSlots()')}
+    <div class="tkc">
+    <label class="lb">분류</label><div class="chips tkcats">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
+    <label class="lb">날짜 · 교시</label>${dateField('tk_date',k.date,false,'taskSlots()')}
     <div id="tk_slots"></div>
-    <label class="lb">분류</label><div class="chips">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
     <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveTask()">
-    <label class="lb">메모 (선택)</label><input id="tk_memo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
-    <label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_alarm" style="width:22px;height:22px" ${k.alarm?'checked':''}> 🔔 시간 다가오면 알림 <span class="muted" style="font-size:12px">시간(교시)을 고른 업무만</span></label>
-    ${id?`<label class="row" style="gap:10px;padding:10px 0 0"><input type="checkbox" id="tk_done" style="width:22px;height:22px" ${k.done?'checked':''}> 완료</label>`:''}
+    <input id="tk_memo" class="tkmemo" value="${esc(k.memo||'')}" placeholder="메모 (선택) · 예: 교무부 제출">
+    <div class="tkopts"><label><input type="checkbox" id="tk_alarm" ${k.alarm?'checked':''}> 🔔 교시 전에 알림</label>${id?`<label><input type="checkbox" id="tk_done" ${k.done?'checked':''}> 완료</label>`:''}</div>
+    </div>
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delTask('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveTask()">저장</button></div>`);
   taskSlots();
-  if(!id)setTimeout(()=>document.getElementById('tk_title')?.focus(),80);
 }
 function taskSlots(){
   const el=document.getElementById('tk_slots');if(!el)return;
   const d=document.getElementById('tk_date').value;const dow=d?parse(d).getDay():0;
   const mine=p=>{if(isNaN(+p)||dow<1||dow>5)return '';const r=dayRows(d).find(x=>x.p===+p);return r?(r.my.now?r.my.now:'공강'):''};
   const sm=M.slot?mine(M.slot):'';
-  el.innerHTML=`<label class="lb">🕘 언제 할까요? <span style="font-size:11px">(선택)</span></label>
-    <div class="seg" style="grid-template-columns:repeat(${TASK_SLOTS.length},1fr)">${TASK_SLOTS.map(v=>{const m=mine(v);return `<button class="sg ${M.slot===v?'on':''} ${SLOT_ICON[v]?'sp':''}" title="${slotLabel(v)}${m?' · '+esc(m):''}" onclick="M.slot=M.slot==='${v}'?'':'${v}';taskSlots()">${SLOT_ICON[v]||v}${m==='공강'?'<i class="fr"></i>':''}</button>`}).join('')}</div>
+  el.innerHTML=`<div class="seg" style="grid-template-columns:repeat(${TASK_SLOTS.length},1fr)">${TASK_SLOTS.map(v=>{const m=mine(v);return `<button class="sg ${M.slot===v?'on':''} ${SLOT_ICON[v]?'sp':''}" title="${slotLabel(v)}${m?' · '+esc(m):''}" onclick="M.slot=M.slot==='${v}'?'':'${v}';taskSlots()">${SLOT_ICON[v]||v}${m==='공강'?'<i class="fr"></i>':''}</button>`}).join('')}</div>
     <div class="seg-cap">${M.slot?`<b>${slotTag(M.slot)}</b>${sm?' · '+(sm==='공강'?'<span class="free">공강</span>':esc(sm)+' 수업'):''}`:'<span>🌅 조회 전 · 🍚 점심 · 🌙 종례 후 · <i class="fr"></i> 공강</span>'}</div>`;
 }
 function saveTask(){
@@ -922,7 +921,7 @@ const CAL_ADD_INFO={md:['일과 스티커를 붙여요','🏷️'],task:['업무
 function calAddMode(k){CAL_ADD=CAL_ADD===k?null:k;render();if(CAL_ADD)toast(`날짜를 누르면 ${CAL_ADD_INFO[CAL_ADD][0]} ${CAL_ADD_INFO[CAL_ADD][1]}`)}
 function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
 function calTap(ds){
-  calSel=ds;CAL_ADD=null;render();calPick(ds)}
+  calSel=ds;CAL_ADD=null;render()}
 function calPick(ds){
   const n=myDaysOn(ds).length,t=tasksOn(ds).length,c=counselsOn(ds).length;
   openModal(`<h2>📅 ${kdate(ds)}</h2><p class="muted" style="margin-top:-4px">무엇을 추가할까요?</p>
@@ -942,7 +941,7 @@ function calTop(d){
   const W=d===today()?'오늘':kdate(d,false);
   const items=agendaItems(d,true);const att=Object.keys(S.attendance[d]||{}).length;const sw=swapsOn(d).length;
   return `<div class="card caltop">
-    <div class="ct-head"><b>${kdate(d)}</b><span class="agdd ${d===today()?'today':''}">${d===today()?'오늘':dday(d)}</span>${att?`<button onclick="attDate='${d}';go('att')">출결 ${att}명 ›</button>`:''}${sw?`<button onclick="ttDate='${d}';ttView='day';go('more','timetable')">교체 ${sw} ›</button>`:''}</div>
+    <div class="ct-head"><b>${kdate(d)}</b><span class="agdd ${d===today()?'today':''}">${d===today()?'오늘':dday(d)}</span><button class="ct-add" onclick="calPick('${d}')" aria-label="이 날에 추가">＋ 추가</button>${att?`<button onclick="attDate='${d}';go('att')">출결 ${att}명 ›</button>`:''}${sw?`<button onclick="ttDate='${d}';ttView='day';go('more','timetable')">교체 ${sw} ›</button>`:''}</div>
     ${items?`<div class="ct-items">${items}</div>`:''}
     <div class="ct-row" onclick="CAL_TK_OPEN=!CAL_TK_OPEN;localStorage.setItem('hr_cal_tk',CAL_TK_OPEN?'1':'0');render()"><span class="ct-ic">📋</span><div class="ct-b"><b>${W} 업무 <small>${tk.length?(left.length?left.length+'개 남음':'모두 완료 ✓'):'없음'}</small></b>${left.length?`<span class="ct-p">${left.slice(0,3).map(k=>esc(k.title)).join(' · ')}${left.length>3?' 외 '+(left.length-3):''}</span>`:''}</div>${tk.length?'<span class="tbarrow">'+(CAL_TK_OPEN?'▴':'▾')+'</span>':''}</div>
     ${CAL_TK_OPEN&&tk.length?`<div class="ct-x">${tk.map(k=>taskItem(k,false)).join('')}</div>`:''}
@@ -2178,7 +2177,7 @@ function resetAll(){if(!confirm('정말 모든 데이터를 지울까요?'))retu
 /* ========== ⚙️ 설정: 카테고리별 ========== */
 let SET_CAT=null;
 const SET_CATS=[
-  ['theme','🎨','테마','구름 · 토끼 · 보라 · 하트 · 고래'],
+  ['theme','🎨','테마','구름 · 토끼 · 야옹이 · 하트 · 고래'],
   ['sec','🔐','보안 · 비밀번호','앱 잠금 비밀번호 바꾸기'],
   ['gh','☁️','GitHub 연동','토큰 · 기록 암호 · 동기화'],
   ['nf','🔔','알림 · 위젯','조·종례·업무 알림, 위젯'],

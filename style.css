@@ -1216,3 +1216,33 @@ html[data-theme="pink"] .muted{color:#8C6474}
 .cpk-task{--cc:#7FCFB3;--cb:#E8F8F1;--ci:#2F6B57}
 .cpk-cs{--cc:#F2A7C8;--cb:#FFF0F6;--ci:#B0476A}
 .cahint2 span{display:block;text-align:center}
+
+/* ===== 토끼 테마: 당근 + 노랑·하늘·주황·분홍 땡땡이 ===== */
+html[data-theme="yellow"]{--p0:#FFFFFF;--p1:#FFFDF8;--p2:#FFEEDD;--p3:#FFB98A;--p4:#F59561;--p5:#D2683A;--text:#4F4036;--sub:#968579;
+  --l-bd:#F3E6DA;--l-bd2:#EEDACB;--l-0:#FFF5EC;--l-00:#FFF3E8;--l-gl:#FFF4E3;--l-gl2:#E8F4FD;--l-a1:#FFB98A;--l-a2:#FFD3B5;--l-a3:#F59561;--l-a4:#E5814C;
+  --l-ink2:#7A3F20;--l-hero2:#DDF0FC;--l-jong:#F2F8FE;--l-dash:#F4E8DE;--l-mute:#D9C3B3;--l-x:#D9C6B8;--l-x2:#EEE2D8;--ink-rgb:210,104,58;--sh-rgb:235,180,150;--hdr:rgba(255,253,248,.93)}
+html[data-theme="yellow"] body{background-color:#FFFDF8;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22144%22%20height%3D%22136%22%20viewBox%3D%220%200%20144%20136%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23FFE48A%22/%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23BFE3FA%22/%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23FFC9A0%22/%3E%3Ccircle%20cx%3D%22132%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23FFC7D4%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%23FFC7D4%22/%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%23FFE48A%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%23BFE3FA%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2280%22%20r%3D%224%22%20fill%3D%22%23FFC9A0%22/%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2280%22%20r%3D%224%22%20fill%3D%22%23FFC7D4%22/%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2280%22%20r%3D%224%22%20fill%3D%22%23FFE48A%22/%3E%3Ccircle%20cx%3D%22132%22%20cy%3D%2280%22%20r%3D%224%22%20fill%3D%22%23BFE3FA%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%22114%22%20r%3D%224%22%20fill%3D%22%23BFE3FA%22/%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%22114%22%20r%3D%224%22%20fill%3D%22%23FFC9A0%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22114%22%20r%3D%224%22%20fill%3D%22%23FFC7D4%22/%3E%3Cg%20transform%3D%22translate%2872%20140%29%20scale%280.0001%29%22%3E%3Cpath%20d%3D%22M-2-9q-4-7-1-10%202%204%203%207M1-9q2-8%206-8-1%205-4%208%22%20fill%3D%22%238FD3A8%22%20stroke%3D%22%235FAE7E%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-5-9h10c1%200%201%202%20.5%203L1%2014c-.4%201-1.6%201-2%200L-5.5-6c-.5-1-.5-3%20.5-3z%22%20fill%3D%22%23FFA15C%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3-3h3M-1%203h2.5%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");background-size:144px 136px}
+html[data-theme="yellow"] .hello{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%2280%22%20viewBox%3D%220%200%20200%2080%22%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2220%22%20r%3D%224%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%2254%22%20cy%3D%2240%22%20r%3D%223.5%22%20fill%3D%22%23FFE48A%22/%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%2218%22%20r%3D%224%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%22134%22%20cy%3D%2244%22%20r%3D%223.5%22%20fill%3D%22%23FFC7D4%22/%3E%3Ccircle%20cx%3D%22174%22%20cy%3D%2222%22%20r%3D%224%22%20fill%3D%22%23BFE3FA%22/%3E%3Cg%20transform%3D%22translate%28186%2054%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M-2-9q-4-7-1-10%202%204%203%207M1-9q2-8%206-8-1%205-4%208%22%20fill%3D%22%238FD3A8%22%20stroke%3D%22%235FAE7E%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-5-9h10c1%200%201%202%20.5%203L1%2014c-.4%201-1.6%201-2%200L-5.5-6c-.5-1-.5-3%20.5-3z%22%20fill%3D%22%23FFA15C%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3-3h3M-1%203h2.5%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28110%2058%29%20scale%280.75%29%22%3E%3Cpath%20d%3D%22M-2-9q-4-7-1-10%202%204%203%207M1-9q2-8%206-8-1%205-4%208%22%20fill%3D%22%238FD3A8%22%20stroke%3D%22%235FAE7E%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-5-9h10c1%200%201%202%20.5%203L1%2014c-.4%201-1.6%201-2%200L-5.5-6c-.5-1-.5-3%20.5-3z%22%20fill%3D%22%23FFA15C%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3-3h3M-1%203h2.5%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%2074q20-10%2040%200t40%200%2040%200%2040%200%2040%200V80H0z%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.7%22/%3E%3C/svg%3E") left bottom/auto 46px repeat-x,linear-gradient(120deg,#FFE3CC 0%,#FFF3C4 50%,#D7EEFC 100%)}
+html[data-theme="yellow"] .card{border:1px solid #F6ECE3}
+html[data-theme="yellow"] .card h3{color:#D2683A}
+html[data-theme="yellow"] nav.bottom button.on{background:#FFF1C9;color:#C2603A}
+html[data-theme="yellow"] .btn:not(.soft):not(.warn):not(.mint):not(.pink){background:#FF9F6B;color:#fff;box-shadow:0 3px 0 #E5814C}
+html[data-theme="yellow"] .btn.soft{background:#E6F4FD;color:#3D6E96}
+html[data-theme="yellow"] .chip.on{background:#FFF1C9;border-color:#FFD25C;color:#8A5A12}
+html[data-theme="yellow"] .mc.sel{background:#FFF1C9}
+html[data-theme="yellow"] .mc.today b{background:#FF9F6B}
+/* 달력: 고른 날 ＋ 버튼 */
+.mcadd{position:absolute;right:-3px;top:-5px;width:22px;height:22px;border-radius:50%;background:var(--p5);color:#fff;font-size:15px;line-height:22px;text-align:center;box-shadow:0 2px 6px rgba(var(--sh-rgb),.5);z-index:2;cursor:pointer;animation:mcpop .25s ease-out}
+@keyframes mcpop{from{transform:scale(.3)}to{transform:scale(1)}}
+.ct-head .ct-add{margin-left:auto;border:0;background:var(--p5);color:#fff;border-radius:999px;padding:5px 12px;font-family:'Jua',sans-serif;font-size:13.5px;cursor:pointer;flex:none}
+/* 업무 추가 창: 작고 촘촘하게 */
+.tkc .lb{margin-top:10px;margin-bottom:4px}
+.tkc .tkcats{gap:5px}
+.tkc .tkcats .chip{padding:6px 10px;font-size:13.5px}
+.tkc #tk_slots .seg{margin-top:6px}
+.tkc input#tk_title{margin-bottom:6px}
+.tkc .tkmemo{font-size:14px;padding:9px 12px}
+.tkopts{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;color:var(--sub)}
+.tkopts label{display:flex;align-items:center;gap:6px}
+.tkopts input{width:18px;height:18px}
+.ct-head .ct-add{order:9}
