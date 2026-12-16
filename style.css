@@ -964,3 +964,8 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .sd-row>span{flex:none;width:86px;color:var(--sub);font-size:13px}
 .sd-row>div{flex:1;min-width:0;word-break:break-all}
 .sd-row a{color:var(--p5)}
+/* 미루기 취소 */
+.chk .x.ppu{flex:none;font-size:12px;color:#9A7420;background:#FBF0D2;border-radius:9px;padding:4px 9px;white-space:nowrap}
+.tkmoved{margin-top:8px}
+.toast.undo{display:flex;align-items:center;gap:12px}
+.toast.undo button{border:0;background:#FFE58F;color:#6B5212;border-radius:9px;padding:4px 10px;font-size:13px;cursor:pointer;flex:none}
