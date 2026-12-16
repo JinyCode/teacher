@@ -1064,3 +1064,5 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .impgrid{display:grid;grid-template-columns:22px repeat(5,minmax(0,1fr));gap:3px;margin-top:12px}
 .impgrid .h{font-family:'Jua',sans-serif;color:var(--p5);text-align:center;font-size:13px;align-self:center}
 .impgrid input{padding:6px 3px !important;font-size:11.5px;width:100%;box-sizing:border-box;text-align:center;border-radius:8px}
+.imptpl{display:flex;align-items:center;gap:6px;margin-top:8px;padding:10px 14px;border-radius:14px;background:#E9F7F0;color:#2F6B57;text-decoration:none;font-size:14px}
+.imptpl small{margin-left:auto;font-size:11.5px;color:#5C8C77}

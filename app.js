@@ -2263,7 +2263,7 @@ async function fileRows(f){
   if(/\.(xlsx|xls|csv|ods)$/.test(name)||/sheet|excel|csv/.test(f.type)){
     impStep('엑셀 도구를 불러오는 중…',.15);await loadLib('xlsx');impStep('엑셀을 읽는 중…',.5);
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=[];
-    wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).forEach(r=>rows.push(r.map(c=>String(c??'').trim()))));
+    wb.SheetNames.filter(n=>!/사용법|안내|설명/.test(n)).forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).forEach(r=>rows.push(r.map(c=>String(c??'').trim()))));
     return {rows,how:'엑셀'};
   }
   if(/\.pdf$/.test(name)||f.type==='application/pdf'){
@@ -2409,6 +2409,7 @@ function openImport(kind){
     ${kind==='tt'?`<div class="seg2 small" style="margin:6px 0"><button class="on" data-w="cls" onclick="IMP.which='cls';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🏫 우리반 시간표</button><button data-w="my" onclick="IMP.which='my';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">👩‍🏫 내 수업</button></div>`:''}
     <label class="impdrop"><input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv,.ods,.txt" onchange="impFile(this.files[0])"><span class="impic">📎</span><b>파일 고르기</b><small>사진 · 엑셀(xlsx·csv) · PDF</small></label>
     <label class="impdrop cam"><input type="file" accept="image/*" capture="environment" onchange="impFile(this.files[0])"><span class="impic">📷</span><b>바로 찍기</b><small>휴대폰 카메라로</small></label>
+    <a class="imptpl" href="./templates/${kind==='tt'?'시간표':'학생명단'}_양식.xlsx" download="${kind==='tt'?'시간표':'학생명단'}_양식.xlsx">📄 엑셀 양식 받기 <small>칸에 맞춰 적으면 가장 정확해요</small></a>
     <div id="imp_st" class="impst"></div><div id="imp_res"></div>
     <button class="btn soft full" style="margin-top:10px" onclick="closeModal()">닫기</button>`);
 }
