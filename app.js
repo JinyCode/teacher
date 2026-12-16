@@ -1992,13 +1992,16 @@ function subCheckCard(){
 /* 다음 날 일정 알림 */
 function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0||w===6){x=addDays(x,1);w=parse(x).getDay()}return x}
 function homeAlert(t){
-  const n=t===today()?nextSchoolDay(t):t;const key='hr_alert_hide_'+n;
+  const end=addDays(t,14);
+  const evs=S.events.filter(e=>e.cat==='학사'&&e.date<=end&&(e.endDate||e.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99'));
+  if(!evs.length)return '';
+  const key='hr_hak_hide_'+t+'_'+evs.map(e=>e.id).join('.');
   if(localStorage.getItem(key)==='1')return '';
-  const evs=eventsOn(n).filter(e=>e.cat==='학사');
-  const items=evs.map(e=>`🏫 ${esc(e.title)}${e.time?' '+e.time:''}`);
-  if(!items.length)return '';
-  const label=n===addDays(today(),1)?'내일':dayWord(n);
-  return `<div class="alertbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${items.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)}</span><div class="alist">${items.map(i=>`<span>${i}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
+  const nx=nextSchoolDay(t);
+  const when=e=>{const on=e.date<=t;if(on)return e.endDate&&e.endDate>t?'진행 중':'오늘';if(e.date===nx||e.date===addDays(t,1))return '내일';return 'D-'+diff(t,e.date)};
+  const span=e=>e.endDate&&e.endDate!==e.date?` <small>${kdate(e.date,false).replace(/^\d+월 /,'')}~${kdate(e.endDate,false).replace(/^\d+월 /,'')}</small>`:'';
+  const soon=evs.filter(e=>e.date<=nx).length;
+  return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0"><b>${soon?'오늘·내일 학사 일정 '+soon+'개':'다가오는 학사 일정'}</b> <span class="muted" style="font-size:12px">2주 안 ${evs.length}개</span><div class="alist">${evs.map(e=>`<span class="${e.date<=nx?'now':''}" onclick="calSel='${e.date<t?t:e.date}';const x=parse(calSel);calY=x.getFullYear();calM=x.getMonth();go('cal')"><i>${when(e)}</i> ${esc(e.title)}${span(e)}${e.time?' '+e.time:''}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
   const sw=swapsOn(t);
