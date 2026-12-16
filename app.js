@@ -122,8 +122,9 @@ function pinKey(k){
   if(k==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
   drawPin();
   if(pin.length===4){
-    if(pin===PW){sessionStorage.setItem('hr_unlocked','1');localStorage.setItem('hr_unlock_until',String(Date.now()+12*3600e3));setTimeout(unlock,150)}
-    else{const p=document.getElementById('pdots');p.classList.add('shake');setTimeout(()=>{p.classList.remove('shake');pin='';drawPin()},420)}
+    const tryPin=pin;checkPin(tryPin).then(ok=>{
+    if(ok){sessionStorage.setItem('hr_unlocked','1');localStorage.setItem('hr_unlock_until',String(Date.now()+12*3600e3));setTimeout(unlock,150)}
+    else{const p=document.getElementById('pdots');p.classList.add('shake');setTimeout(()=>{p.classList.remove('shake');pin='';drawPin()},420)}});
   }
 }
 /* 컴퓨터 키보드로 잠금 풀기: 숫자(키패드 포함)·Backspace·Esc */
@@ -147,7 +148,7 @@ function lockNow(){sessionStorage.removeItem('hr_unlocked');localStorage.removeI
 
 /* ========== 공통 ========== */
 document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sub=null;if(tab==='check'&&typeof CHK_TAB!=='undefined')CHK_TAB=null;render();window.scrollTo(0,0)});
-function go(t,s=null){ADD_LIMIT=null;if(t!=="cal")CAL_ADD=null;tab=t;sub=s;render();window.scrollTo(0,0)}
+function go(t,s=null){if(s==='settings'&&tab!=='more'||s==='settings'&&sub!=='settings')SET_CAT=null;ADD_LIMIT=null;if(t!=="cal")CAL_ADD=null;tab=t;sub=s;render();window.scrollTo(0,0)}
 function undoToast(msg,code){document.querySelectorAll('.toast.undo').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast undo';t.innerHTML=`<span>${esc(msg)}</span><button onclick="this.parentNode.remove();${code}">되돌리기</button>`;document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1700)}
 function celebrate(x,y){['💜','⭐','🌷','✨'].forEach((e,i)=>{const c=document.createElement('div');c.className='celebrate';c.textContent=e;c.style.left=(x-20+i*14)+'px';c.style.top=(y-10)+'px';c.style.animationDelay=(i*.08)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1300)})}
@@ -1256,7 +1257,7 @@ function viewMore(){
     ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
     ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인'],
     ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
-    ['settings','⚙️','백업·설정','데이터 저장·불러오기']
+    ['settings','⚙️','설정','비밀번호·연동·가져오기·백업']
   ];
   return `<div class="tiles">${tiles.map(t=>`<button class="tile" onclick="go('more','${t[0]}')"><div class="e">${TILE_IC[t[0]]}</div><div class="t">${t[2]}</div><div class="s">${t[3]}</div></button>`).join('')}</div>`;
 }
@@ -1273,6 +1274,7 @@ function pStudents(){
     ${act.length?act.map(row).join(''):'<div class="empty">학생을 추가해 주세요</div>'}
     ${gone.length?`<div class="jua" style="color:var(--sub);margin:14px 0 6px">전출·자퇴 학생</div>${gone.map(row).join('')}`:''}
     <div class="row" style="gap:10px;margin-top:10px"><button class="btn soft" style="flex:1" onclick="openBulk()">📋 한 번에 등록</button><button class="btn" style="flex:1" onclick="openStudent()">＋ 학생 추가</button></div>
+    <button class="btn soft full" style="margin-top:8px" onclick="openImport('st')">📷 사진·엑셀·PDF로 가져오기</button>
   </div>
   <div class="card"><h3>📇 휴대폰 연락처에서 번호 가져오기</h3>
     <p class="muted" style="margin-top:-4px">연락처 이름이 학생 이름과 같으면 <b>학생 번호</b>로, 이름 뒤에 엄마·아빠·어머니·아버지·보호자·학부모가 붙어 있으면 <b>보호자 번호</b>로 자동으로 채워요.<br>예) 김미산 → 학생 / 김미산 엄마 → 보호자</p>
@@ -2018,7 +2020,7 @@ function pTimetable(){
   const tabs=[['day','📅 날짜별'],['cls','🏫 우리반 기본'],['my','👩‍🏫 내 수업 기본'],['set','⚙️ 교시 설정']];
   const head=`<div class="chips" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="chip ${ttView===k?'on':''}" onclick="ttView='${k}';render()">${l}</button>`).join('')}</div>`;
   if(ttView==='cls'||ttView==='my')return head+baseGrid(ttView);
-  if(ttView==='set')return head+ttSettings();
+  if(ttView==='set')return head+`<div class="card"><button class="btn full" onclick="openImport('tt')">📷 사진·엑셀·PDF로 시간표 가져오기</button></div>`+ttSettings();
   const t=today();
   const up=TT().swaps.filter(w=>w.date>=t).sort((a,b)=>(a.date+a.period).localeCompare(b.date+b.period));
   const past=TT().swaps.filter(w=>w.date<t).length;
@@ -2129,24 +2131,11 @@ function delSwap(id){const w=TT().swaps.find(x=>x.id===id);if(!confirm(w&&w.pair
 function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 지울까요?'))return;const t=today();TT().swaps=TT().swaps.filter(x=>x.date>=t);save();render()}
 
 /* --- 백업·설정 --- */
-function pSettings(){
-  const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
-  return installCard('settings')+syncCard()+`<div class="card"><h3>💾 백업</h3>
-    <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 위의 GitHub 연동을 켜거나, 기기를 바꾸기 전에 꼭 백업 파일을 받아 두세요.'}</p>
-    <p class="muted">현재 데이터: ${size}KB</p>
-    <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
-    <button class="btn soft full" style="margin-top:10px" onclick="document.getElementById('imp').click()">📤 백업 파일 불러오기</button>
-    <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)">
-  </div>
-  <div class="card"><h3>📎 출결별 필요한 증빙서류</h3>
+function docRuleCard(){
+  return `<div class="card"><h3>📎 출결별 필요한 증빙서류</h3>
     <p class="muted" style="margin-top:-4px">한 줄에 서류 하나씩 적어요. 비워 두면 서류를 받지 않아요. 새로 입력하는 출결부터 적용돼요.</p>
     ${[['absent','🗓️ 결석'],['part','⏰ 지각·조퇴·결과']].map(([g,t])=>`<div class="jua" style="color:var(--p5);margin:14px 0 2px">${t}</div>${DOC_KEYS.map(k=>`<label class="lb">${DOC_LABEL[k]}</label><textarea class="dr" data-g="${g}" data-k="${k}" rows="${Math.max(1,docRulesNow()[g][k].length)}">${esc(docRulesNow()[g][k].join('\n'))}</textarea>`).join('')}`).join('')}
-    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" onclick="if(confirm('학교 기본값으로 되돌릴까요?')){delete S.docRules2;save();toast('기본값으로 되돌렸어요');render()}">기본값</button><button class="btn" style="flex:2" onclick="saveDocRules()">서류 종류 저장</button></div></div>
-  <div class="card"><h3>🔒 보안</h3>
-    <p class="muted" style="margin-top:-4px">앱을 새로 열면 비밀번호를 물어봐요.</p>
-    <button class="btn soft full" onclick="lockNow()">지금 잠그기</button></div>
-  <div class="card"><h3>🧺 초기화</h3>
-    <button class="btn warn full" onclick="resetAll()">모든 데이터 지우기</button></div>`;
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" onclick="if(confirm('학교 기본값으로 되돌릴까요?')){delete S.docRules2;save();toast('기본값으로 되돌렸어요');render()}">기본값</button><button class="btn" style="flex:2" onclick="saveDocRules()">서류 종류 저장</button></div></div>`;
 }
 function saveDocRules(){S.docRules2={absent:{},part:{}};document.querySelectorAll('.dr').forEach(t=>S.docRules2[t.dataset.g][t.dataset.k]=t.value.split('\n').map(x=>x.trim()).filter(Boolean));save();toast('서류 종류를 저장했어요 📎');render()}
 function exportData(){
@@ -2161,6 +2150,314 @@ function importData(inp){
   rd.readAsText(f);inp.value='';
 }
 function resetAll(){if(!confirm('정말 모든 데이터를 지울까요?'))return;if(!confirm('되돌릴 수 없어요. 백업은 받아 두셨나요?'))return;localStorage.removeItem(KEY);S=def();save();toast('초기화했어요');go('home')}
+
+/* ========== ⚙️ 설정: 카테고리별 ========== */
+let SET_CAT=null;
+const SET_CATS=[
+  ['sec','🔐','보안 · 비밀번호','앱 잠금 비밀번호 바꾸기'],
+  ['gh','☁️','GitHub 연동','토큰 · 기록 암호 · 동기화'],
+  ['nf','🔔','알림 · 위젯','조·종례·업무 알림, 위젯'],
+  ['tt','🕘','시간표','사진·엑셀·PDF로 가져오기 · 교시'],
+  ['st','👩‍🎓','학생 명단','사진·엑셀·PDF로 가져오기'],
+  ['doc','📎','출결 증빙서류','출결별 필요한 서류'],
+  ['bak','💾','백업 · 초기화','파일로 저장 · 불러오기'],
+];
+function pSettings(){
+  if(!SET_CAT){
+    return installCard('settings')+`<div class="card setlist">${SET_CATS.map(([k,e,t,d])=>`<button class="setrow" onclick="SET_CAT='${k}';render();window.scrollTo(0,0)"><span class="sete">${e}</span><span class="sett"><b>${t}</b><small>${k==='gh'?(syncOn()?'연동 켜짐 · '+esc(SY.repo):'연동 꺼짐'):k==='nf'?(nfDevOn()?'이 기기 알림 켜짐':d):k==='sec'?(lockHash()?'비밀번호 바꿈 · '+d:'처음 비밀번호 사용 중'):d}</small></span><span class="setarr">›</span></button>`).join('')}</div>`;
+  }
+  const back=`<button class="setback" onclick="SET_CAT=null;render();window.scrollTo(0,0)">‹ 설정 목록</button>`;
+  const c=SET_CATS.find(x=>x[0]===SET_CAT)||SET_CATS[0];
+  const head=back+`<div class="sethead"><span>${c[1]}</span>${c[2]}</div>`;
+  if(SET_CAT==='sec')return head+secCard();
+  if(SET_CAT==='gh')return head+syncCard()+(syncOn()?ghManageCard():'');
+  if(SET_CAT==='nf')return head+nfCard()+widgetCard();
+  if(SET_CAT==='tt')return head+`<div class="card"><h3>📥 시간표 가져오기</h3><p class="muted" style="margin-top:-4px">시간표 사진·엑셀·PDF에서 글자를 읽어 표로 채워 줘요. 저장하기 전에 칸을 고칠 수 있어요.</p>
+      <button class="btn full" onclick="openImport('tt')">📷 사진 · 엑셀 · PDF로 가져오기</button>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn soft sm" style="flex:1" onclick="ttView='cls';go('more','timetable')">🏫 우리반 기본 고치기</button><button class="btn soft sm" style="flex:1" onclick="ttView='my';go('more','timetable')">👩‍🏫 내 수업 고치기</button></div></div>`+ttSettings();
+  if(SET_CAT==='st')return head+`<div class="card"><h3>📥 학생 명단 가져오기</h3><p class="muted" style="margin-top:-4px">명렬표 사진·엑셀·PDF에서 번호·이름·성별·연락처를 찾아요. 저장하기 전에 고칠 수 있어요.</p>
+      <button class="btn full" onclick="openImport('st')">📷 사진 · 엑셀 · PDF로 가져오기</button>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn soft sm" style="flex:1" onclick="openBulk()">📋 글로 한 번에 등록</button><button class="btn soft sm" style="flex:1" onclick="go('more','students')">👩‍🎓 명단 관리 ›</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">지금 재적 ${activeStudents().length}명 (남 ${activeStudents().filter(s=>s.gender!=='여').length} · 여 ${activeStudents().filter(s=>s.gender==='여').length})</p></div>`;
+  if(SET_CAT==='doc')return head+docRuleCard();
+  if(SET_CAT==='bak'){const size=(new Blob([JSON.stringify(S)]).size/1024).toFixed(1);
+    return head+`<div class="card"><h3>💾 백업</h3>
+    <p class="muted" style="margin-top:-4px">${syncOn()?'GitHub 연동이 켜져 있어서 기록이 자동으로 저장돼요. 필요할 때 파일로도 따로 받아 둘 수 있어요.':'모든 기록은 <b>이 기기(브라우저)</b>에만 저장돼요. 가끔 백업 파일을 받아 두세요.'}</p>
+    <p class="muted">현재 데이터: ${size}KB</p>
+    <button class="btn full" onclick="exportData()">📥 백업 파일 내려받기</button>
+    <button class="btn soft full" style="margin-top:10px" onclick="document.getElementById('imp').click()">📤 백업 파일 불러오기</button>
+    <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)">
+    <p class="muted" style="font-size:12px;margin:8px 0 0">⚠️ 백업 파일에는 학생 개인정보가 그대로 들어 있어요. 공개된 곳에 올리지 마세요.</p></div>
+    <div class="card"><h3>🧺 초기화</h3><button class="btn warn full" onclick="resetAll()">모든 데이터 지우기</button></div>`}
+  return head;
+}
+/* --- 🔐 앱 잠금 비밀번호 --- */
+function lockHash(){return (S.sec&&S.sec.pinHash)||localStorage.getItem('hr_pin_hash')||''}
+async function pinHashOf(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('homeroom-pin|'+p));return u8b64(new Uint8Array(b))}
+async function checkPin(p){const h=lockHash();if(!h)return p===PW;try{return (await pinHashOf(p))===h}catch(e){return false}}
+function secCard(){
+  return `<div class="card"><h3>🔒 앱 잠금 비밀번호</h3>
+    <p class="muted" style="margin-top:-4px">앱을 열 때 묻는 숫자 4자리예요. 바꾸면 GitHub 연동으로 <b>다른 기기에도 같이 바뀌어요.</b></p>
+    <label class="lb">지금 비밀번호</label><input id="pin_old" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리">
+    <label class="lb">새 비밀번호</label><input id="pin_new" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리">
+    <input id="pin_new2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="새 비밀번호 한 번 더" style="margin-top:8px">
+    <button class="btn full" style="margin-top:12px" onclick="changePin()">🔐 비밀번호 바꾸기</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">이 비밀번호는 화면 잠금용이에요. GitHub 기록을 여는 <b>기록 암호</b>와는 따로예요.</p></div>
+  <div class="card"><h3>🙈 잠그기</h3><button class="btn soft full" onclick="lockNow()">지금 잠그기</button></div>`;
+}
+async function changePin(){
+  const o=document.getElementById('pin_old').value.trim(),n=document.getElementById('pin_new').value.trim(),n2=document.getElementById('pin_new2').value.trim();
+  if(!(await checkPin(o))){toast('⚠️ 지금 비밀번호가 맞지 않아요');return}
+  if(!/^\d{4}$/.test(n)){toast('새 비밀번호는 숫자 4자리로 정해 주세요');return}
+  if(n!==n2){toast('새 비밀번호 두 개가 달라요');return}
+  const h=await pinHashOf(n);S.sec=Object.assign({},S.sec,{pinHash:h,at:new Date().toISOString()});localStorage.setItem('hr_pin_hash',h);save();
+  toast('잠금 비밀번호를 바꿨어요 🔐');render();
+}
+/* --- ☁️ 토큰 · 기록 암호 바꾸기 --- */
+function ghManageCard(){
+  return `<div class="card"><h3>🔑 토큰 바꾸기</h3><p class="muted" style="margin-top:-4px">토큰이 만료됐거나 새로 만들었을 때 넣어요. 기록 암호는 그대로예요.</p>
+    <div class="pwrap"><input id="gh_tok" type="password" autocomplete="off" placeholder="새 토큰 github_pat_…"><button type="button" class="eye" onclick="peek('gh_tok',this)">보기</button></div>
+    <button class="btn soft full" style="margin-top:8px" onclick="changeToken()">🔑 새 토큰으로 바꾸기</button></div>
+  <div class="card"><h3>🔐 기록 암호 바꾸기</h3><p class="muted" style="margin-top:-4px">GitHub에 저장된 기록을 <b>새 암호로 다시 잠가요.</b> 바꾼 뒤에는 <b>다른 기기에서도 연동을 끄고 새 암호로 다시 연결</b>해야 해요. 지난 하루 백업 파일은 예전 암호로 남아요.</p>
+    <div class="pwrap"><input id="gh_old" type="password" autocomplete="off" placeholder="지금 기록 암호"><button type="button" class="eye" onclick="peek('gh_old',this)">보기</button></div>
+    <div class="pwrap" style="margin-top:8px"><input id="gh_new" type="password" autocomplete="new-password" placeholder="새 기록 암호 (8자 이상)"><button type="button" class="eye" onclick="peek('gh_new',this)">보기</button></div>
+    <input id="gh_new2" type="password" autocomplete="new-password" placeholder="새 기록 암호 한 번 더" style="margin-top:8px">
+    <button class="btn warn full" style="margin-top:10px" onclick="changeRecPw()">🔐 기록 암호 바꾸기</button></div>`;
+}
+async function changeToken(){
+  const tok=document.getElementById('gh_tok').value.trim();if(!tok){toast('새 토큰을 붙여 넣어 주세요');return}
+  try{const r=await fetch(`https://api.github.com/repos/${SY.repo}`,{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok}});
+    if(r.status===401){toast('⚠️ 토큰이 맞지 않아요');return}if(!r.ok){toast('⚠️ 이 토큰으로 저장소를 열 수 없어요. 권한을 확인해 주세요');return}}
+  catch(e){toast('⚠️ 인터넷 연결을 확인해 주세요');return}
+  SY.tok=tok;saveSY();syncState.err='';toast('새 토큰으로 바꿨어요 🔑');render();startSync();
+}
+async function changeRecPw(){
+  const o=document.getElementById('gh_old').value,n=document.getElementById('gh_new').value,n2=document.getElementById('gh_new2').value;
+  if(o!==SY.pw){toast('⚠️ 지금 기록 암호가 맞지 않아요');return}
+  if(n.length<8){toast('새 기록 암호는 8자 이상으로 정해 주세요');return}
+  if(n!==n2){toast('새 기록 암호 두 개가 달라요');return}
+  if(n===o){toast('지금과 같은 암호예요');return}
+  if(!confirm('기록을 새 암호로 다시 잠글까요?\n다른 기기는 연동을 끄고 새 암호로 다시 연결해야 해요.'))return;
+  try{
+    toast('먼저 최신 기록을 맞추는 중이에요…');await syncNow(false);if(syncState.status==='err'){toast('⚠️ '+(syncState.err||'연동 오류를 먼저 해결해 주세요'));return}
+    const old={pw:SY.pw,salt:SM.salt};SY.pw=n;SM.salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));
+    const body={message:`담임 수첩 기록 암호 변경 ${today()} (암호화)`,content:b64e(JSON.stringify(await sealData(S)))};if(SM.sha)body.sha=SM.sha;
+    try{const r=await gh(dataPath('data.json'),{method:'PUT',body});SM.sha=r.json.content.sha;SM.etag=null;SM.base=JSON.stringify(S);SM.dirty=false;saveSM();saveSY()}
+    catch(e){SY.pw=old.pw;SM.salt=old.salt;saveSM();toast('⚠️ 다시 잠그지 못했어요. 잠시 뒤에 다시 해 주세요');return}
+    toast('기록 암호를 바꿨어요 🔐 다른 기기도 새 암호로 다시 연결해 주세요');render();
+  }catch(e){toast('⚠️ 기록 암호를 바꾸지 못했어요')}
+}
+
+/* ========== 📥 가져오기: 사진(글자 인식)·엑셀·PDF → 시간표 / 학생 명단 ==========
+   필요한 도구는 처음 쓸 때만 내려받아요 (엑셀 SheetJS · PDF pdf.js · 사진 Tesseract.js).
+   읽은 내용은 바로 저장하지 않고, 표로 보여 준 뒤 고쳐서 넣어요. 파일은 어디에도 올리지 않아요. */
+const LIB={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'};
+const _libP={};
+function loadLib(k){return _libP[k]=_libP[k]||new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB[k];s.onload=ok;s.onerror=()=>{delete _libP[k];no(new Error('lib'))};document.head.appendChild(s)})}
+function impStep(t,p){const e=document.getElementById('imp_st');if(e)e.innerHTML=`<div class="impbar"><i style="width:${Math.round((p||0)*100)}%"></i></div><div>${t}</div>`}
+/* 파일 → 줄(칸 배열) 목록 */
+async function fileRows(f){
+  const name=(f.name||'').toLowerCase();
+  if(/\.(xlsx|xls|csv|ods)$/.test(name)||/sheet|excel|csv/.test(f.type)){
+    impStep('엑셀 도구를 불러오는 중…',.15);await loadLib('xlsx');impStep('엑셀을 읽는 중…',.5);
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=[];
+    wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).forEach(r=>rows.push(r.map(c=>String(c??'').trim()))));
+    return {rows,how:'엑셀'};
+  }
+  if(/\.pdf$/.test(name)||f.type==='application/pdf'){
+    impStep('PDF 도구를 불러오는 중…',.1);await loadLib('pdf');pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
+    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const rows=[];let txt=0;const all=[];let yoff=0;
+    for(let i=1;i<=Math.min(doc.numPages,5);i++){
+      impStep(`PDF ${i}쪽을 읽는 중…`,.2+.3*i/doc.numPages);
+      const pg=await doc.getPage(i);const tc=await pg.getTextContent();
+      const vp0=pg.getViewport({scale:1});
+      const raw=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const h=Math.abs(it.transform[3])||it.height||10;return {s:it.str.trim(),x:it.transform[4],y:yoff+vp0.height-it.transform[5]-h,w:it.width||h*it.str.length*.9,h}});txt+=raw.length;
+      const items=mergeWords(raw);items.forEach(x=>all.push(x));groupRows(items).forEach(r=>rows.push(r));yoff+=vp0.height+50;
+      if(!items.length){ // 스캔한 PDF: 그림으로 바꿔서 글자 인식
+        const vp=pg.getViewport({scale:2.2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const o=mergeWords(await ocrItems(c),.55);o.forEach(x=>all.push({...x,y:x.y+yoff*2.2}));groupRows(o).forEach(r=>rows.push(r));
+      }
+    }
+    return {rows,items:all,how:txt?'PDF':'PDF(글자 인식)'};
+  }
+  if(/^image\//.test(f.type)||/\.(png|jpe?g|webp|heic|bmp|gif)$/.test(name)){
+    const img=await fileImage(f);const items=mergeWords(await ocrItems(img),.55);return {rows:groupRows(items),items,how:'사진(글자 인식)'};
+  }
+  if(/\.(txt|tsv)$/.test(name)||/^text\//.test(f.type)){return {rows:(await f.text()).split(/\r?\n/).map(l=>l.split(/\t|\s{2,}|,/).map(x=>x.trim()).filter(Boolean)),how:'글'}}
+  throw new Error('type');
+}
+/* 같은 줄(y가 비슷한)끼리 묶어 줄 목록으로 */
+function lineGroups(items){
+  const L=[...items].sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2)||a.x-b.x);const out=[];let cur=null;
+  L.forEach(it=>{const cy=it.y+it.h/2;if(!cur||Math.abs(cur.cy-cy)>Math.max(4,Math.min(cur.h,it.h)*.55)){cur={cy,h:it.h,c:[]};out.push(cur)}cur.c.push(it)});
+  out.forEach(r=>r.c.sort((a,b)=>a.x-b.x));return out;
+}
+function groupRows(items){return lineGroups(items).map(r=>r.c.map(c=>c.s))}
+/* 낱자로 쪼개진 글자를 낱말로 붙여요 (PDF) */
+function mergeWords(items,k=.3){
+  const out=[];lineGroups(items).forEach(r=>{let p=null;r.c.forEach(it=>{
+    if(p&&it.x-(p.x+p.w)<Math.max(1.5,Math.min(p.h,it.h)*k)){p.s+=it.s;p.w=it.x+it.w-p.x;p.h=Math.max(p.h,it.h)}
+    else{p={...it};out.push(p)}})});
+  return out;
+}
+function fileImage(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{
+  // 작은 사진은 키우고, 흑백으로 바꿔서 글자를 더 잘 읽게 해요
+  const sc=Math.min(3.5,Math.max(1,2400/Math.max(im.width,im.height)));const c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;
+  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.35)';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>no(new Error('img'));im.src=u})}
+async function ocrItems(src){
+  impStep('글자 인식 도구를 불러오는 중… (처음 한 번은 1분쯤 걸려요)',.1);await loadLib('ocr');
+  const w=await Tesseract.createWorker('kor',1,{logger:m=>{if(m.status==='recognizing text')impStep(`사진 속 글자를 읽는 중… ${Math.round(m.progress*100)}%`,.35+.6*m.progress);else if(/load/.test(m.status))impStep('한글 글자 자료를 받는 중…',.2+.15*(m.progress||0))}});
+  try{
+    await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:(IMP&&IMP.kind==='st')?'11':'3'});
+    const r=await w.recognize(src);
+    return (r.data.words||[]).map(x=>({...x,text:(x.text||'').replace(/[|｜_—~=]/g,'').trim()})).filter(x=>x.text&&!/^[ㄱ-ㅎㅏ-ㅣ.,:;'"`]+$/.test(x.text)&&x.confidence>25).map(x=>({s:x.text.replace(/[|｜]/g,'').trim(),x:x.bbox.x0,y:x.bbox.y0,w:x.bbox.x1-x.bbox.x0,h:x.bbox.y1-x.bbox.y0}));
+  }finally{await w.terminate()}
+}
+/* --- 학생 명단 읽기 --- */
+function parseStudents(rows){
+  const out=[];const seen=new Set();
+  rows.forEach(r=>{
+    const line=r.join('  ');const phones=line.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g)||[];
+    const re=/(?:^|[^\d])(\d{1,5})\s*(?:번|\.|\))?\s*[,|]?\s*([가-힣]{2,4})(?:\s*[(\[]?\s*(남|여)(?:자|학생)?\s*[)\]]?)?/g;let m;const found=[];
+    while((m=re.exec(line))){let n=m[1];if(n.length>=4)n=String(+n.slice(-2));else n=String(+n);if(!+n||+n>60)continue;
+      if(/^(학번|이름|성명|번호|성별|비고|연락처|보호자|학생|학년|반|담임|명렬표|출석부)$/.test(m[2])||/(학년|명렬|학급|출석부|연락처)$/.test(m[2]))continue;found.push({no:n,name:m[2],gender:m[3]||''})}
+    if(!found.length){ // 번호 칸·이름 칸이 따로 있는 엑셀
+      const ni=r.findIndex(c=>/^\d{1,5}$/.test(c));const nm=r.findIndex(c=>/^[가-힣]{2,4}$/.test(c)&&!/^(남|여|남자|여자)$/.test(c));
+      if(ni>=0&&nm>=0){let n=r[ni];n=String(n.length>=4?+n.slice(-2):+n);found.push({no:n,name:r[nm],gender:(r.find(c=>/^(남|여)(자)?$/.test(c))||'').slice(0,1)})}
+    }
+    if(!found.length){ // 번호를 못 읽은 줄: 이름만 있으면 앞 번호 다음으로
+      const toks=r.map(c=>String(c).trim()).filter(Boolean);const nmT=toks.filter(c=>/^[가-힣]+$/.test(c)&&!/^(남|여)(자|학생)?$/.test(c));
+      let nm=nmT.find(c=>c.length>=2&&c.length<=4);if(!nm&&nmT.length>=2&&(nmT[0]+nmT[1]).length<=4)nm=nmT[0]+nmT[1];
+      if(nm&&!/(학년|반|명렬|학급|출석부|연락처|이름|성명|번호|성별)$/.test(nm)){const prev=out.length?+out[out.length-1].no:0;found.push({no:String(prev+1),name:nm,gender:(toks.find(c=>/^(남|여)(자|학생)?$/.test(c))||'').slice(0,1)})}
+    }
+    if(!found.length)return;
+    if(found.length===1){const g=r.find(c=>/^(남|여)(자|학생)?$/.test(c));if(g&&!found[0].gender)found[0].gender=g.slice(0,1);found[0].phone=(phones[0]||'').replace(/[.\s]/g,'-');found[0].parent=(phones[1]||'').replace(/[.\s]/g,'-')}
+    found.forEach(s=>{const k=s.no+'|'+s.name;if(seen.has(k))return;seen.add(k);out.push(s)});
+  });
+  return out.sort((a,b)=>+a.no-+b.no);
+}
+/* --- 시간표 읽기 → grid[교시][요일 0~4] --- */
+const WDR=/^(월|화|수|목|금)(요일)?$/;
+function ttCellText(c){c=String(c||'').replace(/\s*\n\s*/g,' ').replace(/\s+/g,' ').trim();if(!c)return '';
+  if(/T$/.test(c))return c;const m=c.match(/^(.+?)\s+([가-힣]{2,4})(?:\s*(?:선생님|쌤|교사|T))?$/);
+  return m&&m[1].length<=8?`${m[1]} ${m[2]}T`:c}
+/* 위치로 읽기: 월~금 제목 칸의 가로 위치 + 교시 숫자의 세로 위치로 칸을 정해요 */
+function parseTTPos(items){
+  if(!items||!items.length)return null;
+  const hd=items.filter(it=>WDR.test(it.s.replace(/\s/g,'')));
+  const days={};hd.forEach(it=>{const d='월화수목금'.indexOf(it.s.replace(/\s/g,'')[0]);if(d>=0&&!(d in days))days[d]=it});
+  if(Object.keys(days).length<3)return null;
+  const ds=Object.keys(days).map(Number).sort();const cx=d=>days[d].x+days[d].w/2;
+  const gap=(cx(ds[ds.length-1])-cx(ds[0]))/(ds[ds.length-1]-ds[0]);const c0=cx(ds[0])-ds[0]*gap;
+  const colX=[0,1,2,3,4].map(d=>days[d]?cx(d):c0+d*gap);
+  const hy=Math.max(...Object.values(days).map(it=>it.y+it.h));
+  const isPer=it=>/^[1-9](교시)?$/.test(it.s.replace(/\s/g,''))&&it.y>hy-2&&it.x+it.w/2<colX[0]-gap*.45;
+  const per=items.filter(isPer).map(it=>({p:+it.s.replace(/\D/g,'')[0],cy:it.y+it.h/2})).sort((a,b)=>a.cy-b.cy);
+  if(per.length<2){ // 교시 숫자를 못 읽었을 때: 줄 순서대로 (과목 줄 → 선생님 줄)
+    const colOf=it=>{const mx=it.x+it.w/2;let d=-1,best=1e9;colX.forEach((x,i)=>{const dd=Math.abs(x-mx);if(dd<best){best=dd;d=i}});return best>gap*.6?-1:d};
+    const g=[];let lastT=false;
+    lineGroups(items.filter(it=>it.y>=hy-2&&!hd.includes(it))).forEach(l=>{
+      const cells=['','','','',''];l.c.forEach(it=>{const d=colOf(it);if(d>=0)cells[d]=(cells[d]+' '+it.s).trim()});
+      const vals=cells.filter(Boolean);if(!vals.length)return;
+      const nameLike=vals.filter(v=>/^[가-힣]{3}(T|선생님)?$/.test(v)).length>=Math.max(1,vals.length*.6);
+      if(nameLike&&g.length&&!lastT){const r=g[g.length-1];cells.forEach((v,d)=>{if(v&&r[d])r[d]=`${r[d]} ${v.replace(/(T|선생님)$/,'')}T`;else if(v&&!r[d])r[d]=v});lastT=true}
+      else{g.push(cells.map(v=>v));lastT=false}
+    });
+    if(!g.length)return null;return {grid:g.slice(0,9).map(r=>r.map(ttCellText)),found:g.length};
+  }
+  const span=(per[per.length-1].cy-per[0].cy)/(per.length-1);
+  const grid=Array.from({length:9},()=>[[],[],[],[],[]]);
+  items.forEach(it=>{
+    if(it.y<hy-2||hd.includes(it)||isPer(it))return;
+    const mx=it.x+it.w/2;let d=-1,best=1e9;colX.forEach((x,i)=>{const dd=Math.abs(x-mx);if(dd<best){best=dd;d=i}});if(best>gap*.6)return;
+    const my=it.y+it.h/2;let k=-1;best=1e9;per.forEach((q,i)=>{const dd=Math.abs(q.cy-my);if(dd<best){best=dd;k=i}});if(best>span*.75)return;
+    grid[per[k].p-1][d].push(it);
+  });
+  const out=grid.map(r=>r.map(c=>ttCellText(lineGroups(mergeWords(c,.6)).map(l=>l.c.map(x=>x.s).join(' ')).join(' '))));
+  let maxP=0;out.forEach((r,i)=>{if(r.some(Boolean))maxP=i+1});
+  return maxP?{grid:out.slice(0,Math.max(maxP,6)),found:maxP}:null;
+}
+function parseTT(rows,items){
+  const pos=parseTTPos(items);if(pos)return pos;
+  const N=9;const grid=Array.from({length:N},()=>['','','','','']);let found=0;
+  let hi=rows.findIndex(r=>r.filter(c=>WDR.test(String(c).trim())).length>=3);
+  let cols=null;if(hi>=0){cols=[];rows[hi].forEach((c,i)=>{const m=String(c).trim().match(WDR);if(m)cols.push([i,'월화수목금'.indexOf(m[1])])})}
+  const body=hi>=0?rows.slice(hi+1):rows;let last=-1;
+  body.forEach(r=>{
+    const c0=String(r[0]||'').trim();const pm=c0.match(/^(\d)\s*(교시)?$/)||c0.match(/^(\d)\s*교시\s*(.*)$/);
+    if(pm){
+      const p=+pm[1]-1;if(p<0||p>=N)return;let cells;
+      if(cols&&r.length>=Math.max(...cols.map(x=>x[0]))){cols.forEach(([ci,d])=>{if(d>=0)grid[p][d]=ttCellText(r[ci])});}
+      else{cells=r.slice(1).map(String).filter(x=>x.trim()&&!/^\d{1,2}:\d{2}/.test(x));if(pm[2]&&pm[2].length>2)cells.unshift(pm[2]);cells.slice(0,5).forEach((v,d)=>grid[p][d]=ttCellText(v))}
+      if(grid[p].some(Boolean)){found++;last=p}
+    }else if(last>=0&&r.length>=3&&r.every(c=>/^[가-힣]{2,4}(T|선생님)?$/.test(String(c).trim()))){
+      // 바로 위 줄 과목 아래에 적힌 선생님 이름
+      r.slice(0,5).forEach((nm,d)=>{const v=grid[last][d];if(v&&!/T$/.test(v))grid[last][d]=`${v} ${String(nm).replace(/(T|선생님)$/,'')}T`});
+    }
+  });
+  let maxP=0;grid.forEach((r,i)=>{if(r.some(Boolean))maxP=i+1});
+  return {grid:grid.slice(0,Math.max(maxP,6)),found};
+}
+/* --- 가져오기 창 --- */
+let IMP=null;
+function openImport(kind){
+  IMP={kind,which:'cls',rows:null,list:null,grid:null,how:''};
+  openModal(`<h2>${kind==='tt'?'🕘 시간표':'👩‍🎓 학생 명단'} 가져오기</h2>
+    <p class="muted" style="margin-top:-2px">${kind==='tt'?'시간표 <b>사진</b>, <b>엑셀</b>, <b>PDF</b>를 고르면 글자를 읽어서 표로 채워요.':'명렬표 <b>사진</b>, <b>엑셀</b>, <b>PDF</b>를 고르면 번호·이름·성별·연락처를 찾아요.'} 읽은 결과는 저장하기 전에 고칠 수 있어요.</p>
+    ${kind==='tt'?`<div class="seg2 small" style="margin:6px 0"><button class="on" data-w="cls" onclick="IMP.which='cls';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🏫 우리반 시간표</button><button data-w="my" onclick="IMP.which='my';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">👩‍🏫 내 수업</button></div>`:''}
+    <label class="impdrop"><input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv,.ods,.txt" onchange="impFile(this.files[0])"><span class="impic">📎</span><b>파일 고르기</b><small>사진 · 엑셀(xlsx·csv) · PDF</small></label>
+    <label class="impdrop cam"><input type="file" accept="image/*" capture="environment" onchange="impFile(this.files[0])"><span class="impic">📷</span><b>바로 찍기</b><small>휴대폰 카메라로</small></label>
+    <div id="imp_st" class="impst"></div><div id="imp_res"></div>
+    <button class="btn soft full" style="margin-top:10px" onclick="closeModal()">닫기</button>`);
+}
+async function impFile(f){
+  if(!f)return;const res=document.getElementById('imp_res');res.innerHTML='';
+  try{
+    impStep('파일을 여는 중…',.05);const {rows,items,how}=await fileRows(f);IMP.rows=rows;IMP.how=how;
+    if(IMP.kind==='st'){IMP.list=parseStudents(rows);if(!IMP.list.length)IMP.list=[{no:'1',name:'',gender:''}]}
+    else{IMP.grid=parseTT(rows,items).grid}
+    const nF=IMP.kind==='st'?IMP.list.filter(x=>x.name).length:IMP.grid.filter(r=>r.some(Boolean)).length;
+    impStep(nF?`${how}에서 ${IMP.kind==='st'?`학생 ${nF}명을`:`${nF}개 교시를`} 찾았어요. 틀린 곳은 고쳐 주세요 ✏️`:`${how}에서 내용을 찾지 못했어요. 표에 직접 적거나, 더 반듯한 사진·엑셀로 다시 해 보세요`,1);
+    impRender();
+  }catch(e){
+    impStep(e.message==='lib'?'⚠️ 읽기 도구를 받지 못했어요. 인터넷 연결을 확인해 주세요':e.message==='type'?'⚠️ 사진·엑셀·PDF 파일만 읽을 수 있어요':'⚠️ 파일을 읽지 못했어요. 더 밝고 반듯하게 찍은 사진이나 엑셀 파일로 다시 해 보세요',0);
+    console.warn(e);
+  }
+}
+function impRender(){
+  const res=document.getElementById('imp_res');if(!res)return;
+  if(IMP.kind==='st'){
+    res.innerHTML=`<div class="impst-t"><span>번호</span><span>이름</span><span>성별</span><span>연락처</span><span></span></div>
+      ${IMP.list.map((s,i)=>`<div class="impst-r"><input value="${esc(s.no)}" inputmode="numeric" oninput="IMP.list[${i}].no=this.value"><input value="${esc(s.name)}" oninput="IMP.list[${i}].name=this.value"><button class="impg ${s.gender==='여'?'f':''}" onclick="IMP.list[${i}].gender=IMP.list[${i}].gender==='여'?'남':'여';impRender()">${s.gender==='여'?'여':'남'}</button><input value="${esc(s.phone||'')}" placeholder="010-…" oninput="IMP.list[${i}].phone=this.value"><button class="impx" onclick="IMP.list.splice(${i},1);impRender()">✕</button></div>`).join('')}
+      <button class="btn soft sm full" style="margin-top:6px" onclick="IMP.list.push({no:String((+(IMP.list[IMP.list.length-1]||{}).no||0)+1),name:'',gender:''});impRender()">＋ 줄 추가</button>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">같은 번호의 학생이 이미 있으면 이름·성별·연락처를 새로 바꾸고, 없으면 새로 넣어요. 출결 기록은 그대로 남아요.</p>
+      <button class="btn full" style="margin-top:8px" onclick="impApply()">👩‍🎓 명단에 넣기 (${IMP.list.filter(x=>x.name.trim()).length}명)</button>`;
+  }else{
+    const g=IMP.grid;
+    res.innerHTML=`<div class="impgrid"><div class="h"></div>${'월화수목금'.split('').map(w=>`<div class="h">${w}</div>`).join('')}
+      ${g.map((r,p)=>`<div class="h">${p+1}</div>${r.map((v,d)=>`<input value="${esc(v)}" oninput="IMP.grid[${p}][${d}]=this.value" placeholder="-">`).join('')}`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn soft sm" style="flex:1" onclick="IMP.grid.push(['','','','','']);impRender()">＋ 교시</button><button class="btn soft sm" style="flex:1" onclick="if(IMP.grid.length>1){IMP.grid.pop();impRender()}">－ 교시</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">칸마다 "과목 선생님T"처럼 적으면 돼요. 빈 칸은 수업 없음이에요. 요일별 교시 수(월·금 6, 화·수·목 7)는 그대로 둬요.</p>
+      <button class="btn full" style="margin-top:8px" onclick="impApply()">🕘 ${IMP.which==='cls'?'우리반':'내 수업'} 기본 시간표로 저장</button>`;
+  }
+}
+function impApply(){
+  if(IMP.kind==='st'){
+    const L=IMP.list.filter(x=>x.name.trim());if(!L.length){toast('이름을 하나 이상 적어 주세요');return}
+    let add=0,upd=0;
+    L.forEach(x=>{const no=String(+x.no||x.no).trim();const s=S.students.find(y=>String(y.no)===no&&isActive(y));
+      if(s){s.name=x.name.trim();if(x.gender)s.gender=x.gender;if(x.phone)s.phone=x.phone.trim();if(x.parent)s.parent=x.parent.trim();upd++}
+      else{S.students.push({id:uid(),no,name:x.name.trim(),gender:x.gender||'남',status:'재학',phone:(x.phone||'').trim(),parent:(x.parent||'').trim(),memo:''});add++}});
+    save();closeModal();toast(`새로 ${add}명 · 바뀐 ${upd}명 넣었어요 👩‍🎓`);render();
+  }else{
+    const t=TT();const w=IMP.which;t[w]=t[w]||{};const n=IMP.grid.length;
+    for(let d=1;d<=5;d++){const cur=t[w][d]||[];t[w][d]=Array.from({length:Math.max(n,cur.length)},(_,i)=>i<n?String(IMP.grid[i][d-1]||'').trim():'')}
+    if(n>t.periods)t.periods=n;
+    save();closeModal();toast(`${w==='cls'?'우리반':'내 수업'} 시간표를 저장했어요 🕘`);render();
+  }
+}
 
 /* ========== ☁️ GitHub 실시간 연동 ==========
    기록(S)을 앱 저장소(teacher)의 teacher_data/data.json 에 '암호화해서' 저장해요.
@@ -2242,7 +2539,7 @@ function merge3(base,local,remote){
 }
 function setSyncStatus(st,err){syncState.status=st;syncState.err=err||'';const el=document.getElementById('syncchip');if(el)el.outerHTML=syncChip();const c=document.getElementById('synccard');if(c&&!document.getElementById('modal').classList.contains('show'))c.outerHTML=syncCard()}
 function syncChip(){
-  if(!syncOn())return `<button id="syncchip" class="hbtn sc off" onclick="go('more','settings')">☁️ 연동 꺼짐</button>`;
+  if(!syncOn())return `<button id="syncchip" class="hbtn sc off" onclick="go('more','settings');SET_CAT='gh';render()">☁️ 연동 꺼짐</button>`;
   const m={ok:['☁️','연동됨'],busy:['⏳','저장 중'],pull:['🔄','받는 중'],err:['⚠️','연동 오류'],off:['📴','오프라인']}[syncState.status]||['☁️','연동됨'];
   return `<button id="syncchip" class="hbtn sc ${syncState.status}" onclick="syncNow(true)" title="${esc(syncState.err||'')}">${m[0]} ${m[1]}</button>`;
 }
@@ -2391,7 +2688,8 @@ let SECRET_OPEN=false,SECRET_T=null;
 function showSecret(){
   const v=prompt('잠금 비밀번호를 입력하면 토큰과 기록 암호를 보여 줄게요');
   if(v===null)return;
-  if(v!==PW){toast('비밀번호가 맞지 않아요');return}
+  checkPin(v).then(ok=>{if(!ok){toast('비밀번호가 맞지 않아요');return}
+  SECRET_OPEN=true;clearTimeout(SECRET_T);SECRET_T=setTimeout(hideSecret,60000);render()});return;
   SECRET_OPEN=true;clearTimeout(SECRET_T);SECRET_T=setTimeout(hideSecret,60000);render();
 }
 function hideSecret(){if(!SECRET_OPEN)return;SECRET_OPEN=false;clearTimeout(SECRET_T);render()}
