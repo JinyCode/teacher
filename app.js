@@ -351,7 +351,7 @@ function viewHome(){
     ${other?`<button class="hbubble" onclick="homeToday()"><span class="hstar">${STAR_FACE}</span>오늘로 가요!</button>`:''}</div>
 
   ${homeTT(t)}
-  ${t<today()?'':homeAlert(t)}
+  ${HOME_D?(t<today()?'':homeAlert(t)):homeAlert(today())}
   ${homeAttSum(t)}
   ${homeChk(t)}
   ${homeTasks(t)}
@@ -2853,6 +2853,11 @@ function wgNowClass(t){
     return `<div class="wg-card wg-now soon"><div class="wg-pn"><span>${i+1}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live soft">곧</span>${subj(r.cls.now)}</div><div class="wg-next">${m2t(x[0])} 시작 · ${x[0]-m}분 남음</div></div></div>`}}
   return '';
 }
+function wgAlert(t){
+  const ev=eventsOn(t).sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1));if(!ev.length)return '';
+  const hk=ev.filter(e=>e.cat==='학사').length;
+  return `<div class="wg-card wg-alert"><span class="wg-bell">🔔</span><div class="wg-al"><b>${t===today()?'오늘':dayWord(t)} ${hk===ev.length?'학사 일정':'일정'} ${ev.length}개</b><div class="wg-als">${ev.slice(0,4).map(e=>{const k=e.cat==='학사'?hakNth(e,t):'';return `<span class="${e.cat==='학사'?'hak':''}">${k?`<i>${k}</i>`:''}${esc(e.title)}${e.time?' <small>'+esc(e.time)+'</small>':''}</span>`}).join('')}${ev.length>4?`<span>외 ${ev.length-4}개</span>`:''}</div></div></div>`;
+}
 function viewWidget(){
   const t=baseDay();ensureDay(t);const cl=S.checklists[t];
   const ph=t===today()?chkPhase():null;const auto=ph||(t===today()&&new Date().getHours()>=12?'jong':'jo');const k=WG_K||auto;
@@ -2870,8 +2875,8 @@ function viewWidget(){
       <button class="wg-art" onclick="wgOpenApp()" title="담임 수첩 열기" aria-label="담임 수첩 열기">${(document.documentElement.getAttribute('data-theme')||'purple')==='purple'?SCHOOL_SVG:themeArt().replace('class="hart"','class="cat"')}</button>
       <div class="wg-tr"><button class="wg-nf ${nfDevOn()?'on':''}" onclick="wgNf()" title="알림" aria-label="${nfDevOn()?'알림 끄기':'알림 켜기'}">${nfDevOn()?BELL_ON:BELL_OFF}</button><div class="wg-clock">${now.toTimeString().slice(0,5)}</div></div>
     </div>
+    ${wgAlert(t)}
     ${wgNowClass(t)}
-    ${evs.length?`<div class="wg-evs">${evs.slice(0,3).map(e=>`<span class="${e.cat==='학사'?'hak':''}">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}</span>`).join('')}</div>`:''}
     <div class="wg-card wg-ck ${k}">
       <div class="wg-ch"><span class="wg-ic">${k==='jo'?'☀️':'🌙'}</span><div class="wg-ct"><b>${k==='jo'?'조회':'종례'}${ph===k?' <span class="nowtag">지금</span>':''}</b><small>${L.length?(L.length-dn?`${L.length-dn}개 남았어요`:'모두 끝났어요 🎉'):'할 일이 없어요'}</small></div>${ring}</div>
       <div class="wg-seg"><button class="${k==='jo'?'on':''}" onclick="WG_K='jo';render()">조회</button><button class="${k==='jong'?'on':''}" onclick="WG_K='jong';render()">종례</button></div>
