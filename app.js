@@ -173,6 +173,8 @@ document.addEventListener('keydown',e=>{
 });
 /* ========== ◀ 뒤로 버튼: 창 닫기 → 더보기 목록 → 홈 순서로 돌아가요 ========== */
 try{if(history.state&&history.state.hr)history.replaceState({base:1},'')}catch(e){}
+function lockPortrait(){try{const o=screen.orientation;if(o&&o.lock&&matchMedia('(display-mode: standalone)').matches&&matchMedia('(pointer:coarse)').matches)o.lock('portrait').catch(()=>{})}catch(e){}}
+lockPortrait();document.addEventListener('visibilitychange',()=>{if(!document.hidden)lockPortrait()});
 function navPush(){try{if(!(history.state&&history.state.hr))history.pushState({hr:1},'')}catch(e){}}
 function locked(){return document.getElementById('lock').style.display!=='none'}
 window.addEventListener('popstate',()=>{
@@ -720,7 +722,7 @@ let calMode=localStorage.getItem('hr_cal_mode')||'month', listFilter='all', list
 function setCalMode(m){calMode=m;localStorage.setItem('hr_cal_mode',m);render()}
 function viewCal(){
   const head=`<div class="seg2"><button class="${calMode==='month'?'on':''}" onclick="setCalMode('month')">📅 달력</button><button class="${calMode==='list'?'on':''}" onclick="setCalMode('list')">📋 목록</button></div>`;
-  return head+(calMode==='list'?calList():calTop(calSel)+calMonth());
+  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M19 15c-3-8 0-13 4-12 3 1 4 6 3 11M45 15c3-8 0-13-4-12-3 1-4 6-3 11" fill="var(--p3)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="35" r="25" fill="var(--p4)" stroke="#fff" stroke-width="3"/><path d="M32 24v20M22 34h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="16" cy="41" rx="3.6" ry="2.3" fill="#FFB3C8"/><ellipse cx="48" cy="41" rx="3.6" ry="2.3" fill="#FFB3C8"/><path d="M52 8l1.4 3.6 3.6 1.4-3.6 1.4L52 18l-1.4-3.6L47 13l3.6-1.4z" fill="#FFE08A"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
 }
 function calMonth(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
@@ -729,14 +731,14 @@ function calMonth(){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
     const evs=eventsOn(ds);const hak=evs.some(e=>e.cat==='학사');const oth=evs.some(e=>e.cat!=='학사');
     const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;
-    cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">${ds===calSel?`<span class="mcadd" role="button" aria-label="이 날에 추가" onclick="event.stopPropagation();calPick('${ds}')">＋</span>`:''}
+    cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
       ${myDaysOn(ds).length?`<span class="mcstk">${stk(myDaysOn(ds)[0].type)}${myDaysOn(ds).length>1?`<em>${myDaysOn(ds).length}</em>`:''}</span>`:''}<b>${d}</b><span class="md">${oth?'<i class="e"></i>':''}${tk?'<i class="t"></i>':''}${cs?'<i class="c"></i>':''}${sb?'<i class="s"></i>':''}</span></button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 누르고 ＋를 누르면 업무 · 일정 · 상담을 추가해요</span></div>
+    <div class="cahint2"><span>날짜를 고르고 ＋를 누르면 업무·일정·상담을 추가해요</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
@@ -943,7 +945,7 @@ function calTop(d){
   const W=d===today()?'오늘':kdate(d,false);
   const items=agendaItems(d,true);const att=Object.keys(S.attendance[d]||{}).length;const sw=swapsOn(d).length;
   return `<div class="card caltop">
-    <div class="ct-head"><b>${kdate(d)}</b><span class="agdd ${d===today()?'today':''}">${d===today()?'오늘':dday(d)}</span><button class="ct-add" onclick="calPick('${d}')" aria-label="이 날에 추가">＋ 추가</button>${att?`<button onclick="attDate='${d}';go('att')">출결 ${att}명 ›</button>`:''}${sw?`<button onclick="ttDate='${d}';ttView='day';go('more','timetable')">교체 ${sw} ›</button>`:''}</div>
+    <div class="ct-head"><b>${kdate(d)}</b><span class="agdd ${d===today()?'today':''}">${d===today()?'오늘':dday(d)}</span>${att?`<button onclick="attDate='${d}';go('att')">출결 ${att}명 ›</button>`:''}${sw?`<button onclick="ttDate='${d}';ttView='day';go('more','timetable')">교체 ${sw} ›</button>`:''}</div>
     ${items?`<div class="ct-items">${items}</div>`:''}
     <div class="ct-row" onclick="CAL_TK_OPEN=!CAL_TK_OPEN;localStorage.setItem('hr_cal_tk',CAL_TK_OPEN?'1':'0');render()"><span class="ct-ic">📋</span><div class="ct-b"><b>${W} 업무 <small>${tk.length?(left.length?left.length+'개 남음':'모두 완료 ✓'):'없음'}</small></b>${left.length?`<span class="ct-p">${left.slice(0,3).map(k=>esc(k.title)).join(' · ')}${left.length>3?' 외 '+(left.length-3):''}</span>`:''}</div>${tk.length?'<span class="tbarrow">'+(CAL_TK_OPEN?'▴':'▾')+'</span>':''}</div>
     ${CAL_TK_OPEN&&tk.length?`<div class="ct-x">${tk.map(k=>taskItem(k,false)).join('')}</div>`:''}

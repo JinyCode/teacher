@@ -1252,3 +1252,17 @@ html[data-theme="yellow"] .mc.today b{background:#FF9F6B}
 .evkind button .stk{width:22px;height:22px}
 .evkind button.on{border-style:solid;border-color:#F2CF7A;background:#FFF8DE;color:#8A6A12}
 .evkind button:first-child.on{border-color:var(--p3);background:var(--p1);color:var(--p5)}
+
+/* 토끼 테마: 깔끔하게 — 옅은 땡땡이 + 당근 한 점 */
+html[data-theme="yellow"] body{background-color:#FFFDF9;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%22120%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%223.5%22%20fill%3D%22%23FFEBA8%22/%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2250%22%20r%3D%223.5%22%20fill%3D%22%23D6ECFB%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2280%22%20r%3D%223.5%22%20fill%3D%22%23FFDCC4%22/%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%22110%22%20r%3D%223.5%22%20fill%3D%22%23FFDCE5%22/%3E%3C/svg%3E");background-size:120px 120px}
+html[data-theme="yellow"] .hello{background:linear-gradient(135deg,#FFF4EA 0%,#FFE9D8 100%);border:1.5px solid #FFE0C9}
+html[data-theme="yellow"] .card{border:0}
+/* 달력 ＋ 버튼 (오른쪽 아래) */
+.calfab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(94px + env(safe-area-inset-bottom));width:66px;height:74px;border:0;background:none;padding:0;z-index:25;cursor:pointer;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 5px 10px rgba(var(--ink-rgb),.3));animation:fabin .3s ease-out}
+.calfab svg{width:62px;height:62px;display:block;transition:transform .15s}
+.calfab:active svg{transform:scale(.9) rotate(-6deg)}
+.calfab small{margin-top:-8px;background:#fff;color:var(--p5);border-radius:999px;padding:1px 8px;font-size:11px;font-family:'Jua',sans-serif;box-shadow:0 1px 4px rgba(var(--ink-rgb),.15)}
+@keyframes fabin{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+html.widget .calfab{display:none !important}
+html[data-theme="yellow"] .hello.slim{padding-bottom:16px}
+.mcal{margin-bottom:84px}
