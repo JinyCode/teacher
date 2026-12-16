@@ -1011,3 +1011,13 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .hello .hdcal svg{width:20px;height:20px}
 .hicons .htoday{padding:4px 10px 4px 7px !important;font-size:12.5px !important;gap:3px !important;border-radius:11px !important}
 .hicons .htoday .hstar{width:17px !important;height:17px !important;margin:0 !important}
+/* 날짜 앞 달력 · 큰 시계 · 수첩 말풍선 오늘로 */
+.hello .hdate{gap:8px}
+.hello .hclock{font-size:40px !important;line-height:1.05 !important;margin-top:4px !important;letter-spacing:1px}
+.hbubble{position:absolute;right:96px;top:14px;z-index:2;display:inline-flex;align-items:center;gap:4px;border:0;background:#fff;color:var(--p5);font-family:'Jua',sans-serif;font-size:13px;border-radius:14px;padding:6px 10px 6px 7px;box-shadow:0 3px 10px rgba(110,86,176,.22);cursor:pointer;animation:hbub 2.4s ease-in-out infinite}
+.hbubble::after{content:'';position:absolute;right:-7px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:8px solid #fff;border-right:0}
+.hbubble .hstar{width:18px;height:18px;display:inline-block}
+.hbubble .hstar svg{width:100%;height:100%;display:block}
+@keyframes hbub{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.hbubble{right:10px !important;top:84px !important}
+.hbubble::after{right:auto !important;left:50% !important;top:-7px !important;margin:0 0 0 -6px !important;border:6px solid transparent !important;border-bottom:8px solid #fff !important;border-top:0 !important}
