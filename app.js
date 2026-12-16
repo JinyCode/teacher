@@ -308,8 +308,11 @@ function bogeonText(u){
 function bogeonBadge(sid,ym){const u=bogeonUse(sid,ym);if(!u.units)return '';const full=u.units>=BOGEON_LIMIT;const over=u.units>BOGEON_LIMIT;return `<span class="tag" style="background:${full?'#FFC0C8':'#FDEBF3'};color:#B0476A">🩷 ${over?'한도 초과 ⚠️':u.abs?'결석 사용':u.late+'/'+BOGEON_LIMIT}</span>`}
 function eventsOn(d){return S.events.filter(e=>e.date<=d&&(e.endDate||e.date)>=d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
 const HOME_ART='<svg class="hart" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"><ellipse cx="46" cy="86" rx="30" ry="4" fill="#6E56B0" opacity=".12"/><rect x="22" y="16" width="50" height="64" rx="10" fill="#fff" stroke="#6E56B0" stroke-width="3"/><rect x="18" y="12" width="50" height="66" rx="10" fill="#B9A3F0" stroke="#6E56B0" stroke-width="3"/><path d="M18 22a10 10 0 0 1 10-10h4v66h-4a10 10 0 0 1-10-10z" fill="#9E86E3"/><path d="M18 22a10 10 0 0 1 10-10h40" fill="none" stroke="#6E56B0" stroke-width="3" stroke-linecap="round"/><g fill="#fff" stroke="#6E56B0" stroke-width="2"><circle cx="25" cy="26" r="2.6"/><circle cx="25" cy="45" r="2.6"/><circle cx="25" cy="64" r="2.6"/></g><rect x="37" y="24" width="24" height="15" rx="5" fill="#fff" stroke="#6E56B0" stroke-width="2.4"/><path d="M42 31.5h14" stroke="#C9B6F0" stroke-width="2.4" stroke-linecap="round"/><path d="M49 63s-8-4.6-8-10a4.2 4.2 0 0 1 8-1.8 4.2 4.2 0 0 1 8 1.8c0 5.4-8 10-8 10z" fill="#F7B6CF" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><path d="M58 78v10l3.5-3 3.5 3V78" fill="#F38FB4" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><g transform="rotate(32 78 50)"><rect x="74" y="26" width="9" height="40" rx="2.5" fill="#FFE58F" stroke="#6E56B0" stroke-width="2.4"/><rect x="74" y="26" width="9" height="6" rx="2.5" fill="#F7B6CF" stroke="#6E56B0" stroke-width="2.4"/><path d="M74 66l4.5 9 4.5-9z" fill="#FFE4D1" stroke="#6E56B0" stroke-width="2.4" stroke-linejoin="round"/><path d="M77.2 71.5l1.3 3.5 1.3-3.5z" fill="#6E56B0"/></g><path d="M80 8l1.6 4.4L86 14l-4.4 1.6L80 20l-1.6-4.4L74 14l4.4-1.6z" fill="#FFE58F" stroke="#6E56B0" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="40" r="2.4" fill="#F7B6CF"/><circle cx="88" cy="30" r="1.8" fill="#fff"/></svg>';
+let HOME_D=null;
+function homeGoDate(){pickDate(HOME_D||baseDay(),v=>{HOME_D=v&&v!==baseDay()?v:null;HCK_OPEN=false;render();window.scrollTo(0,0)},{title:'홈에서 볼 날짜'})}
+function homeToday(){HOME_D=null;render();window.scrollTo(0,0)}
 function viewHome(){
-  const t=baseDay();const W=dayWord(t);ensureDay(t);
+  const t=HOME_D||baseDay();const W=dayWord(t);ensureDay(t);const other=!!HOME_D;
   const cl=S.checklists[t];const all=[...cl.jo,...cl.jong].filter(x=>!x.post);const done=all.filter(x=>x.done).length;
   const pct=all.length?Math.round(done/all.length*100):0;
   const evs=eventsOn(t);
@@ -318,16 +321,16 @@ function viewHome(){
   const dls=S.events.filter(e=>e.cat==='마감'&&(e.endDate||e.date)>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
   const ACT=activeStudents();
   const subs=S.submissions.filter(s=>ACT.length&&!s.closed&&subStat(s).missing.length);
-  const d=parse(t);const shifted=t!==today();
-  const greet=shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
+  const d=parse(t);const shifted=!other&&t!==today();
+  const greet=other?(t<today()?`${-diff(today(),t)}일 전 기록이에요 📖`:`${dday(t)} · 미리 준비해요 🌱`):shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
   <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><div class="big">${kdate(t)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
-    <div class="hicons"><button onclick="openTTSheet('${t}')"><span>🕘</span>시간표</button><button onclick="calSel='${t}';go('cal')"><span>📅</span>달력</button><button onclick="go('more','submit')"><span>📮</span>제출물</button></div></div>
+    <div class="hicons"><button onclick="homeGoDate()"><span>📅</span>달력</button><button onclick="openSubSum()"><span>📮</span>제출물</button>${other?`<button class="htoday" onclick="homeToday()"><span>☀️</span>오늘로</button>`:''}</div></div>
 
   ${homeTT(t)}
-  ${homeAlert(t)}
+  ${other?'':homeAlert(t)}
   ${homeAttSum(t)}
   ${homeChk(t)}
   ${homeTasks(t)}
@@ -1714,7 +1717,7 @@ function homeTT(t){
   const isT=t===today();const cp=isT?curPeriod(t):0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
   const st=i=>{const x=hm(rows[i].time);return x?x[0]:null};const en=i=>{const x=hm(rows[i].time);return x&&x[1]?x[1]:null};
   let head='';
-  if(!isT)head=`<b>${dayWord(t)} 시간표</b>`;
+  if(!isT||!rows.some((r,i)=>st(i)!=null))head=`<b>${isT?'오늘':dayWord(t)} 시간표</b>`;
   else if(cp){const [a,b]=splitSubj(rows[cp-1].cls.now);head=`<span class="htt-live">● ${cp}교시</span><b>${esc(a||'수업 없음')}</b>${b?`<small>${esc(b)}</small>`:''}${en(cp-1)!=null?`<small class="htt-end">~${m2t(en(cp-1))}</small>`:''}`}
   else{let nx=-1;for(let i=0;i<rows.length;i++){if(st(i)!=null&&st(i)>m&&rows[i].cls.now){nx=i;break}}
     if(nx>=0){const [a]=splitSubj(rows[nx].cls.now);const lunch=nx===4&&m>=(en(3)||0);head=`<span class="htt-live soft">${m<(st(0)||0)?'수업 전':lunch?'🍚 점심시간':'쉬는 시간'}</span><b>다음 ${nx+1}교시 ${esc(a)}</b><small class="htt-end">${m2t(st(nx))}</small>`}
@@ -1733,14 +1736,13 @@ function inClassTime(){
 }
 function homeAttSum(t){
   const ACT=activeStudents();const W=dayWord(t);
-  if(!ACT.length)return `<div class="card"><h3>📒 ${W} 출결</h3><div class="empty">학생 탭에서 학생을 먼저 등록해 주세요</div></div>`;
+  if(!ACT.length)return `<div class="card hatt2" onclick="go('att')"><b>📒 출결</b><span class="muted">학생 탭에서 학생을 먼저 등록해 주세요</span></div>`;
   const att=Object.entries(S.attendance[t]||{}).sort((a,b)=>(+(stu(a[0])?.no)||99)-(+(stu(b[0])?.no)||99));
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   const kinds=KINDS.map(k=>[k,att.filter(([,r])=>r.kind===k).length]).filter(x=>x[1]);
-  return `<div class="card hatt">
-    <div class="hatt-h"><h3>📒 ${W} 출결</h3><span class="hatt-n">재적 ${ACT.length}</span><button class="btn sm" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋ 출결</button></div>
-    <div class="hatt-s"><span class="hs ok"><b>${ACT.length-absN}</b>출석</span>${kinds.map(([k,n])=>`<span class="hs k${KINDS.indexOf(k)}"><b>${n}</b>${k}</span>`).join('')}${!att.length?'<span class="hs all">전원 출석 🎉</span>':''}</div>
-    ${att.length?`<div class="hatt-l">${att.map(([sid,r])=>{const c=REASONS[r.reason]||REASONS['기타'];const pt=periodText(r);return `<button style="background:${c.bg};color:${c.fg}" onclick="attDate='${t}';ATT_FROM_PICKER=false;openAtt('${sid}')"><b>${esc(sname(sid))}</b> ${r.trip?'체험':r.reason}${r.bogeon?'(보건)':''} ${r.kind}${pt&&r.kind!=='결석'?` · ${esc(pt.replace(/ ?(지각|조퇴|결과)$/,''))}`:''}${isPending(r)?' 📎':''}</button>`}).join('')}</div>`:''}
+  return `<div class="card hatt2">
+    <div class="ha2-top" onclick="attDate='${t}';go('att')"><b>📒 ${W==='오늘'?'오늘':kdate(t,false)} 출결</b><span class="ha2-n"><em class="ok">출석 ${ACT.length-absN}</em>${kinds.map(([k,n])=>`<em class="k${KINDS.indexOf(k)}">${k} ${n}</em>`).join('')}</span></div>
+    <div class="ha2-l">${att.length?att.map(([sid,r])=>{const c=REASONS[r.reason]||REASONS['기타'];return `<button style="color:${c.fg}" onclick="attDate='${t}';ATT_FROM_PICKER=false;openAtt('${sid}')"><b>${esc(stu(sid)?.name||'')}</b>${r.trip?'체험':r.reason}${r.kind}</button>`}).join(''):'<span class="ha2-all">전원 출석 🎉</span>'}<button class="ha2-add" onclick="attDate='${t}';go('att');setTimeout(openStudentPicker,30)">＋</button></div>
   </div>`;
 }
 /* 조·종례 안의 조회 지각 · 청소 대기 버튼 */
@@ -1765,8 +1767,11 @@ function chkOpenList(key,d){
   });
   return h||`<div class="empty" style="padding:10px 0">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
 }
+let HCK_OPEN=false;
 function homeChk(t){
-  const ph=chkPhase();const cls=false;
+  const ph=t===baseDay()?chkPhase():null;const cls=false;
+  if(!ph&&!HCK_OPEN){const c=ensureDay(t);const L=k=>c[k].filter(i=>!i.post);const left=k=>L(k).filter(i=>!i.done).length;const late=lateList(t).length;const q=new Set(cleanQueue().map(x=>x.sid)).size;
+    return `<div class="card hck fold" onclick="HCK_OPEN=true;render()"><div class="hckf"><b>📝 조·종례</b><span class="hckf-s"><em>☀️ 조회 ${left('jo')?left('jo')+'개 남음':'✓'}</em><em>🌙 종례 ${left('jong')?left('jong')+'개 남음':'✓'}</em>${late?`<em class="w">⏰ ${late}</em>`:''}${q?`<em class="g">🧹 ${q}</em>`:''}</span><span class="tbarrow">▾</span></div></div>`}
   const cl=ensureDay(t);const cnt=x=>{const L=cl[x].filter(i=>!i.post);return `${L.filter(i=>i.done).length}/${L.length}`};
   const head=(k,now)=>`<div class="hck-h ${k}"><span>${k==='jo'?'☀️ 조회':'🌙 종례'}</span><small>${cnt(k)}</small>${now?'<span class="nowtag">지금</span>':''}</div>`;
   let body,mode;
@@ -1775,7 +1780,7 @@ function homeChk(t){
   else{const auto=new Date().getHours()<12&&t===today()?'jo':t===today()?'jong':'jo';const k=HC_TAB||auto;mode='';
     body=`<div class="seg2 small" style="margin:0 0 4px"><button class="${k==='jo'?'on':''}" onclick="HC_TAB='jo';render()">☀️ 조회 <small>${cnt('jo')}</small></button><button class="${k==='jong'?'on':''}" onclick="HC_TAB='jong';render()">🌙 종례 <small>${cnt('jong')}</small></button></div>${chkGroups(k,t,false)}${chkAddLine(k,t)}`}
   return `<div class="card hck ${ph?'phase '+ph:''}">
-    <div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">📝 조·종례</h3>${mode?`<span class="tbsum">${mode}</span>`:''}<button class="btn soft sm" style="margin-left:auto" onclick="chkDate='${t}';go('check')">전체 ›</button></div>
+    <div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">📝 조·종례</h3>${mode?`<span class="tbsum">${mode}</span>`:''}<button class="btn soft sm" style="margin-left:auto" onclick="chkDate='${t}';go('check')">전체 ›</button>${!ph?`<button class="btn soft sm" onclick="HCK_OPEN=false;render()" title="접기">▴</button>`:''}</div>
     ${lateCleanBtns(t)}
     ${body}
   </div>`;
@@ -1791,6 +1796,16 @@ function homeTasks(t){
     ${groups.length?groups.map(g=>`<div class="tkg" style="--gc:${g.info.color};--gb:${g.info.bg};--gf:${g.info.fg}"><div class="tkgh"><span>${g.info.e} ${g.info.label}</span><small>${g.items.filter(k=>k.done).length}/${g.items.length}</small></div>${g.items.map(k=>taskItem(k,false,true)).join('')}</div>`).join(''):`<div class="empty" style="padding:10px 0">${W} 업무가 없어요 ☕</div>`}
     ${late.length?`<button class="tklate" onclick="setCalMode('list');go('cal')">⏳ 밀린 업무 ${late.length}개 · 달력에서 보기 ›</button>`:''}
   </div>`;
+}
+/* 홈: 📮 제출물 요약 창 */
+function openSubSum(){
+  const all=(S.submissions||[]).filter(x=>!x.closed);
+  const open=all.filter(x=>subStat(x).missing.length).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const fin=all.filter(x=>!subStat(x).missing.length);
+  openModal(`<h2>📮 제출물 요약</h2><div class="muted">걷는 중 ${open.length}개${fin.length?` · 다 걷음 ${fin.length}개`:''}</div>
+    ${open.length?open.map(x=>{const st=subStat(x);return `<button class="subrow" onclick="openSubmit('${x.id}')"><div class="row" style="gap:6px"><b style="flex:1;text-align:left">${esc(x.title)}</b>${subDdayTag(x)}<span class="subn">${st.done.length}/${st.total}</span></div><div class="prog"><i style="width:${st.pct}%"></i></div><div class="submiss">미제출 ${st.missing.length}명 · ${st.missing.slice(0,6).map(a=>esc(a.name)).join(', ')}${st.missing.length>6?' 외':''}</div></button>`}).join(''):'<div class="empty" style="padding:18px">걷고 있는 제출물이 없어요 ✨</div>'}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn soft" style="flex:1" onclick="editSubmit()">＋ 새 제출물</button><button class="btn soft" style="flex:1" onclick="closeModal();go('more','submit')">전체 보기 ›</button></div>
+    <button class="btn full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 /* 조·종례 탭: 📮 제출물 체크 */
 function subCheckCard(){

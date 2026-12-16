@@ -866,3 +866,24 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .htt-c.now small,.htt-c.now b,.htt-c.now i{color:#fff}
 .htt-c.past{opacity:.45}
 .htt-c.sw::after{content:'교체';position:absolute;top:-6px;right:-2px;font-size:9px;background:#FFE58F;color:#6B5212;border-radius:6px;padding:0 4px}
+/* 홈: 더 간단한 출결 · 접힌 조·종례 · 오늘로 */
+.hatt2{padding:12px 14px}
+.ha2-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer}
+.ha2-top>b{font-family:'Jua',sans-serif;font-weight:normal;font-size:16px;color:var(--p5)}
+.ha2-n{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+.ha2-n em{font-style:normal;font-size:12px;border-radius:9px;padding:2px 8px;background:var(--p0);color:var(--p5)}
+.ha2-n em.ok{background:#E6F7F0;color:#2F6B57}
+.ha2-n em.k0{background:#FFF0F2;color:#B0476A}.ha2-n em.k1{background:#FFF3E4;color:#A0622A}.ha2-n em.k2{background:#E9F2FC;color:#3F6FA8}
+.ha2-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-size:13px}
+.ha2-l button{border:0;background:none;padding:2px 0;font-size:12.5px;cursor:pointer}
+.ha2-l button b{color:#3B3447;margin-right:3px}
+.ha2-all{color:var(--sub);font-size:13px}
+.ha2-l .ha2-add{margin-left:auto;width:28px;height:28px;border-radius:10px;background:var(--p0);color:var(--p5);font-size:16px;padding:0}
+.hck.fold{padding:13px 14px;cursor:pointer}
+.hckf{display:flex;align-items:center;gap:8px}
+.hckf>b{font-family:'Jua',sans-serif;font-weight:normal;font-size:16px;color:var(--p5);white-space:nowrap}
+.hckf-s{display:flex;flex-wrap:wrap;gap:5px;flex:1;justify-content:flex-end}
+.hckf-s em{font-style:normal;font-size:12px;background:var(--p0);color:var(--p5);border-radius:9px;padding:2px 8px}
+.hckf-s em.w{background:#FFF3E4;color:#A0622A}.hckf-s em.g{background:#E6F7F0;color:#2F6B57}
+.hckf .tbarrow{color:var(--p3)}
+.hicons .htoday{background:#FFE58F !important;color:#6B5212 !important}
