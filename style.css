@@ -1266,3 +1266,9 @@ html[data-theme="yellow"] .card{border:0}
 html.widget .calfab{display:none !important}
 html[data-theme="yellow"] .hello.slim{padding-bottom:16px}
 .mcal{margin-bottom:84px}
+/* 토끼 테마: 연노랑 바탕 */
+html[data-theme="yellow"] body{background-color:#FFFDF0}
+html[data-theme="yellow"]{--p1:#FFFDF0;--hdr:rgba(255,253,240,.93);--l-gl:#FFF8D6}
+html[data-theme="yellow"] .hello{background:linear-gradient(135deg,#FFFBE3 0%,#FFF3C4 100%);border:1.5px solid #FFEBA6}
+html[data-theme="yellow"] .hello,html[data-theme="yellow"] .hello .hclock{color:#6E4A1E}
+html[data-theme="yellow"] nav.bottom button.on{background:#FFF4C7}
