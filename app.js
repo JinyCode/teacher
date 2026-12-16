@@ -969,15 +969,34 @@ function parseHakDate(str){
 }
 function openHakBulk(){
   openModal(`<h2>📋 학사일정 한 번에 등록</h2>
-    <p class="muted">한 줄에 하나씩 "날짜 일정이름" 으로 적어요. 기간은 ~ 로 이어요.<br>3~12월은 올해, 1~2월은 다음 해로 들어가요.</p>
+    <div class="hakx"><div class="hakx-t">📥 엑셀로 한 번에 넣기</div>
+      <div class="row" style="gap:8px"><a class="btn soft sm" style="flex:1;text-decoration:none;text-align:center" href="./templates/학사일정_양식.xlsx" download="학사일정_양식.xlsx">📄 양식 받기</a><label class="btn sm" style="flex:1;text-align:center;cursor:pointer">📤 엑셀 파일 올리기<input type="file" accept=".xlsx,.xls,.csv,.ods" style="display:none" onchange="hakFile(this)"></label></div>
+      <div id="imp_st" class="muted" style="font-size:12.5px;margin-top:6px"></div></div>
+    <p class="muted">또는 한 줄에 하나씩 "날짜 일정이름" 으로 적어요. 기간은 ~ 로 이어요.<br>3~12월은 올해, 1~2월은 다음 해로 들어가요.</p>
     <textarea id="hak_bulk" rows="9" placeholder="12/22~12/24 2학기 기말고사&#10;12/31 방학식&#10;1/2 겨울방학 보충수업 시작&#10;3/2 2027학년도 입학식"></textarea>
     <div id="hak_prev" class="muted" style="margin-top:8px"></div>
     <div class="row" style="margin-top:14px;gap:10px"><button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn soft" style="flex:1" onclick="hakPreview()">미리보기</button><button class="btn" style="flex:2" onclick="saveHakBulk()">등록</button></div>`);
 }
+async function hakFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  try{
+    const {rows}=await fileRows(f);
+    let hi=rows.findIndex(r=>r.some(c=>/시작|날짜|일자/.test(c))&&r.some(c=>/일정|행사|내용|이름/.test(c)));
+    let cS=0,cE=1,cT=2;
+    if(hi>=0){const h=rows[hi];cS=h.findIndex(c=>/시작|날짜|일자/.test(c));cE=h.findIndex(c=>/종료|끝/.test(c));cT=h.findIndex(c=>/일정|행사|내용|이름/.test(c))}
+    const d2=v=>{v=String(v||'').trim();if(!v)return '';const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];return y+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')}return v.replace(/\s+/g,'')};
+    const lines=[];
+    rows.slice(hi+1).forEach(r=>{const a=d2(r[cS]),t=String(r[cT]??'').trim();if(!a||!t)return;const b=cE>=0?d2(r[cE]):'';lines.push(a+(b&&b!==a?'~'+b:'')+' '+t)});
+    if(!lines.length){impStep('읽을 수 있는 일정이 없어요. 양식의 시작일·일정 이름 칸을 확인해 주세요.',0);return}
+    const ta=document.getElementById('hak_bulk');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+lines.join('\n');
+    impStep(`✓ ${f.name}에서 ${lines.length}줄을 읽었어요. 아래 미리보기를 확인하고 [등록]을 눌러 주세요.`,1);hakPreview();
+  }catch(e){impStep('파일을 읽지 못했어요: '+esc(e.message||e),0)}
+  inp.value='';
+}
 function hakParse(){
   return document.getElementById('hak_bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
     const m=l.match(/^((?:\d{4}[-./])?\d{1,2}\s*[\/.월-]\s*\d{1,2}\s*일?)(?:\s*[~∼-]\s*((?:\d{4}[-./])?(?:\d{1,2}\s*[\/.월-]\s*)?\d{1,2}\s*일?))?\s+(.+)$/);if(!m)return {bad:l};
-    const a=parseHakDate(m[1]);let b=m[2]?parseHakDate(m[2].includes('/')||m[2].includes('.')||m[2].includes('월')?m[2]:(m[1].split(/[\/.월-]/)[0]+'/'+m[2])):'';
+    const a=parseHakDate(m[1]);let b=m[2]?parseHakDate(/[\/.월]|\d{4}-|-\d/.test(m[2])?m[2]:(m[1].split(/[\/.월-]/)[0]+'/'+m[2])):'';
     if(!a)return {bad:l};if(b&&b<a)b='';return {date:a,endDate:b||'',title:m[3].trim()};
   });
 }
@@ -986,8 +1005,10 @@ function saveHakBulk(){
   const r=hakParse();const ok=r.filter(x=>!x.bad);const bad=r.filter(x=>x.bad);
   if(!ok.length){hakPreview();toast('읽을 수 있는 줄이 없어요');return}
   if(bad.length&&!confirm(`${bad.length}줄은 날짜를 읽지 못했어요. 나머지 ${ok.length}개만 등록할까요?`)){hakPreview();return}
-  ok.forEach(x=>S.events.push({id:uid(),title:x.title,date:x.date,endDate:x.endDate,time:'',cat:'학사',memo:''}));
-  save();toast(`학사일정 ${ok.length}개를 등록했어요 🏫`);closeModal();
+  const dup=x=>S.events.some(e=>e.cat==='학사'&&e.date===x.date&&e.title===x.title);
+  const add=ok.filter(x=>!dup(x));
+  add.forEach(x=>S.events.push({id:uid(),title:x.title,date:x.date,endDate:x.endDate,time:'',cat:'학사',memo:''}));
+  save();toast(`학사일정 ${add.length}개를 등록했어요 🏫`+(ok.length-add.length?` (이미 있는 ${ok.length-add.length}개는 건너뜀)`:''));closeModal();
 }
 function addChooser(){
   openModal(`<h2>${kdate(calSel)}</h2><p class="muted">무엇을 추가할까요?</p>
@@ -1280,12 +1301,12 @@ function viewMore(){
       ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인']]],
     ['🕘','시간표 관리','우리반·내 수업·교체',[
       ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
-      ['ttimport','📥','시간표 가져오기','사진·엑셀·PDF']]],
+      ['ttimport','📥','시간표 가져오기','사진·엑셀·PDF'],['hakimport','🏫','학사일정 가져오기','엑셀 양식']]],
     ['⚙️','앱 설정','알림·테마·연동',[
       ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
       ['settings','⚙️','설정','테마·비밀번호·연동·백업']]]
   ];
-  const tile=t=>`<button class="tile" onclick="${t[0]==='ttimport'?"openImport('tt')":`go('more','${t[0]}')`}"><div class="e">${TILE_IC[t[0]]||`<span style="font-size:30px">${t[1]}</span>`}</div><div class="t">${t[2]}</div><div class="d">${t[3]}</div></button>`;
+  const tile=t=>`<button class="tile" onclick="${t[0]==='ttimport'?"openImport('tt')":t[0]==='hakimport'?'openHakBulk()':`go('more','${t[0]}')`}"><div class="e">${TILE_IC[t[0]]||`<span style="font-size:30px">${t[1]}</span>`}</div><div class="t">${t[2]}</div><div class="d">${t[3]}</div></button>`;
   return G.map(([e,t,d,L])=>`<div class="msec">${e} ${t} <small>${d}</small></div><div class="tiles">${L.map(tile).join('')}</div>`).join('');
 }
 

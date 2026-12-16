@@ -1285,3 +1285,6 @@ html[data-theme="yellow"] .mc.sel,html[data-theme="yellow"] .mc.sel.hak{backgrou
 .hakbar .alist span.now{opacity:1;font-weight:600}
 .hakbar .alist span i{font-style:normal;font-size:11px;background:#fff;border-radius:999px;padding:0 6px;margin-right:2px;color:var(--p5)}
 .hakbar .alist span small{font-size:11px;opacity:.75}
+.hakx{background:var(--p1);border:1.5px dashed var(--l-bd2);border-radius:16px;padding:10px 12px;margin:6px 0 10px}
+.hakx-t{font-family:'Jua',sans-serif;color:var(--p5);margin-bottom:8px}
+#imp_st .impbar{height:6px;border-radius:99px;background:var(--l-bd);overflow:hidden;margin-bottom:4px}#imp_st .impbar i{display:block;height:100%;background:var(--p4)}
