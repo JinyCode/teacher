@@ -105,6 +105,7 @@ let M={}; // 모달 임시 상태
 const QS=new URLSearchParams(location.search);
 const WIDGET=QS.get('widget')==='1';
 if(WIDGET)document.documentElement.classList.add('widget');
+else{try{if(!window.name||window.name!=='hr_app')window.name='hr_app'}catch(e){}}
 /* ========== 잠금 화면 ========== */
 let pin='';
 (function initLock(){
@@ -2558,13 +2559,19 @@ function renderWidget(){
   m.innerHTML=viewWidget();
 }
 function wgOpenApp(){
-  // 항상 위 창(PiP) 안: 앱 창을 앞으로 가져오고 위젯은 닫기
-  try{if(window.parent!==window&&typeof window.parent.hrOpenApp==='function'){window.parent.hrOpenApp();return}}catch(e){}
-  // 일반 창(팝업): 앱 창을 앞으로, 위젯 창은 닫기
-  try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(e){}
-  if(window.top!==window){window.open('./','_blank');try{window.top.close()}catch(e){}return}
+  const inPip=window.parent!==window;const popup=!!window.opener;
   // 휴대폰 바로가기로 연 위젯: 같은 창이 앱으로 바뀌어요
-  location.replace('./');
+  if(!inPip&&!popup){location.replace('./');return}
+  // 컴퓨터: 이름 붙인 앱 창(hr_app)을 찾아 앞으로 가져오고, 없으면 새로 열어요
+  let w=null;try{w=window.open('','hr_app')}catch(e){}
+  if(w){try{if(!w.location.href||w.location.href==='about:blank')w.location.href=new URL('./',location.href).href}catch(e){}try{w.focus()}catch(e){}}
+  else{try{window.open(new URL('./',location.href).href,'_blank')}catch(e){}}
+  // 그다음 위젯 닫기
+  setTimeout(()=>{
+    try{if(inPip&&typeof window.parent.hrCloseWidget==='function'){window.parent.hrCloseWidget();return}}catch(e){}
+    try{if(inPip){window.top.close();return}}catch(e){}
+    try{window.close()}catch(e){}
+  },120);
 }
 if(WIDGET){setInterval(()=>{if(document.getElementById('lock').style.display==='none')render()},60000)}
 /* 같은 기기의 다른 창(위젯·앱)에서 바꾼 기록을 바로 반영 */
@@ -2581,6 +2588,7 @@ async function openWidgetWin(plain){
       const pw=await documentPictureInPicture.requestWindow({width:340,height:560});
       pw.document.body.style.margin='0';
       pw.hrOpenApp=()=>{try{window.focus()}catch(e){}pw.close()};
+      pw.hrCloseWidget=()=>{try{pw.close()}catch(e){}};
       const f=pw.document.createElement('iframe');f.src=url;f.style.cssText='border:0;width:100vw;height:100vh;display:block';
       pw.document.body.appendChild(f);toast('위젯을 띄웠어요 · 다른 창 위에 계속 떠 있어요');return;
     }catch(e){}
