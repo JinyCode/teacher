@@ -1183,3 +1183,36 @@ html[data-theme="blue"] .card h3,html[data-theme="ivory"] .card h3{color:var(--p
 html[data-theme="yellow"] .hello .hclock{color:#6B5220}
 html[data-theme]:not([data-theme="purple"]) .hello.slim{padding-bottom:30px}
 html[data-theme="ivory"] body{background-size:170px 170px}
+
+/* ===== 토끼 테마 (예전 노랑 자리) ===== */
+html[data-theme="yellow"]{--p0:#FFFFFF;--p1:#FFFAF5;--p2:#FFEBDD;--p3:#FFC3A0;--p4:#F59E72;--p5:#C2643A;--text:#5A4636;--sub:#9E887A;
+  --l-bd:#F6E3D6;--l-bd2:#F1D6C4;--l-0:#FFF3EA;--l-00:#FFF1E6;--l-gl:#FFEFE4;--l-gl2:#E6F5EC;--l-a1:#FFC3A0;--l-a2:#FFD3B8;--l-a3:#F59E72;--l-a4:#E58A5C;
+  --l-ink2:#7A4426;--l-hero2:#E3F4E9;--l-jong:#FFF5EE;--l-dash:#F6E6DA;--l-mute:#DDC2B0;--l-x:#DCC6B6;--l-x2:#EEDFD4;--ink-rgb:194,100,58;--sh-rgb:230,170,140;--hdr:rgba(255,250,245,.93)}
+html[data-theme="yellow"] body{background-color:#FFFAF5;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Cg%20transform%3D%22translate%2828%2034%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M-2-9q-4-7-1-10%202%204%203%207M1-9q2-8%206-8-1%205-4%208%22%20fill%3D%22%23CDEBD8%22%20stroke%3D%22%23B5DDC4%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-5-9h10c1%200%201%202%20.5%203L1%2014c-.4%201-1.6%201-2%200L-5.5-6c-.5-1-.5-3%20.5-3z%22%20fill%3D%22%23FFD8BF%22%20stroke%3D%22%23F0B999%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3-3h3M-1%203h2.5%22%20stroke%3D%22%23F0B999%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28110%20104%29%22%3E%3Ccircle%20cx%3D%22-2.2%22%20cy%3D%22-2.2%22%20r%3D%222.4200000000000004%22%20fill%3D%22%23D7F0E0%22/%3E%3Ccircle%20cx%3D%222.2%22%20cy%3D%22-2.2%22%20r%3D%222.4200000000000004%22%20fill%3D%22%23D7F0E0%22/%3E%3Ccircle%20cx%3D%22-2.2%22%20cy%3D%222.2%22%20r%3D%222.4200000000000004%22%20fill%3D%22%23D7F0E0%22/%3E%3Ccircle%20cx%3D%222.2%22%20cy%3D%222.2%22%20r%3D%222.4200000000000004%22%20fill%3D%22%23D7F0E0%22/%3E%3C/g%3E%3Cpath%20transform%3D%22translate%28110%2030%29%20scale%280.35%29%22%20d%3D%22M0%206C-3-1-10%200-10%205c0%205%206%208%2010%2011%204-3%2010-6%2010-11%200-5-7-6-10%201z%22%20fill%3D%22%23FFE0E8%22%20/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22112%22%20r%3D%222.4%22%20fill%3D%22%23FFE0E8%22/%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%2270%22%20r%3D%221.8%22%20fill%3D%22%23FFE3D3%22/%3E%3C/svg%3E")}
+html[data-theme="yellow"] .hello{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%2280%22%20viewBox%3D%220%200%20200%2080%22%3E%3Cpath%20d%3D%22M0%2074q20-12%2040%200t40%200%2040%200%2040%200%2040%200V80H0z%22%20fill%3D%22%23D9F1E2%22/%3E%3Cg%20transform%3D%22translate%28150%2050%29%20scale%281%29%22%3E%3Cpath%20d%3D%22M-2-9q-4-7-1-10%202%204%203%207M1-9q2-8%206-8-1%205-4%208%22%20fill%3D%22%238FD3A8%22%20stroke%3D%22%235FAE7E%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-5-9h10c1%200%201%202%20.5%203L1%2014c-.4%201-1.6%201-2%200L-5.5-6c-.5-1-.5-3%20.5-3z%22%20fill%3D%22%23FFA15C%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3-3h3M-1%203h2.5%22%20stroke%3D%22%23C2643A%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2860%2056%29%22%3E%3Ccircle%20cx%3D%22-2.6%22%20cy%3D%22-2.6%22%20r%3D%222.8600000000000003%22%20fill%3D%22%23A6DDBB%22/%3E%3Ccircle%20cx%3D%222.6%22%20cy%3D%22-2.6%22%20r%3D%222.8600000000000003%22%20fill%3D%22%23A6DDBB%22/%3E%3Ccircle%20cx%3D%22-2.6%22%20cy%3D%222.6%22%20r%3D%222.8600000000000003%22%20fill%3D%22%23A6DDBB%22/%3E%3Ccircle%20cx%3D%222.6%22%20cy%3D%222.6%22%20r%3D%222.8600000000000003%22%20fill%3D%22%23A6DDBB%22/%3E%3C/g%3E%3Cpath%20transform%3D%22translate%28110%2022%29%20scale%280.4%29%22%20d%3D%22M0%206C-3-1-10%200-10%205c0%205%206%208%2010%2011%204-3%2010-6%2010-11%200-5-7-6-10%201z%22%20fill%3D%22%23FFFFFF%22%20/%3E%3Cpath%20transform%3D%22translate%2830%2026%29%20scale%280.3%29%22%20d%3D%22M0%206C-3-1-10%200-10%205c0%205%206%208%2010%2011%204-3%2010-6%2010-11%200-5-7-6-10%201z%22%20fill%3D%22%23FFC7D4%22%20/%3E%3C/svg%3E") left bottom/auto 44px repeat-x,linear-gradient(135deg,#FFE1CF 0%,#FFF5EC 55%,#E3F4E9 100%)}
+html[data-theme="yellow"] .hello,html[data-theme="yellow"] .hello .hclock{color:#7A4426}
+html[data-theme="yellow"] .card h3{color:#C2643A}
+html[data-theme="yellow"] nav.bottom button.on{background:#FFEBDD}
+html[data-theme="yellow"] .btn:not(.soft):not(.warn):not(.mint):not(.pink){background:#F59E72;color:#fff;box-shadow:0 3px 0 #E0844F}
+html[data-theme="yellow"] .htt-c.now small,html[data-theme="yellow"] .htt-c.now b,html[data-theme="yellow"] .htt-c.now i{color:#fff}
+html[data-theme="yellow"] .wg-hero{color:#7A4426}
+/* ===== 하트 테마 가독성 ===== */
+html[data-theme="pink"]{--p2:#FFE1EA;--p3:#F48FAE;--p4:#E5618A;--p5:#C2365F;--text:#45293A;--sub:#8C6474;
+  --l-a1:#F7A3BD;--l-a3:#E8436B;--l-a4:#D53A61;--l-ink2:#8E2649;--l-mute:#D99AAE;--l-x:#D9AABA;--ink-rgb:194,54,95;--sh-rgb:229,97,138}
+html[data-theme="pink"] .hello{color:#7E1F42}
+html[data-theme="pink"] .hello .hclock{color:#8E2649}
+html[data-theme="pink"] .card h3{color:#C2365F}
+html[data-theme="pink"] .btn:not(.soft):not(.warn):not(.mint):not(.pink){background:#E5618A;color:#fff;box-shadow:0 3px 0 #C94A72}
+html[data-theme="pink"] nav.bottom button.on{background:#FFE1EA;color:#C2365F}
+html[data-theme="pink"] .muted{color:#8C6474}
+/* 달력 날짜 → 일과·업무·상담 고르기 */
+.cpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.cpk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px 12px;border-radius:18px;border:2px solid var(--cc);background:var(--cb);cursor:pointer}
+.cpk span{width:46px;height:46px;display:block}.cpk span svg{width:100%;height:100%;display:block}
+.cpk b{font-family:'Jua',sans-serif;font-weight:normal;font-size:16px;color:var(--ci)}
+.cpk small{font-size:11.5px;color:var(--ci);opacity:.8}
+.cpk:active{transform:scale(.96)}
+.cpk-md{--cc:#F2CF7A;--cb:#FFF8DE;--ci:#8A6A12}
+.cpk-task{--cc:#7FCFB3;--cb:#E8F8F1;--ci:#2F6B57}
+.cpk-cs{--cc:#F2A7C8;--cb:#FFF0F6;--ci:#B0476A}
+.cahint2 span{display:block;text-align:center}
