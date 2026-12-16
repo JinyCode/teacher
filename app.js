@@ -93,7 +93,7 @@ function isActive(s){return !['전출','자퇴'].includes(s.status)}
 function activeStudents(){return sortedStudents().filter(isActive)}
 function statusTag(s){const st=s.status||'재학';if(st==='재학')return '';const c=STATUS[st];return `<span class="tag" style="background:${c.bg};color:${c.fg}">${st}${s.statusDate?' '+kdate(s.statusDate,false):''}</span>`}
 function stu(id){return S.students.find(s=>s.id===id)}
-function sname(id){const s=stu(id);return s?(s.no?s.no+'번 ':'')+s.name:'(삭제된 학생)'}
+function sname(id){if(typeof id==='string'&&id.startsWith('x:'))return id.slice(2)+' (기타)';const s=stu(id);return s?(s.no?s.no+'번 ':'')+s.name:'(삭제된 학생)'}
 
 /* ========== 화면 상태 ========== */
 let tab=['check','cal','att','more'].includes(new URLSearchParams(location.search).get('go'))?new URLSearchParams(location.search).get('go'):'home', sub=null;
@@ -722,7 +722,7 @@ let calMode=localStorage.getItem('hr_cal_mode')||'month', listFilter='all', list
 function setCalMode(m){calMode=m;localStorage.setItem('hr_cal_mode',m);render()}
 function viewCal(){
   const head=`<div class="seg2"><button class="${calMode==='month'?'on':''}" onclick="setCalMode('month')">📅 달력</button><button class="${calMode==='list'?'on':''}" onclick="setCalMode('list')">📋 목록</button></div>`;
-  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M19 15c-3-8 0-13 4-12 3 1 4 6 3 11M45 15c3-8 0-13-4-12-3 1-4 6-3 11" fill="var(--p3)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="35" r="25" fill="var(--p4)" stroke="#fff" stroke-width="3"/><path d="M32 24v20M22 34h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="16" cy="41" rx="3.6" ry="2.3" fill="#FFB3C8"/><ellipse cx="48" cy="41" rx="3.6" ry="2.3" fill="#FFB3C8"/><path d="M52 8l1.4 3.6 3.6 1.4-3.6 1.4L52 18l-1.4-3.6L47 13l3.6-1.4z" fill="#FFE08A"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
+  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="28" fill="var(--p4)"/><path d="M32 21v22M21 32h22" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
 }
 function calMonth(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
@@ -872,13 +872,13 @@ function taskItem(k,showDate,noCat){
     <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':(k.postPrev&&k.postPrev!==k.date?`<button class="x ppu" onclick="event.stopPropagation();unpostponeTask('${k.id}')" title="원래 날짜로 되돌리기">↩ 되돌리기</button>`:`<button class="x pp" onclick="event.stopPropagation();openPostpone('task','','${k.id}','${k.date}')" title="미루기">${PP_ICON}<span>미루기</span></button>`)}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}<button class="x trash" onclick="event.stopPropagation();delTaskNow('${k.id}')" title="삭제">🗑️</button></div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
-function evKind(cur){return `<div class="evkind"><button class="${cur==='ev'?'on':''}" onclick="${cur==='ev'?'':"swAddType('event')"}">📝 일정 쓰기</button><button class="${cur==='md'?'on':''}" onclick="${cur==='md'?'':"swAddType('md')"}">${stk('기타')} 일과 스티커</button></div>`}
+function evKind(cur){return `<div class="evkind"><button class="${cur==='ev'?'on':''}" onclick="${cur==='ev'?'':"swAddType('event',1)"}">📝 일정 쓰기</button><button class="${cur==='md'?'on':''}" onclick="${cur==='md'?'':"swAddType('md',1)"}">${stk('기타')} 일과 스티커</button></div>`}
 function addTypeSwitch(cur){
   if(ADD_LIMIT)return `<div class="seg2 small" style="margin:-2px 0 6px"><button class="${cur==='task'?'on':''}" onclick="swAddType('task')">📋 업무</button><button class="${cur==='counsel'?'on':''}" onclick="swAddType('counsel')">💬 상담</button></div>`;
   return `<div class="seg2 small" style="margin:-2px 0 6px"><button class="${cur==='task'?'on':''}" onclick="swAddType('task')">📋 업무</button><button class="${cur==='hak'||cur==='event'||cur==='md'?'on':''}" onclick="swAddType('event')">🗓️ 일정</button><button class="${cur==='counsel'?'on':''}" onclick="swAddType('counsel')">💬 상담</button></div>`;
 }
-function swAddType(t){
-  const title=(document.getElementById('tk_title')||document.getElementById('ev_title')||document.getElementById('md_name')||{}).value||'';
+function swAddType(t,fresh){
+  const title=fresh?'':(document.getElementById('tk_title')||document.getElementById('ev_title')||document.getElementById('md_name')||{}).value||'';
   const d=(document.getElementById('tk_date')||document.getElementById('ev_date')||document.getElementById('md_date')||document.getElementById('c_date')||{}).value||calSel;
   if(t==='task'){openTask(null,d);document.getElementById('tk_title').value=title}
   else if(t==='md'){openMyDay(d);if(title)document.getElementById('md_name').value=title}
@@ -1536,7 +1536,6 @@ function pCounsel(){
   </div>`;
 }
 function openCounsel(id,mode){
-  if(!S.students.length){toast('학생을 먼저 등록해 주세요');return}
   const c=id?S.counsel.find(x=>x.id===id):{date:today(),reqDate:today(),sid:counselFilter||'',status:mode==='req'?'예정':'완료'};
   const st=cStatus(c);
   if(!mode)mode=st==='예정'?'req':'rec';
@@ -1551,7 +1550,8 @@ function openCounsel(id,mode){
     <label class="lb">후속 조치 (선택)</label><input id="c_follow" value="${esc(c.follow||'')}" placeholder="예: 보호자 통화, 2주 후 재상담">
     <label class="row" style="gap:10px;padding:8px 0 0"><input type="checkbox" id="c_fdone" style="width:22px;height:22px" ${c.followDone?'checked':''}> 후속 조치 완료</label></div>`;
   openModal(`${!id&&mode==='req'?addTypeSwitch('counsel'):'<h2>'+title+'</h2>'}
-    <label class="lb">학생</label><select id="c_sid">${sortedStudents().filter(s=>isActive(s)||s.id===c.sid).map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}</select>
+    <label class="lb">학생</label><select id="c_sid" onchange="document.getElementById('c_obox').style.display=this.value==='__x'?'':'none'">${sortedStudents().filter(s=>isActive(s)||s.id===c.sid).map(s=>`<option value="${s.id}" ${c.sid===s.id?'selected':''}>${esc(sname(s.id))}</option>`).join('')}<option value="__x" ${String(c.sid||'').startsWith('x:')||!activeStudents().length?'selected':''}>✏️ 기타 (우리 반이 아닌 학생)</option></select>
+    <div id="c_obox" style="display:${String(c.sid||'').startsWith('x:')||!activeStudents().length?'':'none'}"><input id="c_oname" value="${esc(String(c.sid||'').startsWith('x:')?c.sid.slice(2):'')}" placeholder="학생 이름·반 (예: 2-3 김하늘)" maxlength="30" style="margin-top:8px"></div>
     <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">상담 날짜</label>${dateField('c_date',c.date)}</div>
       <div style="flex:1"><label class="lb">신청한 날</label>${dateField('c_req',c.reqDate||'',true)}</div></div>
     <label class="lb">🕘 시간 <span style="font-size:11px">(누르면 고르고, 한 번 더 누르면 빼요)</span></label><div class="cslots" id="c_slots"></div>
@@ -1564,7 +1564,9 @@ function openCounsel(id,mode){
 }
 function saveCounsel(close){
   const date=document.getElementById('c_date').value||today();
-  const data={sid:document.getElementById('c_sid').value,date,reqDate:document.getElementById('c_req').value,
+  let sid=document.getElementById('c_sid').value;
+  if(sid==='__x'){const on=document.getElementById('c_oname').value.trim();if(!on){toast('학생 이름을 적어 주세요');return false}sid='x:'+on}
+  const data={sid,date,reqDate:document.getElementById('c_req').value,
     slot:M.cslot||'',tdet:document.getElementById('c_tdet').value.trim(),tcats:[...(M.tcats||[])],tnote:document.getElementById('c_topic').value.trim()};
   data.time=[data.slot,data.tdet].filter(Boolean).join(' ');
   data.topic=[data.tcats.join('·'),data.tnote].filter(Boolean).join(' · ');
