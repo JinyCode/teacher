@@ -1003,3 +1003,11 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .ppopts button small{font-size:11.5px;color:var(--sub)}
 .ppopts button:active{background:var(--p0)}
 .lcb{white-space:nowrap;min-width:0}.lcb span{font-size:15px !important}
+/* 헤더 담임 수첩 아이콘 · 날짜 달력 아이콘 · 작은 오늘로 */
+#htitle{display:flex;align-items:center;gap:6px}
+.hico-w{width:34px;height:34px;display:inline-block;flex:none;margin:-4px 0 -4px -4px}
+.hico{width:100%;height:100%;display:block}
+.hello .hdcal{background:rgba(255,255,255,.9) !important;border-radius:9px !important;padding:3px !important;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(110,86,176,.2)}
+.hello .hdcal svg{width:20px;height:20px}
+.hicons .htoday{padding:4px 10px 4px 7px !important;font-size:12.5px !important;gap:3px !important;border-radius:11px !important}
+.hicons .htoday .hstar{width:17px !important;height:17px !important;margin:0 !important}
