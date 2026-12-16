@@ -7,6 +7,7 @@ const SCHOOL_SVG=CAT_SVG;
 TILE_IC.monthdoc='<svg viewBox="0 0 40 40"><rect x="8" y="6" width="24" height="30" rx="5" fill="#FFF1B8" stroke="#6E56B0" stroke-width="2.2"/><rect x="14" y="3" width="12" height="7" rx="3" fill="#E6DDF8" stroke="#6E56B0" stroke-width="2"/><path d="M13 18l2 2 3.5-4M13 27l2 2 3.5-4" fill="none" stroke="#6E56B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 18h5M22 27h5" stroke="#F38FB4" stroke-width="2.4" stroke-linecap="round"/></svg>';
 TILE_IC.notif='<svg viewBox="0 0 40 40"><path d="M11 27V18a9 9 0 0 1 18 0v9l2.5 3h-23z" fill="#FFE58F" stroke="#6E56B0" stroke-width="2.2" stroke-linejoin="round"/><path d="M16.5 33a3.5 3.5 0 0 0 7 0" fill="none" stroke="#6E56B0" stroke-width="2.2" stroke-linecap="round"/><path d="M20 6v3" stroke="#6E56B0" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="20" r="1.2" fill="#6E56B0"/><circle cx="23.5" cy="20" r="1.2" fill="#6E56B0"/><path d="M18.6 23q1.4 1 2.8 0" fill="none" stroke="#6E56B0" stroke-width="1.5" stroke-linecap="round"/><path d="M32 9l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#F7B6CF"/></svg>';
 TILE_IC.timetable='<svg viewBox="0 0 40 40"><rect x="5" y="7" width="26" height="26" rx="6" fill="#E6DDF8" stroke="#6E56B0" stroke-width="2.2"/><path d="M5 15h26M14 15v18M22.5 15v18M5 24h26" stroke="#6E56B0" stroke-width="1.8"/><rect x="14.8" y="15.8" width="7" height="7.4" fill="#FAD4E4"/><circle cx="30" cy="29" r="7.5" fill="#FFF1B8" stroke="#6E56B0" stroke-width="2.2"/><path d="M30 25.5V29l2.4 1.6" fill="none" stroke="#6E56B0" stroke-width="2" stroke-linecap="round"/></svg>';
+TILE_IC.ttimport='<svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="23" rx="6" fill="#D3E6FA" stroke="#6E56B0" stroke-width="2.2"/><path d="M14 9l2.5-3.5h7L26 9" fill="#fff" stroke="#6E56B0" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#6E56B0" stroke-width="2.2"/><circle cx="18" cy="19.5" r="1" fill="#6E56B0"/><circle cx="22" cy="19.5" r="1" fill="#6E56B0"/><path d="M18.6 22q1.4 1 2.8 0" fill="none" stroke="#6E56B0" stroke-width="1.4" stroke-linecap="round"/><circle cx="30" cy="13.5" r="1.6" fill="#F38FB4"/><path d="M33 26v8m-3-3 3 3 3-3" fill="none" stroke="#F38FB4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PW = '0205';
 const KEY = 'homeroomDiary_v1';
 const DOW = ['일','월','화','수','목','금','토'];
@@ -102,6 +103,13 @@ let counselFilter='', statYM=today().slice(0,7), docYM=today().slice(0,7);
 let M={}; // 모달 임시 상태
 
 /* ========== 위젯 모드 (?widget=1) ========== */
+const THEMES=[['ivory','아이보리','#FBF6EB','#E0C9A0','🍞'],['yellow','노랑','#FFF8DD','#FFD86E','🐥'],['purple','보라','#F4EFFC','#C9B6F0','🍇'],['pink','핑크','#FDEEF4','#F5B3CC','🌸'],['blue','블루','#EAF3FD','#A8CCF2','🐳']];
+function applyTheme(t){t=THEMES.some(x=>x[0]===t)?t:'purple';document.documentElement.setAttribute('data-theme',t);const m=document.querySelector('meta[name=theme-color]');const th=THEMES.find(x=>x[0]===t);if(m)m.setAttribute('content',th[3])}
+applyTheme(localStorage.getItem('hr_theme')||'purple');
+function setTheme(t){localStorage.setItem('hr_theme',t);applyTheme(t);S.theme=t;save();render();toast(`${THEMES.find(x=>x[0]===t)[1]} 테마로 바꿨어요 ${THEMES.find(x=>x[0]===t)[4]}`)}
+function themeCard(){const cur=document.documentElement.getAttribute('data-theme')||'purple';
+  return `<div class="card"><h3>🎨 테마</h3><p class="muted" style="margin-top:-4px">앱 전체 색을 바꿔요. 휴대폰·컴퓨터에 같이 적용돼요.</p>
+    <div class="thgrid">${THEMES.map(([k,n,bg,ac,e])=>`<button class="thb ${cur===k?'on':''}" onclick="setTheme('${k}')"><span class="thsw" style="background:${bg};box-shadow:inset 0 0 0 2px ${ac}"><b>${e}</b><i style="background:${ac}"></i></span><small>${n}</small></button>`).join('')}</div></div>`}
 const QS=new URLSearchParams(location.search);
 const WIDGET=QS.get('widget')==='1';
 if(WIDGET)document.documentElement.classList.add('widget');
@@ -1247,19 +1255,24 @@ function stuSubDone(subId,sid){const s=S.submissions.find(x=>x.id===subId);if(!s
 function viewMore(){
   const pages={monthdoc:pMonthDoc,timetable:pTimetable,students:pStudents,counsel:pCounsel,submit:pSubmit,notice:pNotice,duty:pDuty,stats:pStats,settings:pSettings,notif:()=>nfCard()+widgetCard()};
   if(sub&&pages[sub])return `<button class="back" onclick="go('more')">‹ 더보기</button>`+pages[sub]();
-  const tiles=[
-    ['students','👩‍🎓','학생 명단',`재적 ${activeStudents().length}명${S.students.length-activeStudents().length?' · 전출·자퇴 '+(S.students.length-activeStudents().length)+'명':''}`],
-    ['stats','📊','출결 통계','학생별 누적 출결'],
-    ['counsel','💬','학생 상담',`예정 ${plannedCounsels().length} · 완료 ${(S.counsel||[]).filter(c=>cStatus(c)==='완료').length}`],
-    ['submit','📮','제출물 체크','동의서·회신·과제'],
-    ['notice','📢','전달사항','종례 때 전달할 내용'],
-    ['duty','🧹','임원·주번·1인1역','회장·부회장·주번·청소 구역'],
-    ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
-    ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인'],
-    ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
-    ['settings','⚙️','설정','비밀번호·연동·가져오기·백업']
+  const G=[
+    ['👩‍🎓','학생 관리','명단·상담·제출물·역할',[
+      ['students','👩‍🎓','학생 명단',`재적 ${activeStudents().length}명${S.students.length-activeStudents().length?' · 전출·자퇴 '+(S.students.length-activeStudents().length):''}`],
+      ['counsel','💬','학생 상담',`예정 ${plannedCounsels().length} · 완료 ${(S.counsel||[]).filter(c=>cStatus(c)==='완료').length}`],
+      ['submit','📮','제출물 체크','동의서·회신·과제'],
+      ['duty','🧹','임원·주번·1인1역','회장·부회장·주번·청소']]],
+    ['📒','출결 관리','통계·증빙서류',[
+      ['stats','📊','출결 통계','학생별 누적 출결'],
+      ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인']]],
+    ['🕘','시간표 관리','우리반·내 수업·교체',[
+      ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
+      ['ttimport','📥','시간표 가져오기','사진·엑셀·PDF']]],
+    ['⚙️','앱 설정','알림·테마·연동',[
+      ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
+      ['settings','⚙️','설정','테마·비밀번호·연동·백업']]]
   ];
-  return `<div class="tiles">${tiles.map(t=>`<button class="tile" onclick="go('more','${t[0]}')"><div class="e">${TILE_IC[t[0]]}</div><div class="t">${t[2]}</div><div class="s">${t[3]}</div></button>`).join('')}</div>`;
+  const tile=t=>`<button class="tile" onclick="${t[0]==='ttimport'?"openImport('tt')":`go('more','${t[0]}')`}"><div class="e">${TILE_IC[t[0]]||`<span style="font-size:30px">${t[1]}</span>`}</div><div class="t">${t[2]}</div><div class="d">${t[3]}</div></button>`;
+  return G.map(([e,t,d,L])=>`<div class="msec">${e} ${t} <small>${d}</small></div><div class="tiles">${L.map(tile).join('')}</div>`).join('');
 }
 
 /* --- 학생 명단 --- */
@@ -2154,6 +2167,7 @@ function resetAll(){if(!confirm('정말 모든 데이터를 지울까요?'))retu
 /* ========== ⚙️ 설정: 카테고리별 ========== */
 let SET_CAT=null;
 const SET_CATS=[
+  ['theme','🎨','테마','아이보리 · 노랑 · 보라 · 핑크 · 블루'],
   ['sec','🔐','보안 · 비밀번호','앱 잠금 비밀번호 바꾸기'],
   ['gh','☁️','GitHub 연동','토큰 · 기록 암호 · 동기화'],
   ['nf','🔔','알림 · 위젯','조·종례·업무 알림, 위젯'],
@@ -2169,6 +2183,7 @@ function pSettings(){
   const back=`<button class="setback" onclick="SET_CAT=null;render();window.scrollTo(0,0)">‹ 설정 목록</button>`;
   const c=SET_CATS.find(x=>x[0]===SET_CAT)||SET_CATS[0];
   const head=back+`<div class="sethead"><span>${c[1]}</span>${c[2]}</div>`;
+  if(SET_CAT==='theme')return head+themeCard();
   if(SET_CAT==='sec')return head+secCard();
   if(SET_CAT==='gh')return head+syncCard()+(syncOn()?ghManageCard():'');
   if(SET_CAT==='nf')return head+nfCard()+widgetCard();
@@ -2552,7 +2567,7 @@ function canApplyNow(){
   return true;
 }
 function applyRemote(obj){
-  S=Object.assign(def(),obj);
+  S=Object.assign(def(),obj);if(S.theme&&S.theme!==localStorage.getItem('hr_theme')){localStorage.setItem('hr_theme',S.theme);applyTheme(S.theme)}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(document.getElementById('app').style.display!=='none'){if(canApplyNow())render();else syncState.needRender=true}
 }
