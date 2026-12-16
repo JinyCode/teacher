@@ -1026,3 +1026,7 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .hnav{display:inline-flex;gap:4px}
 .hnav button{width:28px;height:28px;border:0;border-radius:10px;background:rgba(255,255,255,.55);color:var(--p5);font-size:18px;line-height:1;cursor:pointer;padding:0}
 .hnav button:active{background:#fff}
+/* 홈: 끝난 업무 접기 */
+.tkdone-h{display:flex;align-items:center;width:100%;margin-top:8px;border:0;background:#F1F8F4;color:#2F6B57;border-radius:12px;padding:8px 12px;font-size:13px;cursor:pointer}
+.tkdone-h span{margin-left:auto;font-size:12px;color:#5C8C77}
+.tkdone{padding:2px 4px;opacity:.8}

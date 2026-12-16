@@ -1914,6 +1914,7 @@ function homeChk(t){
 let ADD_LIMIT=null;
 function homeAdd(kind,t){ADD_LIMIT=['task','counsel'];if(kind==='task')openTask(null,t);else{openCounsel(null,'req');setCDate(t)}}
 function setCDate(d){const e=document.getElementById('c_date');if(e){e.value=d;document.getElementById('c_date_btn').innerHTML=dfLabel(d)}}
+let HT_DONE=false;
 function homeTasks(t){
   t=t||today();const W=dayWord(t);const list=(S.tasks||[]).filter(k=>k.date===t);
   const late=(S.tasks||[]).filter(k=>!k.done&&k.date<t);
@@ -1927,7 +1928,8 @@ function homeTasks(t){
     <div class="row" style="gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><h3 style="margin:0">📋 ${W} 업무 및 상담</h3><span class="tbsum">${sum}</span>
       <span class="htk-add"><button class="btn sm" onclick="homeAdd('task','${t}')">＋ 업무</button><button class="btn sm pink" onclick="homeAdd('counsel','${t}')">＋ 상담</button></span></div>
     ${cs.length?`<div class="tkg" style="--gc:#F2A7C8;--gb:#FFF0F6;--gf:#B0476A"><div class="tkgh"><span>💬 상담</span><small>${cs.length-csLeft}/${cs.length}</small></div>${cs.map(c=>{const st=cStatus(c);return `<div class="chk ${st==='완료'?'done':''}"><span class="box" style="border-color:#F2A7C8;${st==='완료'?'background:#F2A7C8':''}">${st==='완료'?'✓':''}</span><span class="tx" onclick="openCounsel('${c.id}')"><b style="font-weight:normal">${esc(sname(c.sid))}</b>${c.time?` <span class="slotb">${esc(c.time)}</span>`:''}${c.topic?`<br><span class="muted" style="font-size:12px">${esc(c.topic)}</span>`:''}</span>${st==='예정'?`<button class="btn sm soft" onclick="openCounsel('${c.id}','rec')">기록</button>`:''}</div>`}).join('')}</div>`:''}
-    ${groups.map(g=>`<div class="tkg" style="--gc:${g.info.color};--gb:${g.info.bg};--gf:${g.info.fg}"><div class="tkgh"><span>${g.info.e} ${g.info.label}</span><small>${g.items.filter(k=>k.done).length}/${g.items.length}</small></div>${g.items.map(k=>taskItem(k,false,true)).join('')}</div>`).join('')}
+    ${groups.filter(g=>g.items.some(k=>!k.done)).map(g=>`<div class="tkg" style="--gc:${g.info.color};--gb:${g.info.bg};--gf:${g.info.fg}"><div class="tkgh"><span>${g.info.e} ${g.info.label}</span><small>${g.items.filter(k=>k.done).length}/${g.items.length}</small></div>${g.items.filter(k=>!k.done).map(k=>taskItem(k,false,true)).join('')}</div>`).join('')}
+    ${dn?`<button class="tkdone-h" onclick="HT_DONE=!HT_DONE;render()">✓ 끝난 업무 ${dn}개 <span>${HT_DONE?'접기 ▴':'펼치기 ▾'}</span></button>${HT_DONE?`<div class="tkdone">${list.filter(k=>k.done).map(k=>taskItem(k,false)).join('')}</div>`:''}`:''}
     ${!groups.length&&!cs.length&&!moved.length?`<div class="empty" style="padding:10px 0">${W} 업무와 상담이 없어요 ☕</div>`:''}
     ${moved.length?`<div class="tkmoved">${moved.map(k=>`<div class="chk done post"><span class="box pbox">↪</span><span class="tx">${esc(k.title)}<span class="posttag">↪ ${kdate(k.date,false)}로 미룸</span></span><button class="x ppu" onclick="unpostponeTask('${k.id}')" title="미루기 취소">취소</button></div>`).join('')}</div>`:''}
     ${late.length?`<button class="tklate" onclick="setCalMode('list');go('cal')">⏳ 밀린 업무 ${late.length}개 · 달력에서 보기 ›</button>`:''}
