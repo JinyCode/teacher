@@ -330,7 +330,7 @@ function viewHome(){
   const greet=other?(t<today()?`${-diff(today(),t)}일 전 기록이에요 📖`:`${dday(t)} · 미리 준비해요 🌱`):shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><div class="hdrow"><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button><span class="hnav"><button onclick="homeMove(-1)" title="전날 (←)" aria-label="전날">‹</button><button onclick="homeMove(1)" title="다음날 (→)" aria-label="다음날">›</button></span></div><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
+  <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><div class="hdrow"><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button></div><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
     ${other?`<button class="hbubble" onclick="homeToday()"><span class="hstar">${STAR_FACE}</span>오늘로 가요!</button>`:''}</div>
 
