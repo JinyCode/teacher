@@ -1288,3 +1288,13 @@ html[data-theme="yellow"] .mc.sel,html[data-theme="yellow"] .mc.sel.hak{backgrou
 .hakx{background:var(--p1);border:1.5px dashed var(--l-bd2);border-radius:16px;padding:10px 12px;margin:6px 0 10px}
 .hakx-t{font-family:'Jua',sans-serif;color:var(--p5);margin-bottom:8px}
 #imp_st .impbar{height:6px;border-radius:99px;background:var(--l-bd);overflow:hidden;margin-bottom:4px}#imp_st .impbar i{display:block;height:100%;background:var(--p4)}
+/* 학생 팝업: 증빙서류 바로 체크 */
+.si-dhint{font-size:11.5px;color:var(--sub);margin:-2px 0 6px}
+.si-dck{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#FFF4F6;margin-bottom:6px;cursor:pointer}
+.si-dck.ok{background:#EAF8F1}
+.si-dck input{width:22px;height:22px;flex:none;accent-color:#3E9C78}
+.si-dck .si-dn{font-weight:600;color:#C0392B}
+.si-dck.ok .si-dn{color:#2E8B57}
+.si-dck small{flex:1;min-width:0;color:var(--sub);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.si-dck em{font-style:normal;font-size:11px;font-weight:600;color:#C0392B;flex:none}
+.si-dck.ok em{color:#2E8B57}

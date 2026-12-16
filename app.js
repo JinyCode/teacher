@@ -1262,8 +1262,8 @@ function openStuInfo(id){
     ${sec(`📒 ${kmonth(ym)} 출결`,mon.length?mon.map(x=>`<button class="si-row" onclick="attDate='${x.date}';ATT_FROM_PICKER=false;openAtt('${id}')"><span class="muted">${kdate(x.date,false)}</span>${reasonTag(x.r)}${x.r.memo?`<span class="muted">· ${esc(x.r.memo)}</span>`:''}</button>`).join(''):'<div class="si-none">이번 달은 출결 특이사항이 없어요 💜</div>')}
     ${sec(`📎 증빙서류`,(()=>{const pend=[],done=[];docs.forEach(x=>docsOf(x.r).forEach((y,i)=>(y.done?done:pend).push({x,y,i})));
       if(!pend.length&&!done.length)return '<div class="si-none">챙길 서류가 없어요</div>';
-      const ch=(o,ok)=>`<button class="dchip ${ok?'ok':'no'}" onclick="stuDocTog('${o.x.date}','${id}',${o.i})">${esc(o.y.name)} <small>${kdate(o.x.date,false).replace('월 ','/').replace('일','')}</small></button>`;
-      return `<div class="si-dl"><span class="si-dk no">미제출</span><div class="si-dv">${pend.length?pend.map(o=>ch(o,false)).join(''):'<span class="si-none">없음 👏</span>'}</div></div><div class="si-dl"><span class="si-dk ok">제출 서류</span><div class="si-dv">${done.length?done.map(o=>ch(o,true)).join(''):'<span class="si-none">없음</span>'}</div></div>`})())}
+      const ch=(o,ok)=>`<label class="si-dck ${ok?'ok':''}"><input type="checkbox" ${ok?'checked':''} onchange="stuDocTog('${o.x.date}','${id}',${o.i})"><span class="si-dn">${esc(o.y.name)}</span><small>${kdate(o.x.date,false)} · ${esc(o.x.r.reason||'')} ${esc(o.x.r.kind||'')}</small><em>${ok?'제출':'미제출'}</em></label>`;
+      return `<div class="si-dhint">체크하면 바로 제출로 바뀌어요</div>${pend.map(o=>ch(o,false)).join('')}${done.map(o=>ch(o,true)).join('')}`})())}
     ${lates.length?sec(`⏰ 조회 지각 ${lates.length}번`,`<div class="si-chips">${lates.slice(0,10).map(x=>`<span class="tag" style="background:${x.r.cleaned?'#E6F7F0':'#FFF0F2'};color:${x.r.cleaned?'#2F6B57':'#B0476A'}">${kdate(x.d,false)} ${x.r.cleaned?'🧹 '+esc(x.r.cleanTask||'클리어'):'청소 대기'}</span>`).join('')}</div>`):''}
     ${cs.length?sec('💬 상담',cs.slice(0,5).map(c=>`<button class="si-row" onclick="openCounsel('${c.id}')"><span class="muted">${kdate(c.date,false)}</span><span class="tag">${cStatus(c)}</span><span style="flex:1;text-align:left">${esc(c.topic||c.content||'')}</span></button>`).join('')):''}
     ${ck.length?sec('📝 관련 조·종례',ck.map(c=>`<button class="si-row" onclick="chkDate='${c.d}';closeModal();go('check')"><span class="muted">${kdate(c.d,false)} ${c.k==='jo'?'조회':'종례'}</span><span style="flex:1;text-align:left">${esc(c.x.text)}</span>${c.x.done?'✓':''}</button>`).join('')):''}
@@ -1314,7 +1314,7 @@ function viewMore(){
 function pStudents(){
   const all=sortedStudents();const act=all.filter(isActive);const gone=all.filter(x=>!isActive(x));
   const cnt=k=>all.filter(x=>(x.status||'재학')===k).length;
-  const row=s=>`<button class="stu" style="width:100%;text-align:left;${isActive(s)?'':'opacity:.6'}" onclick="openStudent('${s.id}')"><span class="no">${esc(s.no||'·')}</span>
+  const row=s=>`<button class="stu" style="width:100%;text-align:left;${isActive(s)?'':'opacity:.6'}" onclick="openStuInfo('${s.id}')"><span class="no">${esc(s.no||'·')}</span>
       <span class="nm">${esc(s.name)} ${statusTag(s)}${leaderTag(s.id)}${s.memo?`<br><span class="muted">${esc(s.memo)}</span>`:''}${!s.phone&&!s.parent&&isActive(s)?`<br><span class="muted">연락처 없음</span>`:''}</span>
       <span class="callbtns">${s.phone?`<a class="callb" href="tel:${esc(s.phone)}" onclick="event.stopPropagation()" title="학생에게 전화">${ICONS.call}<small>학생</small></a>`:''}${s.parent?`<a class="callb p" href="tel:${esc(s.parent)}" onclick="event.stopPropagation()" title="보호자에게 전화">${ICONS.call}<small>보호자</small></a>`:''}</span></button>`;
   return `<div class="card"><h3>👩‍🎓 학생 명단 <span class="more">재적 ${act.length}명</span></h3>
@@ -2015,13 +2015,13 @@ function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0
 function schoolDays(a,b){let n=0,x=a;while(x<=b){const w=parse(x).getDay();if(w&&w<6)n++;x=addDays(x,1)}return n}
 function hakNth(e,d){if(!e.endDate||e.endDate===e.date)return '';const tot=schoolDays(e.date,e.endDate)||diff(e.date,e.endDate)+1;const k=schoolDays(e.date,d)||diff(e.date,d)+1;return `${k}일차${tot>1?'/'+tot+'일':''}`}
 function homeAlert(t){
-  const n=nextSchoolDay(t);
+  const n=t;
   const evs=eventsOn(n).filter(e=>e.cat==='학사');
   if(!evs.length)return '';
   const key='hr_hak_hide_'+n+'_'+evs.map(e=>e.id).join('.');
   if(localStorage.getItem(key)==='1')return '';
   const w=DOW[parse(n).getDay()];
-  const label=n===addDays(t,1)?(t===today()?'내일':'다음 날'):parse(n).getDay()===1?'월요일':DOW[parse(n).getDay()]+'요일';
+  const label=n===today()?'오늘':dayWord(n);
   return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${esc(e.title)}${e.time?' '+e.time:''}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
@@ -2787,6 +2787,7 @@ function nfEvents(d){
   if(N.task.on)tasksOn(d).filter(k=>!k.done&&k.slot&&(k.alarm||N.task.all)).forEach(k=>{const s=slotStart(k.slot);if(s!=null)out.push({id:'tk_'+k.id,at:s-(+N.task.before||0),title:`📋 ${slotLabel(k.slot)} 업무`,body:k.title,go:'cal'})});
   if(N.task.on)eventsOn(d).filter(e=>e.time&&e.date===d).forEach(e=>{const a=t2m(e.time);if(a!=null)out.push({id:'ev_'+e.id,at:a-(+N.task.before||0),title:`🗓️ ${e.title}`,body:e.time+(e.memo?' · '+e.memo:''),go:'cal'})});
   if(N.task.on)myDaysOn(d).forEach(x=>{const a=t2m(x.time);if(a!=null)out.push({id:'md_'+x.id,at:a-(+N.task.before||0),title:`🏷️ ${mdName(x)} 시간이에요`,body:(x.time||'')+(x.memo?' · '+x.memo:''),go:'cal'})});
+  {const hk=eventsOn(d).filter(e=>e.cat==='학사');if(hk.length&&(N.jo.on||N.tmr.on))out.push({id:'hak',at:t2m(nfTime('jo'))-10,title:`🏫 오늘 학사 일정 ${hk.length}개`,body:hk.map(e=>'· '+e.title+(hakNth(e,d)?' ('+hakNth(e,d)+')':'')).join('\n'),go:'home'})}
   if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
     const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+(e.cat==='학사'?'🏫 ':'')+e.title+(hakNth(e,tm)?' ('+hakNth(e,tm)+')':'')),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
     if(parts.length)out.push({id:'tmr',at:t2m(N.tmr.time),title:`🔔 ${dayWord(tm)} 일정`,body:parts.slice(0,5).join('\n'),go:'cal'})}
