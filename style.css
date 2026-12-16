@@ -984,3 +984,22 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .si-dv .dchip.ok{color:#2E8B5F}
 .si-dv .dchip small{color:inherit;opacity:.65}
 .si-dv .dchip+.dchip::before{content:'·';color:#C9BFE0;margin-right:6px}
+/* 홈 날짜 누르면 달력 */
+.hello .hdate{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:6px}
+.hello .hdcal{font-size:13px;background:rgba(255,255,255,.35);border-radius:8px;padding:1px 6px;line-height:1.3}
+.lcbtns{grid-template-columns:1fr 1fr 1fr !important}
+.lcb{padding:9px 8px !important;font-size:13px !important;gap:4px !important}
+.lcb.sub.has{background:#FFF0F6;border-color:#F2A7C8;border-style:solid;color:#B0476A}
+.hckf-s em.p{background:#FFF0F6;color:#B0476A;cursor:pointer}
+/* 미루기 아이콘 · 되돌리기 */
+.chk .x.pp{display:inline-flex;align-items:center;gap:3px;color:var(--p5)}
+.chk .x.pp svg{width:17px;height:17px}
+.ppi{display:inline-block;width:24px;height:24px;vertical-align:-4px;color:var(--p5)}
+.ppi svg{width:100%;height:100%}
+.ppopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ppopts button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #E3DAF5;background:#fff;border-radius:16px;padding:12px 6px;cursor:pointer}
+.ppopts button span{font-size:22px}
+.ppopts button b{font-family:'Jua',sans-serif;font-weight:normal;color:var(--p5);font-size:15px}
+.ppopts button small{font-size:11.5px;color:var(--sub)}
+.ppopts button:active{background:var(--p0)}
+.lcb{white-space:nowrap;min-width:0}.lcb span{font-size:15px !important}
