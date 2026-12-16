@@ -1272,3 +1272,11 @@ html[data-theme="yellow"]{--p1:#FFFDF0;--hdr:rgba(255,253,240,.93);--l-gl:#FFF8D
 html[data-theme="yellow"] .hello{background:linear-gradient(135deg,#FFFBE3 0%,#FFF3C4 100%);border:1.5px solid #FFEBA6}
 html[data-theme="yellow"] .hello,html[data-theme="yellow"] .hello .hclock{color:#6E4A1E}
 html[data-theme="yellow"] nav.bottom button.on{background:#FFF4C7}
+/* 학사일정 있는 날도 고른 표시가 보이게 */
+.mc.sel,.mc.sel.hak{background:var(--p2)}
+html[data-theme="yellow"] .mc.sel,html[data-theme="yellow"] .mc.sel.hak{background:#FFF1C9}
+/* ＋ 버튼 작게 */
+.calfab{width:54px;height:62px;bottom:calc(92px + env(safe-area-inset-bottom));filter:drop-shadow(0 4px 8px rgba(var(--ink-rgb),.2))}
+.calfab svg{width:50px;height:50px}
+.calfab small{margin-top:-6px;font-size:10.5px;padding:0 7px}
+.calfab small{white-space:nowrap}

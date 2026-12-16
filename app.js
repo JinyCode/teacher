@@ -722,7 +722,7 @@ let calMode=localStorage.getItem('hr_cal_mode')||'month', listFilter='all', list
 function setCalMode(m){calMode=m;localStorage.setItem('hr_cal_mode',m);render()}
 function viewCal(){
   const head=`<div class="seg2"><button class="${calMode==='month'?'on':''}" onclick="setCalMode('month')">📅 달력</button><button class="${calMode==='list'?'on':''}" onclick="setCalMode('list')">📋 목록</button></div>`;
-  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p4)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/><circle cx="58" cy="20" r="2" fill="#FFB3C8"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
+  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/><circle cx="58" cy="20" r="2" fill="#FFB3C8"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
 }
 function calMonth(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
@@ -1994,12 +1994,11 @@ function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0
 function homeAlert(t){
   const n=t===today()?nextSchoolDay(t):t;const key='hr_alert_hide_'+n;
   if(localStorage.getItem(key)==='1')return '';
-  const evs=eventsOn(n);const cs=counselsOn(n).filter(c=>cStatus(c)==='예정');const sb=subsOn(n).filter(x=>!x.closed&&subStat(x).missing.length);
-  const sw=swapsOn(n);
-  const items=[...evs.map(e=>`${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}`),...cs.map(c=>`💬 ${esc(sname(c.sid))} 상담${c.time?' '+esc(c.time):''}`),...sb.map(x=>`📮 ${esc(x.title)} 마감 (미제출 ${subStat(x).missing.length})`),...(sw.length?[`🔄 수업 교체 ${sw.length}건`]:[])];
+  const evs=eventsOn(n).filter(e=>e.cat==='학사');
+  const items=evs.map(e=>`🏫 ${esc(e.title)}${e.time?' '+e.time:''}`);
   if(!items.length)return '';
   const label=n===addDays(today(),1)?'내일':dayWord(n);
-  return `<div class="alertbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 일정 ${items.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)}</span><div class="alist">${items.map(i=>`<span>${i}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
+  return `<div class="alertbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${items.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)}</span><div class="alist">${items.map(i=>`<span>${i}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
   const sw=swapsOn(t);
