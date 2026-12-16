@@ -1111,3 +1111,35 @@ html[data-theme="ivory"] .btn:not(.soft):not(.warn):not(.mint):not(.pink),html[d
 html[data-theme="yellow"] .htt-c.now small,html[data-theme="yellow"] .htt-c.now b,html[data-theme="yellow"] .htt-c.now i{color:#fff}
 html[data-theme="ivory"] .wg-hero,html[data-theme="yellow"] .wg-hero{color:var(--l-ink2)}
 html[data-theme] .wg-hero{background:radial-gradient(circle at 82% 78%,rgba(255,255,255,.35) 0 22%,transparent 23%),linear-gradient(135deg,var(--l-a1) 0%,var(--p3) 55%,var(--l-hero2) 100%)}
+
+/* 테마 무늬 배경 */
+html[data-theme="ivory"] body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22140%22%20height%3D%22140%22%20viewBox%3D%220%200%20140%20140%22%3E%3Cg%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%23E8DCC4%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M20%2040a8%208%200%200%201%207-8%2011%2011%200%200%201%2020%202%207%207%200%200%201-1%2013H27a7%207%200%200%201-7-7z%22/%3E%3Cpath%20d%3D%22M88%20104a6%206%200%200%201%205-6%208%208%200%200%201%2015%201.5%205%205%200%200%201-.6%209.5H94a5%205%200%200%201-6-5z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2230%22%20r%3D%222.5%22%20fill%3D%22%23F3E3C3%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22112%22%20r%3D%222%22%20fill%3D%22%23F3E3C3%22/%3E%3C/svg%3E"),radial-gradient(circle at 10% 0%,var(--l-gl) 0,transparent 40%),radial-gradient(circle at 100% 30%,var(--l-gl2) 0,transparent 35%)}
+html[data-theme="yellow"] body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22140%22%20height%3D%22140%22%20viewBox%3D%220%200%20140%20140%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23F5D37A%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M28%2036l-4-8M28%2036v-9M28%2036l4-8%22/%3E%3Cpath%20d%3D%22M98%20104l-4-8M98%20104v-9M98%20104l4-8%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2234%22%20r%3D%225%22%20fill%3D%22%23FFF0B8%22/%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%22110%22%20r%3D%224%22%20fill%3D%22%23FFF0B8%22/%3E%3C/svg%3E"),radial-gradient(circle at 10% 0%,var(--l-gl) 0,transparent 40%),radial-gradient(circle at 100% 30%,var(--l-gl2) 0,transparent 35%)}
+html[data-theme="pink"] body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22140%22%20height%3D%22140%22%20viewBox%3D%220%200%20140%20140%22%3E%3Cg%20fill%3D%22%23FBD3E2%22%3E%3Cpath%20d%3D%22M30%2044s-9-5-9-11a4.6%204.6%200%200%201%209-1.6%204.6%204.6%200%200%201%209%201.6c0%206-9%2011-9%2011z%22/%3E%3Cpath%20d%3D%22M104%20108s-6-3.4-6-7.4a3%203%200%200%201%206-1%203%203%200%200%201%206%201c0%204-6%207.4-6%207.4z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2232%22%20r%3D%222.4%22%20fill%3D%22%23FCE3EC%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22112%22%20r%3D%222%22%20fill%3D%22%23FCE3EC%22/%3E%3C/svg%3E"),radial-gradient(circle at 10% 0%,var(--l-gl) 0,transparent 40%),radial-gradient(circle at 100% 30%,var(--l-gl2) 0,transparent 35%)}
+html[data-theme="blue"] body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22140%22%20height%3D%22140%22%20viewBox%3D%220%200%20140%20140%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23C6DDF5%22%20stroke-width%3D%222%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2238%22%20r%3D%227%22/%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2226%22%20r%3D%224%22/%3E%3Ccircle%20cx%3D%22104%22%20cy%3D%22104%22%20r%3D%226%22/%3E%3Ccircle%20cx%3D%22116%22%20cy%3D%2292%22%20r%3D%223%22/%3E%3C/g%3E%3Cpath%20d%3D%22M60%2080q8-6%2016%200t16%200%22%20fill%3D%22none%22%20stroke%3D%22%23D4E6F9%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E"),radial-gradient(circle at 10% 0%,var(--l-gl) 0,transparent 40%),radial-gradient(circle at 100% 30%,var(--l-gl2) 0,transparent 35%)}
+.thsw .thm{position:absolute;inset:3px;transform:none;left:3px;top:3px;display:block}
+.thsw .thm svg{width:100%;height:100%;display:block}
+.thsw{width:48px;height:48px}
+/* 테마 마스코트가 홈 날짜 카드에 살짝 둥실 */
+html[data-theme]:not([data-theme="purple"]) .hello .hdeco .hart{animation:mascot 3.2s ease-in-out infinite}
+@keyframes mascot{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-2deg)}}
+/* 학생 명단 전화 버튼 */
+.callbtns{display:flex;gap:6px;flex:none}
+.callb{display:flex;flex-direction:column;align-items:center;gap:1px;width:44px;padding:5px 0 3px;border-radius:12px;background:#E6F7F0;text-decoration:none;color:#2F6B57}
+.callb.p{background:#FFF0F6;color:#B0476A}
+.callb svg{width:22px;height:22px}
+.callb small{font-size:10px;line-height:1}
+/* 달력 추가 아이콘: 색으로 구분 */
+.cab.cab-md{--cc:#F2CF7A;--cb:#FFF7DB}
+.cab.cab-task{--cc:#7FCFB3;--cb:#E6F7F0}
+.cab.cab-cs{--cc:#F2A7C8;--cb:#FFF0F6}
+.cab{border-color:var(--cc) !important;border-style:dashed !important}
+.cab.on{background:var(--cb) !important;border-color:var(--cc) !important;border-style:solid !important;box-shadow:0 3px 10px var(--cc) !important}
+.cab.on b{font-weight:bold}
+.mgrid.add-md .mc{box-shadow:inset 0 0 0 1.5px #F2CF7A99}
+.mgrid.add-task .mc{box-shadow:inset 0 0 0 1.5px #7FCFB399}
+.mgrid.add-cs .mc{box-shadow:inset 0 0 0 1.5px #F2A7C899}
+.cahint2.h-md b{color:#8A6A12}.cahint2.h-task b{color:#2F6B57}.cahint2.h-cs b{color:#B0476A}
+.cahint2.h-md button{background:#F2CF7A;color:#6B5212}.cahint2.h-task button{background:#7FCFB3}.cahint2.h-cs button{background:#F2A7C8}
+.callb:not(.p) svg [stroke="#6E56B0"]{stroke:#3E8C72}.callb.p svg [stroke="#6E56B0"]{stroke:#C4567E}
+.cab.on b{font-weight:bold}
