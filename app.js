@@ -351,7 +351,7 @@ function viewHome(){
     ${other?`<button class="hbubble" onclick="homeToday()"><span class="hstar">${STAR_FACE}</span>오늘로 가요!</button>`:''}</div>
 
   ${homeTT(t)}
-  ${other?'':homeAlert(t)}
+  ${t<today()?'':homeAlert(t)}
   ${homeAttSum(t)}
   ${homeChk(t)}
   ${homeTasks(t)}
@@ -2015,13 +2015,13 @@ function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0
 function schoolDays(a,b){let n=0,x=a;while(x<=b){const w=parse(x).getDay();if(w&&w<6)n++;x=addDays(x,1)}return n}
 function hakNth(e,d){if(!e.endDate||e.endDate===e.date)return '';const tot=schoolDays(e.date,e.endDate)||diff(e.date,e.endDate)+1;const k=schoolDays(e.date,d)||diff(e.date,d)+1;return `${k}일차${tot>1?'/'+tot+'일':''}`}
 function homeAlert(t){
-  const n=t===today()?nextSchoolDay(t):t;
+  const n=nextSchoolDay(t);
   const evs=eventsOn(n).filter(e=>e.cat==='학사');
   if(!evs.length)return '';
   const key='hr_hak_hide_'+n+'_'+evs.map(e=>e.id).join('.');
   if(localStorage.getItem(key)==='1')return '';
   const w=DOW[parse(n).getDay()];
-  const label=n===addDays(today(),1)?'내일':diff(today(),n)<=3&&parse(n).getDay()===1?'월요일':dayWord(n);
+  const label=n===addDays(t,1)?(t===today()?'내일':'다음 날'):parse(n).getDay()===1?'월요일':DOW[parse(n).getDay()]+'요일';
   return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${esc(e.title)}${e.time?' '+e.time:''}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
