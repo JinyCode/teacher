@@ -760,3 +760,80 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 .agb.soft{background:#FFF4D6;color:#8A6A12;box-shadow:0 3px 0 #F2D98A}
 .agb .ic{width:22px;height:22px}
 .agb:active{transform:translateY(2px);box-shadow:none}
+/* 🏠 홈: 출결 요약 */
+.hatt-h{display:flex;align-items:center;gap:8px}
+.hatt-h h3{margin:0}
+.hatt-n{font-size:12px;color:var(--sub)}
+.hatt-h .btn{margin-left:auto}
+.hatt-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hs{display:inline-flex;align-items:baseline;gap:4px;background:var(--p0);border-radius:12px;padding:5px 11px;font-size:13px;color:var(--sub)}
+.hs b{font-family:'Jua',sans-serif;font-size:18px;font-weight:normal;color:var(--p5)}
+.hs.ok{background:#E6F7F0}.hs.ok b{color:#2F6B57}
+.hs.k0{background:#FFF0F2}.hs.k0 b{color:#B0476A}
+.hs.k1{background:#FFF3E4}.hs.k1 b{color:#A0622A}
+.hs.k2{background:#E9F2FC}.hs.k2 b{color:#3F6FA8}
+.hs.k3{background:#F1EBFB}
+.hs.all{background:#FFF7DB;color:#8A6A12}
+.hatt-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hatt-l button{border:0;border-radius:12px;padding:6px 10px;font-size:13px;cursor:pointer}
+.hatt-l b{font-weight:bold}
+.hevs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-width:calc(100% - 84px)}
+.hevs button{border:0;background:rgba(255,255,255,.7);color:var(--p5);border-radius:12px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+/* 조회 지각 · 청소 대기 버튼 */
+.lcbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.card>.lcbtns:first-child{margin-top:0}
+.lcb{display:flex;align-items:center;gap:6px;border:1.5px dashed #E3DAF5;background:#fff;border-radius:14px;padding:9px 12px;font-size:14px;color:var(--p5);cursor:pointer}
+.lcb span{font-size:17px}
+.lcb b{margin-left:auto;font-family:'Jua',sans-serif;font-weight:normal;font-size:15px}
+.lcb.late.has{background:#FFF3E4;border-color:#F5BE7E;border-style:solid;color:#A0622A}
+.lcb.clean.has{background:#E6F7F0;border-color:#7FCFB3;border-style:solid;color:#2F6B57}
+.hck-h{display:flex;align-items:center;gap:8px;font-family:'Jua',sans-serif;font-size:16px;color:var(--p5);margin:10px 0 2px;padding-top:8px;border-top:1.5px dashed var(--p2)}
+.hck-h:first-of-type{border-top:0;padding-top:0}
+.hck-h small{font-family:'Gowun Dodum',sans-serif;color:var(--sub);font-size:12px}
+/* 오늘 업무 분류별 */
+.tkg{border-radius:14px;background:var(--gb);padding:6px 10px 4px;margin-top:8px}
+.tkgh{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--gf);font-weight:bold;padding:2px 0}
+.tkgh small{font-weight:normal}
+.tkg .chk{background:transparent}
+.tklate{display:block;width:100%;margin-top:10px;border:0;background:#FFF0F2;color:#B0476A;border-radius:12px;padding:8px;font-size:13px;cursor:pointer}
+/* 조·종례 탭 제출물 */
+.subrow{display:block;width:100%;border:0;background:var(--p0);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer;text-align:left}
+.subrow .prog{margin-top:6px}
+.subn{font-family:'Jua',sans-serif;color:var(--p5)}
+.submiss{font-size:12.5px;color:#B0476A;margin-top:4px}
+/* 👩‍🎓 학생 탭 */
+.sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.sgc{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 1px 5px;border-radius:14px;border:1.5px solid transparent;background:var(--p0);cursor:pointer;min-width:0}
+.sgc.f{background:#FFF3F8}
+.sgc.m{background:#F0F4FD}
+.sface{width:34px;height:34px;display:block}
+.sface svg{width:100%;height:100%}
+.sno{font-size:10.5px;color:var(--sub);line-height:1.1}
+.snm{font-size:12.5px;font-weight:normal;color:#3B3447;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sbadge{position:absolute;top:2px;right:2px;font-style:normal;font-size:9.5px;color:#fff;border-radius:6px;padding:0 4px;line-height:14px}
+.sdot{position:absolute;top:4px;left:5px;width:7px;height:7px;border-radius:50%;background:#F38FB4;box-shadow:0 0 0 1.5px #fff}
+.sdsec{margin-top:6px}
+.sdsh{font-family:'Jua',sans-serif;font-size:15px;margin:8px 0 4px}
+.sdsec.no .sdsh{color:#B0476A}.sdsec.ok .sdsh{color:#2F6B57}
+.sdsh small{font-family:'Gowun Dodum',sans-serif;color:var(--sub);font-size:12px;margin-left:4px}
+.sdr{padding:7px 0;border-bottom:1.5px dashed var(--p2)}
+.sdr-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:pointer}
+.sdr-d{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.dchip{border:0;border-radius:10px;padding:4px 9px;font-size:12.5px;cursor:pointer}
+.dchip.no{background:#FFF0F2;color:#B0476A}
+.dchip.ok{background:#E6F7F0;color:#2F6B57}
+/* 학생 정보 창 */
+.si-head{display:flex;align-items:center;gap:12px}
+.si-face{width:58px;height:58px;flex:none}
+.si-face svg{width:100%;height:100%}
+.si-name{font-family:'Jua',sans-serif;font-size:22px;color:var(--p5)}
+.si-name small{font-size:14px;color:var(--sub)}
+.si-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.si-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.si-btns a{text-decoration:none}
+.si-memo{background:#FFFBF0;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13.5px}
+.si-sec{margin-top:14px}
+.si-st{font-family:'Jua',sans-serif;font-size:15px;color:var(--p5);margin-bottom:4px}
+.si-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;border:0;background:none;padding:6px 0;border-bottom:1px dashed var(--p2);font-size:13.5px;cursor:pointer;text-align:left}
+.si-chips{display:flex;flex-wrap:wrap;gap:5px}
+.si-none{font-size:13px;color:var(--sub);padding:2px 0}
