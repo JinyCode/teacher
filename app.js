@@ -480,7 +480,7 @@ function chkCat(x){
 function postLabel(x){return `${kdate(x.post,false)} ${x.postSec==='jong'?'종례':'조회'}로 미룸`}
 function chkRow(key,x,d,full){
   if(x.post)return `<div class="chk done post"><span class="box pbox">↪</span><span class="tx" onclick="chkDate='${x.post}';CHK_TAB='${x.postSec||key}';go('check')">${esc(x.text)}<span class="posttag">↪ ${postLabel(x)}</span></span><button class="x ppu" onclick="unpostponeChk('${key}','${x.id}','${d}')" title="미루기 취소">취소</button>${full?`<button class="x del" onclick="if(confirm('미룸 표시를 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" title="삭제">🗑️</button>`:''}</div>`;
-  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${x.postFrom?`<span class="fromtag">${kdate(x.postFrom,false)}에서 미룸</span>`:''}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}${(x.cm||[]).length?`<span class="cmts">${x.cm.map(c=>`<span class="cmt">💬 ${esc(c.t)}</span>`).join('')}</span>`:''}</span>${!full&&!x.done?`<button class="x pp" onclick="postponeChk('${key}','${x.id}','${d}')" title="다음 등교일로 미루기">↪</button>`:''}<button class="x cmb ${(x.cm||[]).length?'on':''}" onclick="chkDate='${d}';openCmt('${key}','${x.id}')" title="코멘트">💬</button>${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
+  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${x.postFrom?`<span class="fromtag">${kdate(x.postFrom,false)}에서 미룸</span>`:''}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}${(x.cm||[]).length?`<span class="cmts">${x.cm.map(c=>`<span class="cmt">💬 ${esc(c.t)}</span>`).join('')}</span>`:''}</span>${!full&&!x.done?`<button class="x pp" onclick="postponeChk('${key}','${x.id}','${d}')" title="다음 등교일로 미루기">↪ 미루기</button>`:''}<button class="x cmb ${(x.cm||[]).length?'on':''}" onclick="chkDate='${d}';openCmt('${key}','${x.id}')" title="코멘트">💬</button>${!full?`<button class="x trash" onclick="delChkNow('${key}','${x.id}','${d}')" title="삭제">🗑️</button>`:''}${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
 }
 let CK_OPEN=localStorage.getItem('hr_ck_open')||'';
 function ckToggle(c){CK_OPEN=CK_OPEN===c?'':c;localStorage.setItem('hr_ck_open',CK_OPEN);render()}
@@ -611,6 +611,24 @@ function postponeChk(key,id,d){
   if(same){same.postFrom=d;same.sids=[...new Set([...(same.sids||[]),...(it.sids||[])])];same.cm=[...(same.cm||[]),...(it.cm||[])]}else tg[key].push(it);
   const mk=cl[key][cl[key].length-1].id;
   save();undoToast(`${kdate(nd,false)} ${key==='jo'?'조회':'종례'}로 미뤘어요 ↪`,`unpostponeChk('${key}','${mk}','${d}')`);render();
+}
+/* 🗑️ 바로 지우기 (되돌리기 가능) */
+let DEL_BUF=null;
+function delChkNow(key,id,d){
+  const cl=S.checklists[d];if(!cl)return;const i=cl[key].findIndex(x=>x.id===id);if(i<0)return;
+  DEL_BUF={t:'chk',key,d,i,item:cl[key][i]};cl[key].splice(i,1);save();render();
+  undoToast(`「${DEL_BUF.item.text.slice(0,14)}」을(를) 지웠어요 🗑️`,'undoDel()');
+}
+function delTaskNow(id){
+  const i=(S.tasks||[]).findIndex(x=>x.id===id);if(i<0)return;
+  DEL_BUF={t:'task',i,item:S.tasks[i]};S.tasks.splice(i,1);save();render();
+  undoToast(`「${DEL_BUF.item.title.slice(0,14)}」 업무를 지웠어요 🗑️`,'undoDel()');
+}
+function undoDel(){
+  const b=DEL_BUF;if(!b)return;DEL_BUF=null;
+  if(b.t==='chk'){const cl=ensureDay(b.d);cl[b.key].splice(Math.min(b.i,cl[b.key].length),0,b.item)}
+  else{S.tasks.splice(Math.min(b.i,S.tasks.length),0,b.item)}
+  save();toast('되돌렸어요 ↩');render();
 }
 function unpostponeChk(key,mid,d){
   const cl=S.checklists[d];const mk=cl&&cl[key].find(x=>x.id===mid);if(!mk||!mk.post)return;
@@ -813,7 +831,7 @@ function taskTag(k){const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<span 
 function taskItem(k,showDate,noCat){
   const c=TASK_CATS[k.cat]||TASK_CATS['담임'];
   return `<div class="chk ${k.done?'done':''}"><button class="box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button>
-    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':`<button class="x pp" onclick="event.stopPropagation();postponeTask('${k.id}')" title="다음 등교일로 미루기">↪</button>`}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}</div>`;
+    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':`<button class="x pp" onclick="event.stopPropagation();postponeTask('${k.id}')" title="다음 등교일로 미루기">↪ 미루기</button>`}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}<button class="x trash" onclick="event.stopPropagation();delTaskNow('${k.id}')" title="삭제">🗑️</button></div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
 function addTypeSwitch(cur){
@@ -1037,7 +1055,7 @@ function attPeriods(){
   const px=document.getElementById('att_period');if(!px)return;
   const k=M.kind;if(k==='결석'){absRangeUI(px);return}
   if(!['지각','조퇴','결과'].includes(k)){px.innerHTML='';return}
-  const n=TT().periods||7;const dow=parse(attDate).getDay();
+  const dow=parse(attDate).getDay();const n=periodsOf(dow)||7;
   const subj=p=>{if(dow<1||dow>5)return '';const r=dayRows(attDate).find(x=>x.p===p);return r&&r.cls.now?r.cls.now.replace(/\s+\S+T$/,''):''};
   const opts=(k==='지각'?['조회']:[]).concat(Array.from({length:n},(_,i)=>String(i+1)));
   const on=v=>k==='결과'?M.periods.includes(v):String(M.period)===v;
@@ -1698,12 +1716,15 @@ function saveDuty(){
 /* --- 시간표 --- */
 let ttDate=today(), ttView='day';
 const WD=['월','화','수','목','금'];
-function TT(){const t=S.timetable;t.cls=t.cls||{};t.my=t.my||{};t.swaps=t.swaps||[];t.times=t.times||[];t.periods=t.periods||7;return t}
+function TT(){const t=S.timetable;t.cls=t.cls||{};t.my=t.my||{};t.swaps=t.swaps||[];t.times=t.times||[];t.periods=t.periods||7;if(!t.dayP){t.dayP={1:6,2:7,3:7,4:7,5:6};if(t.periods<7)t.periods=7}return t}
+/* 요일별 교시 수: 월·금 6교시, 화·수·목 7교시 */
+function periodsOf(dow){const t=TT();return (dow>=1&&dow<=5&&t.dayP&&t.dayP[dow])||t.periods}
+function setDayP(dow,n){const t=TT();t.dayP[dow]=n;if(n>t.periods)t.periods=n;save();render()}
 function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
 function swapsOn(d){return TT().swaps.filter(w=>w.date===d)}
 function dayRows(d){
   const t=TT();const dow=parse(d).getDay();const rows=[];
-  for(let p=1;p<=t.periods;p++){
+  for(let p=1;p<=periodsOf(dow);p++){
     const r={p,time:t.times[p-1]||''};
     ['cls','my'].forEach(w=>{const base=(dow>=1&&dow<=5)?baseCell(w,dow,p):'';const sw=t.swaps.find(x=>x.date===d&&x.which===w&&x.period===p);r[w]={base,now:sw?sw.text:base,sw}});
     rows.push(r);
@@ -1940,7 +1961,7 @@ function homePhase(t){
 }
 function curPeriod(d){
   if(d!==today())return 0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
-  const t=TT();for(let i=0;i<t.periods;i++){const x=(t.times[i]||'').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);if(x){const a=+x[1]*60+ +x[2],b=+x[3]*60+ +x[4];if(m>=a&&m<b)return i+1}}
+  const t=TT();const pn=periodsOf(parse(d).getDay());for(let i=0;i<pn;i++){const x=(t.times[i]||'').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);if(x){const a=+x[1]*60+ +x[2],b=+x[3]*60+ +x[4];if(m>=a&&m<b)return i+1}}
   return 0;
 }
 function ttCell(c,mine){
@@ -1995,7 +2016,7 @@ function baseGrid(which){
     <p class="muted" style="margin-top:-4px">칸을 눌러 입력해요. 요일 이름을 누르면 그날을 한 번에 입력할 수 있어요.${which==='my'?'<br>예) 2-3 정보보호관리':''}</p>
     <table class="t ttg"><tr><th></th>${WD.map((w,i)=>`<th><button class="dayh" onclick="openDayBulk('${which}',${i+1})">${w}</button></th>`).join('')}</tr>`;
   for(let p=1;p<=t.periods;p++){
-    h+=`<tr><td class="jua" style="color:var(--p5);text-align:center">${p}</td>${WD.map((w,i)=>{const v=baseCell(which,i+1,p);return `<td><button class="ttc ${v?'':'emp'}" onclick="openCell('${which}',${i+1},${p})">${v?esc(v):'＋'}</button></td>`}).join('')}</tr>`;
+    h+=`<tr><td class="jua" style="color:var(--p5);text-align:center">${p}</td>${WD.map((w,i)=>{if(p>periodsOf(i+1))return '<td><span class="ttc off">·</span></td>';const v=baseCell(which,i+1,p);return `<td><button class="ttc ${v?'':'emp'}" onclick="openCell('${which}',${i+1},${p})">${v?esc(v):'＋'}</button></td>`}).join('')}</tr>`;
   }
   return h+`</table>${which==='cls'?`<button class="btn soft full" style="margin-top:12px" onclick="if(confirm('우리반 기본 시간표를 학교 시간표(2학기 임시, 08.18)로 되돌릴까요?\\n수업 교체 기록은 그대로 남아요.')){applyClsPreset(true);toast('학교 시간표로 되돌렸어요');render()}">📋 학교 시간표로 되돌리기</button>`:''}</div>`;
 }
@@ -2025,7 +2046,7 @@ function saveDayBulk(){
 function ttSettings(){
   const t=TT();
   return `<div class="card"><h3>⚙️ 교시 설정</h3>
-    <label class="lb">하루 교시 수</label><div class="chips">${[5,6,7,8,9].map(n=>`<button class="chip ${t.periods===n?'on':''}" onclick="TT().periods=${n};save();render()">${n}교시</button>`).join('')}</div>
+    <label class="lb">요일별 교시 수</label><div class="dayp">${WD.map((w,i)=>`<div class="dayp-r"><b>${w}</b>${[5,6,7,8].map(n=>`<button class="chip sm ${periodsOf(i+1)===n?'on':''}" onclick="setDayP(${i+1},${n})">${n}</button>`).join('')}</div>`).join('')}</div>
     <label class="lb">교시별 시간 (선택) — 넣어 두면 지금 몇 교시인지 🐾로 알려줘요</label>
     ${Array.from({length:t.periods},(_,i)=>`<div class="row" style="margin-bottom:6px"><span class="jua" style="width:48px;color:var(--p5)">${i+1}교시</span><input class="ptime" value="${esc(t.times[i]||'')}" placeholder="예: 09:00-09:50"></div>`).join('')}
     <button class="btn full" style="margin-top:10px" onclick="saveTimes()">시간 저장</button></div>`;
@@ -2447,7 +2468,7 @@ function wgNowClass(t){
   const subj=s=>{const x=String(s||'').match(/^(.*?)\s*(\S+T)$/);return x?`<b>${esc(x[1])}</b><small>${esc(x[2])}</small>`:`<b>${esc(s||'수업 없음')}</b>`};
   if(cp){const r=rows[cp-1];const nx=rows[cp];const x=hm(tt.times[cp-1]);const pct=x&&x[1]?Math.max(0,Math.min(100,Math.round((m-x[0])/(x[1]-x[0])*100))):0;
     return `<div class="wg-card wg-now"><div class="wg-pn"><span>${cp}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live">● 지금</span>${subj(r.cls.now)}</div><div class="wg-bar"><i style="width:${pct}%"></i></div>${nx&&nx.cls.now?`<div class="wg-next">다음 ${nx.p}교시 · ${esc(nx.cls.now)}</div>`:'<div class="wg-next">마지막 수업이에요</div>'}</div></div>`}
-  for(let i=0;i<tt.periods;i++){const x=hm(tt.times[i]);if(x&&x[0]>m){const r=rows[i];if(!r.cls.now)continue;
+  for(let i=0;i<rows.length;i++){const x=hm(tt.times[i]);if(x&&x[0]>m){const r=rows[i];if(!r.cls.now)continue;
     return `<div class="wg-card wg-now soon"><div class="wg-pn"><span>${i+1}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live soft">곧</span>${subj(r.cls.now)}</div><div class="wg-next">${m2t(x[0])} 시작 · ${x[0]-m}분 남음</div></div></div>`}}
   return '';
 }
