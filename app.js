@@ -2012,17 +2012,17 @@ function subCheckCard(){
 
 /* 다음 날 일정 알림 */
 function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0||w===6){x=addDays(x,1);w=parse(x).getDay()}return x}
+function schoolDays(a,b){let n=0,x=a;while(x<=b){const w=parse(x).getDay();if(w&&w<6)n++;x=addDays(x,1)}return n}
+function hakNth(e,d){if(!e.endDate||e.endDate===e.date)return '';const tot=schoolDays(e.date,e.endDate)||diff(e.date,e.endDate)+1;const k=schoolDays(e.date,d)||diff(e.date,d)+1;return `${k}일차${tot>1?'/'+tot+'일':''}`}
 function homeAlert(t){
-  const end=addDays(t,14);
-  const evs=S.events.filter(e=>e.cat==='학사'&&e.date<=end&&(e.endDate||e.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99').localeCompare(b.time||'99'));
+  const n=t===today()?nextSchoolDay(t):t;
+  const evs=eventsOn(n).filter(e=>e.cat==='학사');
   if(!evs.length)return '';
-  const key='hr_hak_hide_'+t+'_'+evs.map(e=>e.id).join('.');
+  const key='hr_hak_hide_'+n+'_'+evs.map(e=>e.id).join('.');
   if(localStorage.getItem(key)==='1')return '';
-  const nx=nextSchoolDay(t);
-  const when=e=>{const on=e.date<=t;if(on)return e.endDate&&e.endDate>t?'진행 중':'오늘';if(e.date===nx||e.date===addDays(t,1))return '내일';return 'D-'+diff(t,e.date)};
-  const span=e=>e.endDate&&e.endDate!==e.date?` <small>${kdate(e.date,false).replace(/^\d+월 /,'')}~${kdate(e.endDate,false).replace(/^\d+월 /,'')}</small>`:'';
-  const soon=evs.filter(e=>e.date<=nx).length;
-  return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0"><b>${soon?'오늘·내일 학사 일정 '+soon+'개':'다가오는 학사 일정'}</b> <span class="muted" style="font-size:12px">2주 안 ${evs.length}개</span><div class="alist">${evs.map(e=>`<span class="${e.date<=nx?'now':''}" onclick="calSel='${e.date<t?t:e.date}';const x=parse(calSel);calY=x.getFullYear();calM=x.getMonth();go('cal')"><i>${when(e)}</i> ${esc(e.title)}${span(e)}${e.time?' '+e.time:''}</span>`).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
+  const w=DOW[parse(n).getDay()];
+  const label=n===addDays(today(),1)?'내일':diff(today(),n)<=3&&parse(n).getDay()===1?'월요일':dayWord(n);
+  return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${esc(e.title)}${e.time?' '+e.time:''}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
   const sw=swapsOn(t);
@@ -2788,7 +2788,7 @@ function nfEvents(d){
   if(N.task.on)eventsOn(d).filter(e=>e.time&&e.date===d).forEach(e=>{const a=t2m(e.time);if(a!=null)out.push({id:'ev_'+e.id,at:a-(+N.task.before||0),title:`🗓️ ${e.title}`,body:e.time+(e.memo?' · '+e.memo:''),go:'cal'})});
   if(N.task.on)myDaysOn(d).forEach(x=>{const a=t2m(x.time);if(a!=null)out.push({id:'md_'+x.id,at:a-(+N.task.before||0),title:`🏷️ ${mdName(x)} 시간이에요`,body:(x.time||'')+(x.memo?' · '+x.memo:''),go:'cal'})});
   if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
-    const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+e.title),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
+    const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+(e.cat==='학사'?'🏫 ':'')+e.title+(hakNth(e,tm)?' ('+hakNth(e,tm)+')':'')),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
     if(parts.length)out.push({id:'tmr',at:t2m(N.tmr.time),title:`🔔 ${dayWord(tm)} 일정`,body:parts.slice(0,5).join('\n'),go:'cal'})}
   if(N.doc.on){const n=pendingDocs().reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);if(n)out.push({id:'doc',at:t2m(N.doc.time),title:'📎 받을 증빙서류가 있어요',body:`미제출 ${n}장 · 학생에게 받아 주세요`,go:'att'})}
   return out.filter(e=>e.at!=null);
