@@ -736,7 +736,7 @@ function calMonth(){
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 누르고 ＋를 누르면 일과 · 업무 · 상담을 추가해요</span></div>
+    <div class="cahint2"><span>날짜를 누르고 ＋를 누르면 업무 · 일정 · 상담을 추가해요</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
@@ -763,7 +763,7 @@ function openMyDay(d,id){
   const x=id?MD().find(y=>y.id===id):null;
   M={mdId:id||null,type:x?x.type:'중식지도',grp:x?.grp||null};
   const grpN=x&&x.grp?MD().filter(y=>y.grp===x.grp).length:0;
-  openModal(`<h2>🏷️ ${x?'내 일과 고치기':'내 일과 추가'}</h2>
+  openModal(`${x?'<h2>🏷️ 내 일과 고치기</h2>':ADD_LIMIT?'<h2>🏷️ 내 일과 추가</h2>':addTypeSwitch('md')+evKind('md')}
     <div class="stkgrid" id="stkgrid">${stkGrid()}</div>
     <label class="lb">이름</label><input id="md_name" value="${esc(x?mdName(x):M.type)}" placeholder="예: 중식지도" maxlength="20">
     <label class="lb">📅 날짜</label>${dateField('md_date',x?x.date:d)}
@@ -870,14 +870,16 @@ function taskItem(k,showDate,noCat){
     <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':(k.postPrev&&k.postPrev!==k.date?`<button class="x ppu" onclick="event.stopPropagation();unpostponeTask('${k.id}')" title="원래 날짜로 되돌리기">↩ 되돌리기</button>`:`<button class="x pp" onclick="event.stopPropagation();openPostpone('task','','${k.id}','${k.date}')" title="미루기">${PP_ICON}<span>미루기</span></button>`)}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}<button class="x trash" onclick="event.stopPropagation();delTaskNow('${k.id}')" title="삭제">🗑️</button></div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
+function evKind(cur){return `<div class="evkind"><button class="${cur==='ev'?'on':''}" onclick="${cur==='ev'?'':"swAddType('event')"}">📝 일정 쓰기</button><button class="${cur==='md'?'on':''}" onclick="${cur==='md'?'':"swAddType('md')"}">${stk('기타')} 일과 스티커</button></div>`}
 function addTypeSwitch(cur){
   if(ADD_LIMIT)return `<div class="seg2 small" style="margin:-2px 0 6px"><button class="${cur==='task'?'on':''}" onclick="swAddType('task')">📋 업무</button><button class="${cur==='counsel'?'on':''}" onclick="swAddType('counsel')">💬 상담</button></div>`;
-  return `<div class="seg2 small" style="margin:-2px 0 6px"><button class="${cur==='task'?'on':''}" onclick="swAddType('task')">📋 업무</button><button class="${cur==='hak'?'on':''}" onclick="swAddType('hak')">🏫 학사일정</button><button class="${cur==='event'?'on':''}" onclick="swAddType('event')">🗓️ 일정</button><button class="${cur==='counsel'?'on':''}" onclick="swAddType('counsel')">💬 상담</button></div>`;
+  return `<div class="seg2 small" style="margin:-2px 0 6px"><button class="${cur==='task'?'on':''}" onclick="swAddType('task')">📋 업무</button><button class="${cur==='hak'||cur==='event'||cur==='md'?'on':''}" onclick="swAddType('event')">🗓️ 일정</button><button class="${cur==='counsel'?'on':''}" onclick="swAddType('counsel')">💬 상담</button></div>`;
 }
 function swAddType(t){
-  const title=(document.getElementById('tk_title')||document.getElementById('ev_title')||{}).value||'';
-  const d=(document.getElementById('tk_date')||document.getElementById('ev_date')||document.getElementById('c_date')||{}).value||calSel;
+  const title=(document.getElementById('tk_title')||document.getElementById('ev_title')||document.getElementById('md_name')||{}).value||'';
+  const d=(document.getElementById('tk_date')||document.getElementById('ev_date')||document.getElementById('md_date')||document.getElementById('c_date')||{}).value||calSel;
   if(t==='task'){openTask(null,d);document.getElementById('tk_title').value=title}
+  else if(t==='md'){openMyDay(d);if(title)document.getElementById('md_name').value=title}
   else if(t==='counsel'){openCounsel(null,'req');const e=document.getElementById('c_date');if(e){e.value=d;document.getElementById('c_date_btn').innerHTML=dfLabel(d)}const tp=document.getElementById('c_topic');if(tp&&title)tp.value=title}
   else{calSel=d;openEvent(null,t==='hak'?'학사':'개인');document.getElementById('ev_title').value=title}
 }
@@ -919,15 +921,15 @@ function delTask(id){if(!confirm('이 업무를 삭제할까요?'))return;S.task
 let CAL_ADD=null;
 const CAL_ADD_INFO={md:['일과 스티커를 붙여요','🏷️'],task:['업무를 추가해요','📋'],cs:['상담을 잡아요','💬']};
 function calAddMode(k){CAL_ADD=CAL_ADD===k?null:k;render();if(CAL_ADD)toast(`날짜를 누르면 ${CAL_ADD_INFO[CAL_ADD][0]} ${CAL_ADD_INFO[CAL_ADD][1]}`)}
-function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
+function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='ev'){calSel=ds;openEvent(null,'개인')}else if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
 function calTap(ds){
   calSel=ds;CAL_ADD=null;render()}
 function calPick(ds){
-  const n=myDaysOn(ds).length,t=tasksOn(ds).length,c=counselsOn(ds).length;
+  const n=myDaysOn(ds).length,e=eventsOn(ds).length,t=tasksOn(ds).length,c=counselsOn(ds).length;
   openModal(`<h2>📅 ${kdate(ds)}</h2><p class="muted" style="margin-top:-4px">무엇을 추가할까요?</p>
     <div class="cpick">
-      <button class="cpk cpk-md" onclick="closeModal();calOpenAdd('md','${ds}')"><span>${stk('기타')}</span><b>일과</b><small>스티커${n?' · '+n+'개':''}</small></button>
       <button class="cpk cpk-task" onclick="closeModal();calOpenAdd('task','${ds}')"><span>${ADD_TASK_SVG}</span><b>업무</b><small>할 일${t?' · '+t+'개':''}</small></button>
+      <button class="cpk cpk-md" onclick="closeModal();calOpenAdd('ev','${ds}')"><span>${stk('기타')}</span><b>일정</b><small>일정·일과${n+e?' · '+(n+e)+'개':''}</small></button>
       <button class="cpk cpk-cs" onclick="closeModal();calOpenAdd('cs','${ds}')"><span>${ADD_CS_SVG}</span><b>상담</b><small>약속${c?' · '+c+'개':''}</small></button>
     </div>
     <button class="btn soft full" style="margin-top:12px" onclick="closeModal()">이 날 일정만 볼게요</button>`)}
@@ -1003,7 +1005,7 @@ function evItem(e){
 function openEvent(id,cat){
   const e=id?S.events.find(x=>x.id===id):{date:calSel,cat:cat||'학사'};
   M={cat:e.cat,id:id||null};
-  openModal(`${id?'<h2>✏️ 일정 수정</h2>':addTypeSwitch(cat==='학사'||(!cat&&e.cat==='학사')?'hak':'event')}
+  openModal(`${id?'<h2>✏️ 일정 수정</h2>':addTypeSwitch('event')+evKind('ev')}
     <label class="lb">일정 이름</label><input id="ev_title" value="${esc(e.title||'')}" placeholder="예: 2학기 기말고사">
     <label class="lb">종류</label><div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip ${e.cat===k?'on':''}" data-g="cat" data-v="${k}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
     <div class="row" style="gap:10px"><div style="flex:1"><label class="lb">시작일</label>${dateField('ev_date',e.date)}</div>
@@ -2756,6 +2758,7 @@ function nfEvents(d){
   if(N.jong.on){const L=undone('jong');const subs=(S.submissions||[]).filter(x=>!x.closed&&activeStudents().length&&subStat(x).missing.length&&x.due&&x.due<=nextSchoolDay(d));
     out.push({id:'jong',at:t2m(nfTime('jong')),title:'🌙 종례 시간이에요',body:(L.length?`할 일 ${L.length}개\n`+lines(L):'오늘 종례 할 일을 확인해요')+(subs.length?`\n📮 ${subs.map(x=>x.title+' 미제출 '+subStat(x).missing.length+'명').join(', ')}`:''),go:'check'})}
   if(N.task.on)tasksOn(d).filter(k=>!k.done&&k.slot&&(k.alarm||N.task.all)).forEach(k=>{const s=slotStart(k.slot);if(s!=null)out.push({id:'tk_'+k.id,at:s-(+N.task.before||0),title:`📋 ${slotLabel(k.slot)} 업무`,body:k.title,go:'cal'})});
+  if(N.task.on)eventsOn(d).filter(e=>e.time&&e.date===d).forEach(e=>{const a=t2m(e.time);if(a!=null)out.push({id:'ev_'+e.id,at:a-(+N.task.before||0),title:`🗓️ ${e.title}`,body:e.time+(e.memo?' · '+e.memo:''),go:'cal'})});
   if(N.task.on)myDaysOn(d).forEach(x=>{const a=t2m(x.time);if(a!=null)out.push({id:'md_'+x.id,at:a-(+N.task.before||0),title:`🏷️ ${mdName(x)} 시간이에요`,body:(x.time||'')+(x.memo?' · '+x.memo:''),go:'cal'})});
   if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
     const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+e.title),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];

@@ -1246,3 +1246,9 @@ html[data-theme="yellow"] .mc.today b{background:#FF9F6B}
 .tkopts label{display:flex;align-items:center;gap:6px}
 .tkopts input{width:18px;height:18px}
 .ct-head .ct-add{order:9}
+/* 일정 안: 일정 쓰기 / 일과 스티커 */
+.evkind{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}
+.evkind button{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border-radius:14px;border:1.5px dashed var(--l-bd2);background:#fff;color:var(--sub);font-family:'Jua',sans-serif;font-size:14.5px;cursor:pointer}
+.evkind button .stk{width:22px;height:22px}
+.evkind button.on{border-style:solid;border-color:#F2CF7A;background:#FFF8DE;color:#8A6A12}
+.evkind button:first-child.on{border-color:var(--p3);background:var(--p1);color:var(--p5)}
