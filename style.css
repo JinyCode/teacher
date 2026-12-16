@@ -1021,3 +1021,8 @@ html.widget #main{padding:10px 10px 16px;max-width:520px;margin:0 auto}
 @keyframes hbub{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .hbubble{right:10px !important;top:84px !important}
 .hbubble::after{right:auto !important;left:50% !important;top:-7px !important;margin:0 0 0 -6px !important;border:6px solid transparent !important;border-bottom:8px solid #fff !important;border-top:0 !important}
+/* 홈 날짜 전날·다음날 */
+.hdrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hnav{display:inline-flex;gap:4px}
+.hnav button{width:28px;height:28px;border:0;border-radius:10px;background:rgba(255,255,255,.55);color:var(--p5);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.hnav button:active{background:#fff}

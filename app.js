@@ -330,7 +330,7 @@ function viewHome(){
   const greet=other?(t<today()?`${-diff(today(),t)}일 전 기록이에요 📖`:`${dday(t)} · 미리 준비해요 🌱`):shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
+  <div class="hello slim"><div class="deco hdeco">${HOME_ART}</div><div class="hdrow"><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button><span class="hnav"><button onclick="homeMove(-1)" title="전날 (←)" aria-label="전날">‹</button><button onclick="homeMove(1)" title="다음날 (→)" aria-label="다음날">›</button></span></div><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
     ${other?`<button class="hbubble" onclick="homeToday()"><span class="hstar">${STAR_FACE}</span>오늘로 가요!</button>`:''}</div>
 
@@ -2663,6 +2663,26 @@ CK_ICON['교체']=ICONS.swap;
    - 화면 빈 곳을 옆으로 밀면 탭 이동 (홈 ↔ 조·종례 ↔ 달력 ↔ 출결 ↔ 더보기)
    - 화살표·하단 탭으로 이동할 때도 옆으로 미끄러지듯 바뀌어요 */
 const TAB_ORDER=['home','check','cal','att','more'];
+/* 날짜 화면(홈·조종례·학생): 좌우로 밀거나 ← → 키로 전날·다음날 */
+const DAY_TABS=['home','check','att'];
+function homeMove(n){const b=HOME_D||baseDay();const nd=addDays(b,n);HOME_D=nd===baseDay()?null:nd;HCK_OPEN=false;render()}
+function dayMove(n,noAnim){
+  if(tab==='home')homeMove(n);
+  else if(tab==='check')(noAnim?RAW.chk:moveChk)(n);
+  else if(tab==='att')RAW.attd(n);
+  else return;
+  if(!noAnim)slideIn(document.getElementById('main'),n,24);
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+  if(document.getElementById('modal')?.classList.contains('show')||document.getElementById('dpick')?.classList.contains('show'))return;
+  if(document.getElementById('lock')?.style.display!=='none'||WIDGET)return;
+  const n=e.key==='ArrowLeft'?-1:1;
+  if(!sub&&DAY_TABS.includes(tab)){e.preventDefault();dayMove(n)}
+  else if(tab==='cal'&&!sub&&calMode!=='list'){e.preventDefault();moveMonth(n)}
+});
 const EASE='cubic-bezier(.22,.8,.2,1)';
 function slideIn(el,dir,dist){if(!el||!dir||!el.animate)return;el.animate([{transform:`translateX(${dir*(dist||42)}%)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:EASE})}
 function slideOut(el,dir,cb){if(!el||!el.animate){cb();return}const a=el.animate([{transform:el.style.transform||'none',opacity:1},{transform:`translateX(${-dir*60}%)`,opacity:0}],{duration:140,easing:'ease-in'});a.onfinish=()=>{el.style.transform='';cb()}}
@@ -2695,7 +2715,7 @@ document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>goTab(b.
   function move(x,y){
     if(!el)return;const dx=x-sx,dy=y-sy;
     if(!moved){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dy)>Math.abs(dx)){el=null;return}moved=true}
-    let d=dx;if(mode==='tab'){const i=TAB_ORDER.indexOf(tab);if((i===0&&dx>0&&!sub)||(i===TAB_ORDER.length-1&&dx<0))d=dx*.25;else d=dx*.55}
+    let d=dx;if(mode==='tab'){const i=TAB_ORDER.indexOf(tab);if(!sub&&DAY_TABS.includes(tab))d=dx*.55;else if((i===0&&dx>0&&!sub)||(i===TAB_ORDER.length-1&&dx<0))d=dx*.25;else d=dx*.55}
     el.style.transition='none';el.style.transform=`translateX(${d}px)`;el.style.opacity=String(Math.max(.5,1-Math.abs(d)/600));
   }
   function end(x,y){
@@ -2709,6 +2729,7 @@ document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>goTab(b.
       const f={cal:RAW.cal,att:RAW.att,dp:RAW.dp}[k];
       slideOut(g,n,()=>{g.style.opacity='';f&&f(n);slideIn(gridOf(k),n,60)});
     }else{
+      if(!sub&&DAY_TABS.includes(tab)){slideOut(g,n,()=>{g.style.opacity='';dayMove(n,true);slideIn(document.getElementById('main'),n,30)});return}
       if(sub&&n<0){g.style.transform='';g.style.opacity='';sub=null;render();window.scrollTo(0,0);slideIn(document.getElementById('main'),-1,30);return}
       const i=TAB_ORDER.indexOf(tab)+n;
       if(i<0||i>=TAB_ORDER.length){reset();return}
