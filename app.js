@@ -3035,7 +3035,22 @@ function dayMove(n,noAnim){
   else return;
   if(!noAnim)slideIn(document.getElementById('main'),n,24);
 }
+function goTodayKey(){
+  const b=baseDay();
+  if(sub||!['home','check','att','cal'].includes(tab)){HOME_D=null;go('home');window.scrollTo(0,0);toast('오늘로 왔어요 ⭐');return}
+  if(tab==='home'){if(!HOME_D){toast('이미 오늘이에요 ⭐');return}homeToday()}
+  else if(tab==='check'){if(chkDate===b){toast('이미 오늘이에요 ⭐');return}chkDate=b;render()}
+  else if(tab==='att'){if(attDate===b){toast('이미 오늘이에요 ⭐');return}attDate=b;render()}
+  else if(tab==='cal'){const t=today();calSel=t;const x=parse(t);calY=x.getFullYear();calM=x.getMonth();render()}
+  window.scrollTo(0,0);toast('오늘로 왔어요 ⭐');
+}
 document.addEventListener('keydown',e=>{
+  if(e.key==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+    const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+    if(document.getElementById('modal')?.classList.contains('show')||document.getElementById('dpick')?.classList.contains('show'))return;
+    if(document.getElementById('lock')?.style.display!=='none'||WIDGET)return;
+    e.preventDefault();goTodayKey();return;
+  }
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
   const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
