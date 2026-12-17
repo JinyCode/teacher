@@ -1310,3 +1310,4 @@ html[data-theme="yellow"] .mc.sel,html[data-theme="yellow"] .mc.sel.hak{backgrou
 .wg-als span.hak{background:var(--p2);color:var(--p5);font-weight:600}
 .wg-als span i{font-style:normal;font-size:10.5px;background:#fff;color:var(--p5);border-radius:999px;padding:0 6px;margin-right:4px}
 .wg-als small{opacity:.7}
+.wg-tmtop{margin-top:0;margin-bottom:10px}

@@ -2876,6 +2876,7 @@ function viewWidget(){
       <div class="wg-tr"><button class="wg-nf ${nfDevOn()?'on':''}" onclick="wgNf()" title="알림" aria-label="${nfDevOn()?'알림 끄기':'알림 켜기'}">${nfDevOn()?BELL_ON:BELL_OFF}</button><div class="wg-clock">${now.toTimeString().slice(0,5)}</div></div>
     </div>
     ${wgAlert(t)}
+    ${tmEv.length?`<div class="wg-tm wg-tmtop"><span class="wg-ic sm">🔔</span><div><b>${dayWord(tm)} 일정</b><small>${tmEv.slice(0,3).map(e=>esc(e.title)+(e.cat==='학사'&&hakNth(e,tm)?' ('+hakNth(e,tm)+')':'')).join(' · ')}</small></div></div>`:''}
     ${wgNowClass(t)}
     <div class="wg-card wg-ck ${k}">
       <div class="wg-ch"><span class="wg-ic">${k==='jo'?'☀️':'🌙'}</span><div class="wg-ct"><b>${k==='jo'?'조회':'종례'}${ph===k?' <span class="nowtag">지금</span>':''}</b><small>${L.length?(L.length-dn?`${L.length-dn}개 남았어요`:'모두 끝났어요 🎉'):'할 일이 없어요'}</small></div>${ring}</div>
@@ -2889,7 +2890,6 @@ function viewWidget(){
         ${tkLeft.length?tkLeft.slice(0,4).map(x=>{const c=TASK_CATS[x.cat]||TASK_CATS['담임'];return `<div class="wg-tk"><span class="wg-tb" style="border-color:${c.color}" onclick="togTask('${x.id}')"></span><span class="wg-tt" onclick="togTask('${x.id}')">${x.slot?`<small style="background:${c.bg};color:${c.fg}">${esc(slotLabel(x.slot))}</small>`:''}${esc(x.title)}${x.alarm&&x.slot?`<em class="wg-at">🔔 ${tkAlarmAt(x)||'교시 시간 필요'}</em>`:''}</span><button class="wg-bell ${x.alarm&&x.slot?'on':''} ${x.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${x.id}')" title="알림" aria-label="${x.alarm?'알림 끄기':'알림 켜기'}">${x.alarm&&x.slot?BELL_ON:BELL_OFF}</button></div>`}).join(''):`<div class="wg-ok">${tk.length?'다 했어요 ✓':'오늘 업무 없음'}</div>`}</div>
     </div>
     ${subs.length?`<div class="wg-card wg-subs"><div class="wg-mh"><span class="wg-ic sm">📮</span><b>제출물</b></div>${subs.slice(0,3).map(x=>{const st=subStat(x);const p=Math.round(st.done.length/st.total*100);return `<div class="wg-sb"><div class="wg-sbt"><span>${esc(x.title)}</span><small>${x.due?dday(x.due)+' · ':''}미제출 ${st.missing.length}명</small></div><div class="wg-bar mint"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`:''}
-    ${tmEv.length?`<div class="wg-tm"><span class="wg-ic sm">🔔</span><div><b>${dayWord(tm)} 일정</b><small>${tmEv.slice(0,3).map(e=>esc(e.title)).join(' · ')}</small></div></div>`:''}
   </div>`;
 }
 let WG_K=null;
