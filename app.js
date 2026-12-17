@@ -2021,7 +2021,7 @@ function homeAlert(t){
   const key='hr_hak_hide_'+n+'_'+evs.map(e=>e.id).join('.');
   if(localStorage.getItem(key)==='1')return '';
   const w=DOW[parse(n).getDay()];
-  const label=n===today()?'오늘':dayWord(n);
+  const label='오늘';
   return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${esc(e.title)}${e.time?' '+e.time:''}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
@@ -2789,7 +2789,7 @@ function nfEvents(d){
   if(N.task.on)myDaysOn(d).forEach(x=>{const a=t2m(x.time);if(a!=null)out.push({id:'md_'+x.id,at:a-(+N.task.before||0),title:`🏷️ ${mdName(x)} 시간이에요`,body:(x.time||'')+(x.memo?' · '+x.memo:''),go:'cal'})});
   {const hk=eventsOn(d).filter(e=>e.cat==='학사');if(hk.length&&(N.jo.on||N.tmr.on))out.push({id:'hak',at:t2m(nfTime('jo'))-10,title:`🏫 오늘 학사 일정 ${hk.length}개`,body:hk.map(e=>'· '+e.title+(hakNth(e,d)?' ('+hakNth(e,d)+')':'')).join('\n'),go:'home'})}
   if(N.tmr.on){const tm=nextSchoolDay(d);const ev=eventsOn(tm);const due=(S.submissions||[]).filter(x=>x.due===tm&&!x.closed);const cs=counselsOn(tm);const tk=tasksOn(tm).filter(k=>!k.done);
-    const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.map(e=>'· '+(e.cat==='학사'?'🏫 ':'')+e.title+(hakNth(e,tm)?' ('+hakNth(e,tm)+')':'')),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
+    const parts=[...myDaysOn(tm).map(x=>'· 🏷️ '+mdName(x)+(x.time?' '+x.time:'')),...ev.filter(e=>e.cat!=='학사').map(e=>'· '+e.title),...due.map(x=>'· 📮 '+x.title+' 마감'),...cs.map(c=>'· 💬 '+sname(c.sid)+' 상담'),...tk.slice(0,3).map(k=>'· 📋 '+k.title)];
     if(parts.length)out.push({id:'tmr',at:t2m(N.tmr.time),title:`🔔 ${dayWord(tm)} 일정`,body:parts.slice(0,5).join('\n'),go:'cal'})}
   if(N.doc.on){const n=pendingDocs().reduce((a,p)=>a+docsOf(p.r).filter(x=>!x.done).length,0);if(n)out.push({id:'doc',at:t2m(N.doc.time),title:'📎 받을 증빙서류가 있어요',body:`미제출 ${n}장 · 학생에게 받아 주세요`,go:'att'})}
   return out.filter(e=>e.at!=null);
@@ -2856,7 +2856,7 @@ function wgNowClass(t){
 function wgAlert(t){
   const ev=eventsOn(t).sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1));if(!ev.length)return '';
   const hk=ev.filter(e=>e.cat==='학사').length;
-  return `<div class="wg-card wg-alert"><span class="wg-bell">🔔</span><div class="wg-al"><b>${t===today()?'오늘':dayWord(t)} ${hk===ev.length?'학사 일정':'일정'} ${ev.length}개</b><div class="wg-als">${ev.slice(0,4).map(e=>{const k=e.cat==='학사'?hakNth(e,t):'';return `<span class="${e.cat==='학사'?'hak':''}">${k?`<i>${k}</i>`:''}${esc(e.title)}${e.time?' <small>'+esc(e.time)+'</small>':''}</span>`}).join('')}${ev.length>4?`<span>외 ${ev.length-4}개</span>`:''}</div></div></div>`;
+  return `<div class="wg-card wg-alert"><span class="wg-bell">🔔</span><div class="wg-al"><b>오늘 ${hk===ev.length?'학사 일정':'일정'} ${ev.length}개</b><div class="wg-als">${ev.slice(0,4).map(e=>{const k=e.cat==='학사'?hakNth(e,t):'';return `<span class="${e.cat==='학사'?'hak':''}">${k?`<i>${k}</i>`:''}${esc(e.title)}${e.time?' <small>'+esc(e.time)+'</small>':''}</span>`}).join('')}${ev.length>4?`<span>외 ${ev.length-4}개</span>`:''}</div></div></div>`;
 }
 function viewWidget(){
   const t=baseDay();ensureDay(t);const cl=S.checklists[t];
