@@ -1301,12 +1301,12 @@ function viewMore(){
       ['monthdoc','📎','월말 증빙 점검','이달 필요한 서류 확인']]],
     ['🕘','시간표 관리','우리반·내 수업·교체',[
       ['timetable','🕘','시간표','우리반·내 수업·수업 교체'],
-      ['ttimport','📥','시간표 가져오기','사진·엑셀·PDF'],['hakimport','🏫','학사일정 가져오기','엑셀 양식']]],
+      ['ttimport','📥','시간표 가져오기','사진·엑셀·PDF'],['hakimport','🏫','학사일정 가져오기','엑셀 양식'],['examtt','📝','시험 시간표','시험 기간 표시']]],
     ['⚙️','앱 설정','알림·테마·연동',[
       ['notif','🔔','알림·위젯',nfDevOn()?'알림 켜짐':'조·종례 시간 알림'],
       ['settings','⚙️','설정','테마·비밀번호·연동·백업']]]
   ];
-  const tile=t=>`<button class="tile" onclick="${t[0]==='ttimport'?"openImport('tt')":t[0]==='hakimport'?'openHakBulk()':`go('more','${t[0]}')`}"><div class="e">${TILE_IC[t[0]]||`<span style="font-size:30px">${t[1]}</span>`}</div><div class="t">${t[2]}</div><div class="d">${t[3]}</div></button>`;
+  const tile=t=>`<button class="tile" onclick="${t[0]==='ttimport'?"openImport('tt')":t[0]==='hakimport'?'openHakBulk()':t[0]==='examtt'?'openExam()':`go('more','${t[0]}')`}"><div class="e">${TILE_IC[t[0]]||`<span style="font-size:30px">${t[1]}</span>`}</div><div class="t">${t[2]}</div><div class="d">${t[3]}</div></button>`;
   return G.map(([e,t,d,L])=>`<div class="msec">${e} ${t} <small>${d}</small></div><div class="tiles">${L.map(tile).join('')}</div>`).join('');
 }
 
@@ -1888,7 +1888,48 @@ function toggleLate(sid){
 }
 /* 🕘 홈 맨 위: 지금 우리반 시간표 */
 function splitSubj(x){const m=String(x||'').match(/^(.*?)\s*(\S+T)$/);return m?[m[1],m[2]]:[String(x||''),'']}
+
+/* ===== 시험 기간: 시간표 대신 오늘 시험 ===== */
+const EXAM_COLS=[['1학년','메이커창작'],['1학년','컴퓨터미디어'],['1학년','인공지능'],['1학년','웹툰디자인'],['2학년','메이커창작'],['2학년','컴퓨터미디어'],['2학년','인공지능'],['2학년','웹툰디자인'],['3학년','메이커창작'],['3학년','컴퓨터특허'],['3학년','인공지능'],['3학년','시각디자인']];
+const EXAM_PRESET={title:'2학기 기말고사',start:'2026-12-21',end:'2026-12-24',times:{1:['08:35','08:40','09:30'],2:['09:45','09:50','10:40']},
+  days:{'2026-12-21':{1:['공통국어2','공통국어2','공통국어2','공통국어2','영어Ⅰ','영어Ⅰ','영어Ⅰ','영어Ⅰ'],2:['통합사회2','통합사회2','통합사회2','통합사회2']},
+  '2026-12-22':{1:['공통영어1','공통영어1','공통영어1','공통영어1','독서와 작문','독서와 작문','독서와 작문','독서와 작문'],2:['','','','','','','기하','']},
+  '2026-12-23':{1:['공통수학2','공통수학2','공통수학2','공통수학2','한국사2','한국사2','한국사2','한국사2'],2:['','','인공지능 수학','','성공적인 직업생활','성공적인 직업생활','성공적인 직업생활','성공적인 직업생활']},
+  '2026-12-24':{1:['통합과학2','통합과학2','통합과학2','통합과학2','통합과학2','통합과학2','통합과학2','통합과학2'],2:['','','','','미적분1','미적분1','미적분1','미적분1']}}};
+function examApplyPreset(ci){const P=EXAM_PRESET;const days={};
+  Object.entries(P.days).forEach(([d,o])=>{days[d]=Object.entries(o).map(([pp,arr])=>({p:+pp,pre:P.times[pp][0],start:P.times[pp][1],end:P.times[pp][2],subj:arr[ci]||''})).filter(x=>x.subj)});
+  S.exam={title:P.title,start:P.start,end:P.end,cls:EXAM_COLS[ci].join(' '),days};save();toast('시험 시간표를 넣었어요 📝');openExam()}
+function examDay(d){const x=S.exam;if(!x||!x.start||d<x.start||d>(x.end||x.start))return null;const w=parse(d).getDay();if(w<1||w>5)return null;return x.days?.[d]||[]}
+function examNth(d){const x=S.exam;return {k:schoolDays(x.start,d),n:schoolDays(x.start,x.end||x.start)}}
+function examState(d){const L=(examDay(d)||[]).slice().sort((a,b)=>a.p-b.p);const isT=d===today();const n=new Date();const m=n.getHours()*60+n.getMinutes();
+  let cur=null,next=null;if(isT)L.forEach(e=>{const a=t2m(e.start),b=t2m(e.end),pr=t2m(e.pre||e.start);if(a!=null&&b!=null&&m>=(pr??a)&&m<b&&!cur)cur=e;else if(a!=null&&m<(pr??a)&&!next)next=e});
+  const done=isT&&L.length&&L.every(e=>{const b=t2m(e.end);return b!=null&&m>=b});return {L,cur,next,done,m}}
+function homeExam(t){const st=examState(t);const {k,n}=examNth(t);const x=S.exam;
+  const head=st.cur?`<span class="htt-live">● 시험 중</span><b>${st.cur.p}교시 ${esc(st.cur.subj)}</b><small class="htt-end">~${esc(st.cur.end)}</small>`:st.next?`<span class="htt-live soft">다음 시험</span><b>${st.next.p}교시 ${esc(st.next.subj)}</b><small class="htt-end">예비령 ${esc(st.next.pre||st.next.start)}</small>`:st.done?`<span class="htt-live soft">오늘 시험 끝</span><b>모두 수고했어요 💜</b>`:`<b>${t===today()?'오늘':dayWord(t)} 시험</b>`;
+  return `<div class="card htt exm" onclick="openExam()"><div class="htt-h"><span class="exm-tag">📝 ${esc(x.title||'시험')} ${k}일차/${n}일</span><span class="htt-more">›</span></div><div class="htt-h" style="margin-top:4px">${head}</div>
+    ${st.L.length?`<div class="exm-list">${st.L.map(e=>{const past=t===today()&&t2m(e.end)!=null&&st.m>=t2m(e.end);return `<div class="exm-r ${st.cur===e?'now':''} ${past?'past':''}"><span class="exm-p">${e.p}교시</span><b>${esc(e.subj)}</b><small>${esc(e.start)}~${esc(e.end)}${e.pre?` · 예비령 ${esc(e.pre)}`:''}</small></div>`}).join('')}</div>`:'<div class="si-none" style="margin-top:6px">오늘은 우리 반 시험이 없어요</div>'}</div>`}
+function openExam(){const x=S.exam;
+  if(!x){openModal(`<h2>📝 시험 시간표</h2><p class="muted" style="margin-top:-4px">2026학년도 2학기 기말고사 (12/21~12/24) 시간표가 준비돼 있어요.<br>우리 반 학년·학과를 골라 주세요.</p>
+    ${['1학년','2학년','3학년'].map(g=>`<div class="exm-g"><b>${g}</b><div class="chips">${EXAM_COLS.map((c,i)=>c[0]===g?`<button class="chip" onclick="examApplyPreset(${i})">${c[1]}</button>`:'').join('')}</div></div>`).join('')}
+    <button class="btn soft full" style="margin-top:12px" onclick="examNew()">직접 입력할게요</button><button class="btn full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);return}
+  const ds=Object.keys(x.days||{}).sort();
+  openModal(`<h2>📝 ${esc(x.title)}</h2><p class="muted" style="margin-top:-4px">${esc(x.cls||'')} · ${kdate(x.start,false)} ~ ${kdate(x.end,false)} · 이 기간엔 홈·위젯에 시간표 대신 시험이 나와요</p>
+    <div class="row" style="gap:8px"><input id="ex_title" value="${esc(x.title)}" placeholder="시험 이름" style="flex:1"></div>
+    <div class="row" style="gap:8px;margin-top:6px"><input type="date" id="ex_s" value="${x.start}" style="flex:1"><span>~</span><input type="date" id="ex_e" value="${x.end}" style="flex:1"></div>
+    ${ds.map(d=>`<div class="exm-ed"><div class="exm-edh">${kdate(d)}</div>${(x.days[d]||[]).map((e,i)=>`<div class="exm-edr"><span>${e.p}교시</span><input data-d="${d}" data-i="${i}" data-f="subj" value="${esc(e.subj)}" placeholder="과목"><input data-d="${d}" data-i="${i}" data-f="start" value="${esc(e.start)}" style="width:62px"><b>~</b><input data-d="${d}" data-i="${i}" data-f="end" value="${esc(e.end)}" style="width:62px"><button class="x" onclick="examDelRow('${d}',${i})">✕</button></div>`).join('')}<button class="btn soft sm" onclick="examAddRow('${d}')">＋ 교시 추가</button></div>`).join('')}
+    <button class="btn soft sm" style="margin-top:8px" onclick="examAddDay()">＋ 시험 날짜 추가</button>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="examDel()">🗑️ 시험 지우기</button><button class="btn" style="flex:2" onclick="examSave()">저장</button></div>`)}
+function examCollect(){const x=S.exam;x.title=document.getElementById('ex_title').value.trim()||'시험';x.start=document.getElementById('ex_s').value||x.start;x.end=document.getElementById('ex_e').value||x.start;
+  document.querySelectorAll('.exm-edr input').forEach(el=>{const r=x.days[el.dataset.d]?.[+el.dataset.i];if(r)r[el.dataset.f]=el.value.trim()})}
+function examSave(){examCollect();Object.keys(S.exam.days).forEach(d=>S.exam.days[d]=S.exam.days[d].filter(e=>e.subj));save();closeModal();toast('저장했어요 📝')}
+function examAddRow(d){examCollect();const L=S.exam.days[d];const p=(L.reduce((a,e)=>Math.max(a,e.p),0))+1;const T=EXAM_PRESET.times[p]||['','',''];L.push({p,pre:T[0],start:T[1],end:T[2],subj:''});openExam()}
+function examDelRow(d,i){examCollect();S.exam.days[d].splice(i,1);openExam()}
+function examAddDay(){examCollect();pickDate(S.exam.end||today(),v=>{if(!S.exam.days[v])S.exam.days[v]=[];if(v>S.exam.end)S.exam.end=v;if(v<S.exam.start)S.exam.start=v;openExam()})}
+function examNew(){S.exam={title:'시험',start:today(),end:today(),cls:'',days:{[today()]:[]}};openExam()}
+function examDel(){if(!confirm('시험 시간표를 지울까요? 홈과 위젯에 다시 시간표가 나와요.'))return;delete S.exam;save();closeModal();toast('지웠어요')}
 function homeTT(t){
+  if(S.exam&&examDay(t))return homeExam(t);
+  if(!S.exam&&t>=EXAM_PRESET.start&&t<=EXAM_PRESET.end&&!localStorage.getItem('hr_exam_skip'))return `<div class="card htt exm" onclick="openExam()"><div class="htt-h"><span class="exm-tag">📝 기말고사 기간이에요</span><span class="htt-more">›</span></div><div class="htt-h" style="margin-top:4px"><b>우리 반 시험 시간표를 넣어 주세요</b></div><div class="muted" style="font-size:12.5px;margin-top:4px">학년·학과만 고르면 시간표 대신 오늘 시험이 보여요</div></div>`;
   const dow=parse(t).getDay();if(dow<1||dow>5)return '';
   const rows=dayRows(t);if(!rows.some(r=>r.cls.now))return '';
   const isT=t===today();const cp=isT?curPeriod(t):0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
@@ -2844,6 +2885,11 @@ function nfCard(){
 /* ========== 🪟 위젯 ==========
    작은 창으로 오늘 할 일만 보여줘요. 컴퓨터는 항상 위에 떠 있는 창(크롬·엣지), 휴대폰은 앱 아이콘 길게 눌러 '위젯'으로 열어요 */
 function wgNowClass(t){
+  if(S.exam&&examDay(t)){const st=examState(t);const {k,n}=examNth(t);const e=st.cur||st.next;
+    if(!st.L.length)return `<div class="wg-card wg-now soon exm"><div class="wg-pn"><span>📝</span><small>${k}일차</small></div><div class="wg-nb"><div class="wg-nl"><b>오늘은 우리 반 시험이 없어요</b></div></div></div>`;
+    if(st.done)return `<div class="wg-card wg-now soon exm"><div class="wg-pn"><span>📝</span><small>${k}/${n}일</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live soft">시험 끝</span><b>오늘 시험 수고했어요</b></div></div></div>`;
+    if(e)return `<div class="wg-card wg-now ${st.cur?'':'soon'} exm"><div class="wg-pn"><span>${e.p}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live ${st.cur?'':'soft'}">${st.cur?'● 시험 중':'다음 시험'}</span><b>${esc(e.subj)}</b></div><div class="wg-next">📝 ${esc(S.exam.title)} ${k}일차 · ${esc(e.start)}~${esc(e.end)}${e.pre?' · 예비령 '+esc(e.pre):''}</div><div class="exm-wl">${st.L.map(x=>`<span class="${x===e?'on':''}">${x.p}교시 ${esc(x.subj)}</span>`).join('')}</div></div></div>`;
+    return ''}
   if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);const tt=TT();
   const n=new Date();const m=n.getHours()*60+n.getMinutes();
   const subj=s=>{const x=String(s||'').match(/^(.*?)\s*(\S+T)$/);return x?`<b>${esc(x[1])}</b><small>${esc(x[2])}</small>`:`<b>${esc(s||'수업 없음')}</b>`};
