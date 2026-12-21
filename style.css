@@ -1332,3 +1332,9 @@ html[data-theme="yellow"] .mc.sel,html[data-theme="yellow"] .mc.sel.hak{backgrou
 .exm-wl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .exm-wl span{font-size:11px;background:rgba(255,255,255,.7);border-radius:999px;padding:1px 7px;color:var(--sub)}
 .exm-wl span.on{background:#FFE9B8;color:#8A5A12;font-weight:600}
+.cpick{grid-template-columns:repeat(2,1fr)}
+.cpk{flex-direction:row;justify-content:flex-start;gap:8px;padding:12px 12px;text-align:left;flex-wrap:wrap}
+.cpk span{width:40px;height:40px}
+.cpk b{font-size:16px}
+.cpk small{width:100%;margin-top:-2px}
+.cpk-tr{--cc:#F5C27A;--cb:#FFF5E3;--ci:#9A6418}
