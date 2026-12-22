@@ -348,7 +348,7 @@ function viewHome(){
   const greet=other?(t<today()?`${-diff(today(),t)}일 전 기록이에요 📖`:`${dday(t)} · 미리 준비해요 🌱`):shifted?'내일을 미리 준비해요 🌙':['오늘도 화이팅이에요!','천천히, 하나씩 해봐요 🍀','선생님 최고예요 ✨','따뜻한 하루 보내세요 ☕'][d.getDate()%4];
   const absN=att.filter(([,r])=>r.kind==='결석').length;
   return `
-  <div class="hello slim"><div class="deco hdeco">${themeArt()}</div><div class="hdrow"><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button></div><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${esc(e.title)}${e.time?' '+e.time:''}</button>`).join('')}</div>`:''}
+  <div class="hello slim"><div class="deco hdeco">${themeArt()}</div><div class="hdrow"><button class="big hdate" onclick="homeGoDate()" title="날짜 고르기"><span class="hdcal">${CAL_ICON_SM}</span>${kdate(t)}</button></div><div class="hclock" id="hclock">${new Date().toTimeString().slice(0,5)}</div><div style="margin-top:2px">${greet}</div>${mdChips(t,true)}${evs.length?`<div class="hevs">${evs.slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')).slice(0,4).map(e=>`<button onclick="openEvent('${e.id}')">${(CATS[e.cat]||CATS['개인']).e} ${e.time?`<b class="evt">${esc(e.time)}</b> `:''}${esc(e.title)}</button>`).join('')}</div>`:''}
     ${shifted?`<div class="shiftnote">오후 6시가 지나서 ${W} 기준으로 보여줘요</div>`:''}
     ${other?`<button class="hbubble" onclick="homeToday()"><span class="hstar">${STAR_FACE}</span>오늘로 가요!</button>`:''}</div>
 
@@ -802,7 +802,7 @@ function subAgRow(x){const st=subStat(x);const fin=x.closed||!st.missing.length;
 function agendaItems(d,noTasks){
   const evs=eventsOn(d),tk=noTasks?[]:tasksOn(d),cs=counselsOn(d);
   let h=mdChips(d);
-  evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];h+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${esc(e.title)}</b><small>${c.label}${e.time?' · '+e.time:''}${e.endDate&&e.endDate!==e.date?' · '+kdate(e.date,false)+'~'+kdate(e.endDate,false):''}${e.cat==='마감'?' · '+dday(e.endDate||e.date):''}</small></span></button>`});
+  evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];h+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${e.time?`<span class="evt">${esc(e.time)}</span> `:''}${esc(e.title)}</b><small>${c.label}${e.endDate&&e.endDate!==e.date?' · '+kdate(e.date,false)+'~'+kdate(e.endDate,false):''}${e.cat==='마감'?' · '+dday(e.endDate||e.date):''}</small></span></button>`});
   tk.forEach(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];h+=`<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}${k.memo?' · '+esc(k.memo):''}</small></span></div>`});
   subsOn(d).forEach(x=>{h+=subAgRow(x)});
   cs.forEach(c=>{h+=`<button class="ag ag-ev" onclick="openCounsel('${c.id}')"><i style="background:#F2A7C8"></i><span class="agt"><b>💬 ${esc(sname(c.sid))} 상담</b><small>${cStatus(c)}${c.time?' · '+esc(c.time):''}${c.topic?' · '+esc(c.topic):''}</small></span></button>`});
@@ -848,7 +848,7 @@ function calList(){
       const evs=eventsOn(d).filter(e=>f==='hak'?e.cat==='학사':f==='event'?e.cat!=='학사':false);
       const tk=f==='task'?tasksOn(d):[];
       if(f==='sub')subsOn(d).forEach(x=>{it+=subAgRow(x)});
-      evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];it+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${esc(e.title)}</b><small>${c.label}${e.time?' · '+e.time:''}</small></span></button>`});
+      evs.forEach(e=>{const c=CATS[e.cat]||CATS['개인'];it+=`<button class="ag ag-ev ${e.cat==='학사'?'hak':''}" onclick="openEvent('${e.id}')"><i style="background:${c.color}"></i><span class="agt"><b>${c.e} ${e.time?`<span class="evt">${esc(e.time)}</span> `:''}${esc(e.title)}</b><small>${c.label}</small></span></button>`});
       tk.forEach(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];it+=`<div class="ag ag-tk ${k.done?'done':''}"><button class="agbox" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button><span class="agt" onclick="openTask('${k.id}')"><b>${k.slot?`<span class="slotb">${slotTag(k.slot)}</span> `:''}${esc(k.title)}</b><small style="color:${c.fg}">${c.e} ${c.label}</small></span></div>`});
     }
     if(!it)continue;any=true;
@@ -2100,7 +2100,7 @@ function homeAlert(t){
   if(localStorage.getItem(key)==='1')return '';
   const w=DOW[parse(n).getDay()];
   const label='오늘';
-  return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${esc(e.title)}${e.time?' '+e.time:''}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
+  return `<div class="alertbar hakbar"><span class="bell">🔔</span><div style="flex:1;min-width:0" onclick="calSel='${n}';const x=parse('${n}');calY=x.getFullYear();calM=x.getMonth();go('cal')"><b>${label} 학사 일정 ${evs.length}개</b> <span class="muted" style="font-size:12px">${kdate(n,false)} (${w})</span><div class="alist">${evs.map(e=>{const k=hakNth(e,n);return `<span class="now">${k?`<i>${k}</i> `:''}${e.time?`<b class="evt">${esc(e.time)}</b> `:''}${esc(e.title)}</span>`}).join('')}</div></div><button class="dp-x" onclick="localStorage.setItem('${key}','1');render()">✕</button></div>`;
 }
 function openTTSheet(t){
   const sw=swapsOn(t);
@@ -2939,7 +2939,7 @@ function wgNowClass(t){
 function wgAlert(t){
   const ev=eventsOn(t).sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1));if(!ev.length)return '';
   const hk=ev.filter(e=>e.cat==='학사').length;
-  return `<div class="wg-card wg-alert"><span class="wg-bell">🔔</span><div class="wg-al"><b>오늘 ${hk===ev.length?'학사 일정':'일정'} ${ev.length}개</b><div class="wg-als">${ev.slice(0,4).map(e=>{const k=e.cat==='학사'?hakNth(e,t):'';return `<span class="${e.cat==='학사'?'hak':''}">${k?`<i>${k}</i>`:''}${esc(e.title)}${e.time?' <small>'+esc(e.time)+'</small>':''}</span>`}).join('')}${ev.length>4?`<span>외 ${ev.length-4}개</span>`:''}</div></div></div>`;
+  return `<div class="wg-card wg-alert"><span class="wg-bell">🔔</span><div class="wg-al"><b>오늘 ${hk===ev.length?'학사 일정':'일정'} ${ev.length}개</b><div class="wg-als">${ev.slice(0,4).map(e=>{const k=e.cat==='학사'?hakNth(e,t):'';return `<span class="${e.cat==='학사'?'hak':''}">${k?`<i>${k}</i>`:''}${e.time?`<b class="evt">${esc(e.time)}</b> `:''}${esc(e.title)}</span>`}).join('')}${ev.length>4?`<span>외 ${ev.length-4}개</span>`:''}</div></div></div>`;
 }
 function viewWidget(){
   const t=baseDay();ensureDay(t);const cl=S.checklists[t];
