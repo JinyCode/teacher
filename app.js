@@ -275,13 +275,43 @@ function render(){
   if(WIDGET){renderWidget();return}
   if(tab!=='home'||sub)navPush();
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  const views={home:viewHome,check:viewCheck,cal:viewCal,att:viewAtt,more:viewMore};
-  const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',cal:'📅 일정 달력',att:'👩‍🎓 학생',more:'🌷 더보기'};
+  const views={home:viewHome,check:viewCheck,tasks:viewTasks,cal:viewCal,att:viewAtt,more:viewMore};
+  const titles={home:'💜 담임 수첩',check:'📝 조회 · 종례',tasks:'📋 업무 관리',cal:'📅 일정 달력',att:'👩‍🎓 학생',more:'🌷 더보기'};
   if(tab==='home')document.getElementById('htitle').innerHTML=`<span class="hico-w">${themeArt().replace('class="hart"','class="hico"')}</span>담임 수첩`;else document.getElementById('htitle').textContent=titles[tab];
   document.getElementById('hright').innerHTML=`<div class="row" style="gap:6px">${typeof syncChip==='function'?syncChip():''}${tab==='home'&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'<button class="hbtn" onclick="openWidgetWin()" title="위젯 띄우기">📌</button>':''}${tab==='home'?'<button class="hbtn" onclick="lockNow()">🔒</button>':''}</div>`;
   document.getElementById('main').innerHTML=views[tab]();
+  {let slot=document.getElementById('fab');if(!slot){slot=document.createElement('div');slot.id='fab';document.body.appendChild(slot)}slot.innerHTML='';const f=document.querySelector('#main .calfab');if(f)slot.appendChild(f)}
 }
 
+
+/* ========== 업무 탭 ========== */
+let TKV='todo', TKC='', TKQ='';
+function tkSet(k,v){if(k==='v')TKV=v;else if(k==='c')TKC=TKC===v?'':v;render()}
+function tkSearch(v){TKQ=v;const el=document.getElementById('tkbody');if(el)el.innerHTML=tkBody()}
+function tkBody(){
+  const T=today(),tm=addDays(T,1),wkEnd=addDays(T,7-(parse(T).getDay()||7));
+  let L=(S.tasks||[]).filter(k=>(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
+  const srt=(a,b)=>a.date.localeCompare(b.date)||slotIdx(a)-slotIdx(b);
+  const grp=(t,list,cls)=>list.length?`<div class="tkg ${cls||''}"><div class="tkg-h">${t}<span>${list.length}</span></div>${list.map(k=>taskItem(k,true)).join('')}</div>`:'';
+  if(TKV==='done'){const D=L.filter(k=>k.done).sort((a,b)=>(b.doneDate||b.date).localeCompare(a.doneDate||a.date)).slice(0,80);
+    if(!D.length)return '<div class="empty" style="padding:24px">아직 끝낸 업무가 없어요</div>';
+    const by={};D.forEach(k=>{const d=k.doneDate||k.date;(by[d]=by[d]||[]).push(k)});
+    return Object.entries(by).map(([d,l])=>grp(`✓ ${d===T?'오늘':kdate(d,false)} 완료`,l)).join('')}
+  const O=L.filter(k=>!k.done).sort(srt);
+  if(!O.length)return `<div class="empty" style="padding:28px">남은 업무가 없어요 🎉<br><span class="muted" style="font-size:13px">오른쪽 아래 ＋로 업무를 추가해요</span></div>`;
+  return grp('⏳ 밀린 업무',O.filter(k=>k.date<T),'late')+grp('☀️ 오늘',O.filter(k=>k.date===T),'today')+grp('🌙 내일',O.filter(k=>k.date===tm))+grp('📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd))+grp('🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm));
+}
+function viewTasks(){
+  const all=S.tasks||[],T=today();const open=all.filter(k=>!k.done);
+  const late=open.filter(k=>k.date<T).length,td=open.filter(k=>k.date===T).length,tdd=all.filter(k=>k.done&&(k.doneDate===T)).length;
+  const cc=c=>open.filter(k=>k.cat===c).length;
+  return `<div class="card tk-top"><div class="tk-sum"><span class="${late?'warn':''}"><b>${late}</b>밀린 업무</span><span><b>${td}</b>오늘 할 일</span><span><b>${open.length}</b>남은 전체</span><span class="ok"><b>${tdd}</b>오늘 끝냄</span></div>
+    <div class="seg ab-seg" style="margin-top:10px"><button class="${TKV==='todo'?'on':''}" onclick="tkSet('v','todo')">📋 할 일</button><button class="${TKV==='done'?'on':''}" onclick="tkSet('v','done')">✓ 끝낸 업무</button></div>
+    <div class="tk-cats">${Object.entries(TASK_CATS).map(([k,c])=>`<button class="${TKC===k?'on':''}" style="--cc:${c.color};--cb:${c.bg};--cf:${c.fg}" onclick="tkSet('c','${k}')">${c.e} ${c.label.replace(' 업무','')}${cc(k)?` <b>${cc(k)}</b>`:''}</button>`).join('')}</div>
+    <input class="tk-q" placeholder="🔍 업무 찾기" value="${esc(TKQ)}" oninput="tkSearch(this.value)"></div>
+    <div class="card" id="tkbody">${tkBody()}</div>
+    <button class="calfab" onclick="ADD_LIMIT=['task'];openTask(null,today())" aria-label="업무 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/></svg><small>업무</small></button>`;
+}
 /* ========== 홈 ========== */
 const BOGEON_LIMIT=3; // 보건 인정: 한 달에 결석 1회(=3) 또는 지각·조퇴 3회
 function ymOf(d){return d.slice(0,7)}
@@ -3107,7 +3137,7 @@ CK_ICON['교체']=ICONS.swap;
    - 달력(달력·출결·날짜 선택): 손가락을 따라 움직이고, 왼쪽=다음 달 / 오른쪽=이전 달
    - 화면 빈 곳을 옆으로 밀면 탭 이동 (홈 ↔ 조·종례 ↔ 달력 ↔ 출결 ↔ 더보기)
    - 화살표·하단 탭으로 이동할 때도 옆으로 미끄러지듯 바뀌어요 */
-const TAB_ORDER=['home','check','cal','att','more'];
+const TAB_ORDER=['home','check','tasks','cal','att','more'];
 /* 날짜 화면(홈·조종례·학생): 좌우로 밀거나 ← → 키로 전날·다음날 */
 const DAY_TABS=['home','check','att'];
 function homeMove(n){const b=HOME_D||baseDay();const nd=addDays(b,n);HOME_D=nd===baseDay()?null:nd;HCK_OPEN=false;render()}
