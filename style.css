@@ -1410,3 +1410,12 @@ nav.bottom .ni{width:26px;height:26px}
 .tkc-d em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--p5);background:#fff;border-radius:999px;padding:0 6px;line-height:15px;box-shadow:0 1px 3px rgba(var(--sh-rgb),.2)}
 .tkc-d em.late{color:#fff;background:#E57373}
 .tkc-d em.ok{color:#2E8B57;box-shadow:none;background:none}
+.tkg-t{width:100%;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.tkg-t i{margin-left:auto;font-style:normal;font-family:'Gowun Dodum',sans-serif;font-size:11.5px;color:var(--sub)}
+.tkg.fold .tkg-h{margin-bottom:0}
+.tkg.fold{opacity:.9}
+.tkg-d{display:flex;align-items:center;gap:6px;margin:8px 0 2px;padding:3px 10px;background:var(--p1);border-radius:10px}
+.tkg-d b{font-size:13px;color:var(--p5)}
+.tkg-d span{font-size:11px;font-weight:700;color:var(--sub);background:#fff;border-radius:999px;padding:0 7px}
+.tkg.late .tkg-d{background:#FFF2F2}.tkg.late .tkg-d b{color:#C0392B}
+.tkg-t{display:flex;justify-content:flex-start;align-items:center}

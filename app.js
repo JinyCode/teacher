@@ -286,6 +286,10 @@ function render(){
 
 /* ========== 업무 탭 ========== */
 let TKV='todo', TKC='', TKQ='';
+let TKF=(()=>{try{return JSON.parse(localStorage.getItem('hr_tk_fold')||'{}')}catch(e){return {}}})();
+const TKF_DEF={today:false,late:false,tom:false,week:false,next:true};
+function tkFolded(k){return k in TKF?TKF[k]:TKF_DEF[k]}
+function tkFold(k){TKF[k]=!tkFolded(k);try{localStorage.setItem('hr_tk_fold',JSON.stringify(TKF))}catch(e){}const el=document.getElementById('tkbody');if(el)el.innerHTML=tkBody()}
 function tkSet(k,v){if(k==='v')TKV=v;else if(k==='c')TKC=TKC===v?'':v;render()}
 function tkSearch(v){TKQ=v;const el=document.getElementById('tkbody');if(el)el.innerHTML=TKV==='cal'?tkCal():tkBody()}
 function tkBody(){
@@ -293,6 +297,8 @@ function tkBody(){
   let L=(S.tasks||[]).filter(k=>(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
   const srt=(a,b)=>a.date.localeCompare(b.date)||slotIdx(a)-slotIdx(b);
   const grp=(t,list,cls)=>list.length?`<div class="tkg ${cls||''}"><div class="tkg-h">${t}<span>${list.length}</span></div>${list.map(k=>taskItem(k,true)).join('')}</div>`:'';
+  const byDate=list=>{let h='',cur='';list.forEach(k=>{if(k.date!==cur){cur=k.date;h+=`<div class="tkg-d"><b>${kdate(k.date)}</b><span>${dday(k.date)}</span></div>`}h+=taskItem(k,false)});return h};
+  const fg=(key,t,list,cls,dated)=>list.length?`<div class="tkg ${cls||''} ${tkFolded(key)?'fold':''}"><button class="tkg-h tkg-t" onclick="tkFold('${key}')">${t}<span>${list.length}</span><i>${tkFolded(key)?'펼치기 ▾':'접기 ▴'}</i></button>${tkFolded(key)?'':(dated?byDate(list):list.map(k=>taskItem(k,true)).join(''))}</div>`:'';
   if(TKV==='done'){const D=L.filter(k=>k.done).sort((a,b)=>(b.doneDate||b.date).localeCompare(a.doneDate||a.date)).slice(0,80);
     if(!D.length)return '<div class="empty" style="padding:24px">아직 끝낸 업무가 없어요</div>';
     const by={};D.forEach(k=>{const d=k.doneDate||k.date;(by[d]=by[d]||[]).push(k)});
@@ -300,8 +306,9 @@ function tkBody(){
   const O=L.filter(k=>!k.done).sort(srt);
   const TD=L.filter(k=>k.date===T).sort((a,b)=>(a.done-b.done)||slotIdx(a)-slotIdx(b));
   const tdN=TD.filter(k=>!k.done).length;
-  const today_=`<div class="tkg today"><div class="tkg-h">☀️ 오늘 ${kdate(T,false)}<span>${TD.length?(tdN?'남은 '+tdN+' · ':'')+'끝냄 '+(TD.length-tdN):'0'}</span></div>${TD.length?TD.map(k=>taskItem(k,false)).join(''):'<div class="si-none" style="padding:6px 0 2px">오늘 업무가 없어요</div>'}</div>`;
-  return today_+grp('⏳ 밀린 업무',O.filter(k=>k.date<T),'late')+grp('🌙 내일',O.filter(k=>k.date===tm))+grp('📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd))+grp('🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm));
+  const tf=tkFolded('today');
+  const today_=`<div class="tkg today ${tf?'fold':''}"><button class="tkg-h tkg-t" onclick="tkFold('today')">☀️ 오늘 ${kdate(T,false)}<span>${TD.length?(tdN?'남은 '+tdN+' · ':'')+'끝냄 '+(TD.length-tdN):'0'}</span><i>${tf?'펼치기 ▾':'접기 ▴'}</i></button>${tf?'':TD.length?TD.map(k=>taskItem(k,false)).join(''):'<div class="si-none" style="padding:6px 0 2px">오늘 업무가 없어요</div>'}</div>`;
+  return today_+fg('late','⏳ 밀린 업무',O.filter(k=>k.date<T),'late',true)+fg('tom','🌙 내일 '+kdate(tm,false),O.filter(k=>k.date===tm))+fg('week','📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd),'',true)+fg('next','🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm),'',true);
 }
 
 let TKYM=null, TKSEL=null;
