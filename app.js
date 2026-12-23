@@ -287,7 +287,7 @@ function render(){
 /* ========== 업무 탭 ========== */
 let TKV='todo', TKC='', TKQ='';
 function tkSet(k,v){if(k==='v')TKV=v;else if(k==='c')TKC=TKC===v?'':v;render()}
-function tkSearch(v){TKQ=v;const el=document.getElementById('tkbody');if(el)el.innerHTML=tkBody()}
+function tkSearch(v){TKQ=v;const el=document.getElementById('tkbody');if(el)el.innerHTML=TKV==='cal'?tkCal():tkBody()}
 function tkBody(){
   const T=today(),tm=addDays(T,1),wkEnd=addDays(T,7-(parse(T).getDay()||7));
   let L=(S.tasks||[]).filter(k=>(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
@@ -301,16 +301,36 @@ function tkBody(){
   if(!O.length)return `<div class="empty" style="padding:28px">남은 업무가 없어요 🎉<br><span class="muted" style="font-size:13px">오른쪽 아래 ＋로 업무를 추가해요</span></div>`;
   return grp('⏳ 밀린 업무',O.filter(k=>k.date<T),'late')+grp('☀️ 오늘',O.filter(k=>k.date===T),'today')+grp('🌙 내일',O.filter(k=>k.date===tm))+grp('📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd))+grp('🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm));
 }
+
+let TKYM=null, TKSEL=null;
+function tkCalMove(n){const [y,m]=(TKYM||today().slice(0,7)).split('-').map(Number);const t=new Date(y,m-1+n,1);TKYM=fmt(t).slice(0,7);render()}
+function tkCalPick(d){TKSEL=d;render()}
+function tkCal(){
+  const T=today();const ym=TKYM||T.slice(0,7);TKYM=ym;const sel=TKSEL&&TKSEL.startsWith(ym)?TKSEL:(T.startsWith(ym)?T:ym+'-01');TKSEL=sel;
+  const [y,mo]=ym.split('-').map(Number);const first=new Date(y,mo-1,1).getDay();const last=new Date(y,mo,0).getDate();
+  const L=(S.tasks||[]).filter(k=>k.date.startsWith(ym)&&(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
+  let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let i=1;i<=last;i++){const d=ym+'-'+String(i).padStart(2,'0');const w=parse(d).getDay();const ks=L.filter(k=>k.date===d);const open=ks.filter(k=>!k.done);
+    const late=open.length&&d<T;
+    cells+=`<button class="tkc-d ${d===sel?'sel':''} ${d===T?'today':''} ${w===0?'sun':w===6?'sat':''}" onclick="tkCalPick('${d}')"><b>${i}</b>${ks.length?`<span class="tkc-dots">${ks.slice(0,4).map(k=>`<i style="background:${(TASK_CATS[k.cat]||TASK_CATS['담임']).color};${k.done?'opacity:.3':''}"></i>`).join('')}</span>${open.length?`<em class="${late?'late':''}">${open.length}</em>`:'<em class="ok">✓</em>'}`:''}</button>`}
+  const day=(S.tasks||[]).filter(k=>k.date===sel&&(!TKC||k.cat===TKC)).sort((a,b)=>(a.done-b.done)||slotIdx(a)-slotIdx(b));
+  const mo_open=L.filter(k=>!k.done).length,mo_done=L.filter(k=>k.done).length;
+  return `<div class="card"><div class="ab-nav"><button onclick="tkCalMove(-1)">‹</button><b>${y}년 ${mo}월 업무</b><button onclick="tkCalMove(1)">›</button></div>
+    <div class="muted" style="text-align:center;font-size:12px;margin-top:2px">남은 ${mo_open} · 끝냄 ${mo_done}</div>
+    <div class="tkc-w">${['일','월','화','수','목','금','토'].map(x=>`<span>${x}</span>`).join('')}</div><div class="tkc-g">${cells}</div></div>
+    <div class="card" style="margin-bottom:84px"><div class="tkg-h">${kdate(sel)}${sel===T?' · 오늘':''}<span>${day.filter(k=>!k.done).length}</span></div>
+    ${day.length?day.map(k=>taskItem(k,false)).join(''):'<div class="si-none" style="padding:10px 0">이 날은 업무가 없어요</div>'}</div>`;
+}
 function viewTasks(){
   const all=S.tasks||[],T=today();const open=all.filter(k=>!k.done);
   const late=open.filter(k=>k.date<T).length,td=open.filter(k=>k.date===T).length,tdd=all.filter(k=>k.done&&(k.doneDate===T)).length;
   const cc=c=>open.filter(k=>k.cat===c).length;
   return `<div class="card tk-top"><div class="tk-sum"><span class="${late?'warn':''}"><b>${late}</b>밀린 업무</span><span><b>${td}</b>오늘 할 일</span><span><b>${open.length}</b>남은 전체</span><span class="ok"><b>${tdd}</b>오늘 끝냄</span></div>
-    <div class="seg ab-seg" style="margin-top:10px"><button class="${TKV==='todo'?'on':''}" onclick="tkSet('v','todo')">📋 할 일</button><button class="${TKV==='done'?'on':''}" onclick="tkSet('v','done')">✓ 끝낸 업무</button></div>
+    <div class="seg ab-seg" style="margin-top:10px"><button class="${TKV==='todo'?'on':''}" onclick="tkSet('v','todo')">📋 할 일</button><button class="${TKV==='cal'?'on':''}" onclick="tkSet('v','cal')">🗓️ 달력</button><button class="${TKV==='done'?'on':''}" onclick="tkSet('v','done')">✓ 끝낸 업무</button></div>
     <div class="tk-cats">${Object.entries(TASK_CATS).map(([k,c])=>`<button class="${TKC===k?'on':''}" style="--cc:${c.color};--cb:${c.bg};--cf:${c.fg}" onclick="tkSet('c','${k}')">${c.e} ${c.label.replace(' 업무','')}${cc(k)?` <b>${cc(k)}</b>`:''}</button>`).join('')}</div>
     <input class="tk-q" placeholder="🔍 업무 찾기" value="${esc(TKQ)}" oninput="tkSearch(this.value)"></div>
-    <div class="card" id="tkbody">${tkBody()}</div>
-    <button class="calfab" onclick="ADD_LIMIT=['task'];openTask(null,today())" aria-label="업무 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/></svg><small>업무</small></button>`;
+    ${TKV==='cal'?`<div id="tkbody">${tkCal()}</div>`:`<div class="card" id="tkbody">${tkBody()}</div>`}
+    <button class="calfab" onclick="ADD_LIMIT=['task'];openTask(null,TKV==='cal'&&TKSEL?TKSEL:today())" aria-label="업무 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/></svg><small>업무</small></button>`;
 }
 /* ========== 홈 ========== */
 const BOGEON_LIMIT=3; // 보건 인정: 한 달에 결석 1회(=3) 또는 지각·조퇴 3회

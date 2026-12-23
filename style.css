@@ -1395,3 +1395,18 @@ nav.bottom .ni{width:26px;height:26px}
 .tkg-h span{font-family:inherit;font-size:11.5px;background:var(--p2);border-radius:999px;padding:0 8px}
 .tkg.late .tkg-h{color:#C0392B}.tkg.late .tkg-h span{background:#FFE3E3}
 #tkbody{margin-bottom:84px}
+/* 업무 달력 */
+.tk-top .seg.ab-seg{grid-template-columns:repeat(3,1fr)}
+.tkc-w,.tkc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.tkc-w{margin-top:10px}.tkc-w span{text-align:center;font-size:11px;color:var(--sub)}
+.tkc-w span:first-child{color:#E0708A}.tkc-w span:last-child{color:#6E9BD6}
+.tkc-g{margin-top:4px}
+.tkc-d{position:relative;border:0;background:none;border-radius:12px;min-height:52px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.tkc-d b{font-size:13.5px;font-weight:600;color:var(--text)}
+.tkc-d.sun b{color:#E0708A}.tkc-d.sat b{color:#6E9BD6}
+.tkc-d.today b{background:var(--p4);color:#fff;border-radius:999px;width:22px;height:22px;line-height:22px}
+.tkc-d.sel{background:var(--p2)}
+.tkc-dots{display:flex;gap:2px}.tkc-dots i{width:6px;height:6px;border-radius:50%}
+.tkc-d em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--p5);background:#fff;border-radius:999px;padding:0 6px;line-height:15px;box-shadow:0 1px 3px rgba(var(--sh-rgb),.2)}
+.tkc-d em.late{color:#fff;background:#E57373}
+.tkc-d em.ok{color:#2E8B57;box-shadow:none;background:none}
