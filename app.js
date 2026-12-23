@@ -298,8 +298,10 @@ function tkBody(){
     const by={};D.forEach(k=>{const d=k.doneDate||k.date;(by[d]=by[d]||[]).push(k)});
     return Object.entries(by).map(([d,l])=>grp(`✓ ${d===T?'오늘':kdate(d,false)} 완료`,l)).join('')}
   const O=L.filter(k=>!k.done).sort(srt);
-  if(!O.length)return `<div class="empty" style="padding:28px">남은 업무가 없어요 🎉<br><span class="muted" style="font-size:13px">오른쪽 아래 ＋로 업무를 추가해요</span></div>`;
-  return grp('⏳ 밀린 업무',O.filter(k=>k.date<T),'late')+grp('☀️ 오늘',O.filter(k=>k.date===T),'today')+grp('🌙 내일',O.filter(k=>k.date===tm))+grp('📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd))+grp('🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm));
+  const TD=L.filter(k=>k.date===T).sort((a,b)=>(a.done-b.done)||slotIdx(a)-slotIdx(b));
+  const tdN=TD.filter(k=>!k.done).length;
+  const today_=`<div class="tkg today"><div class="tkg-h">☀️ 오늘 ${kdate(T,false)}<span>${TD.length?(tdN?'남은 '+tdN+' · ':'')+'끝냄 '+(TD.length-tdN):'0'}</span></div>${TD.length?TD.map(k=>taskItem(k,false)).join(''):'<div class="si-none" style="padding:6px 0 2px">오늘 업무가 없어요</div>'}</div>`;
+  return today_+grp('⏳ 밀린 업무',O.filter(k=>k.date<T),'late')+grp('🌙 내일',O.filter(k=>k.date===tm))+grp('📆 이번 주',O.filter(k=>k.date>tm&&k.date<=wkEnd))+grp('🗓️ 다음에 할 일',O.filter(k=>k.date>wkEnd&&k.date>tm));
 }
 
 let TKYM=null, TKSEL=null;
