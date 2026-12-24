@@ -3274,3 +3274,11 @@ document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>goTab(b.
     const cus=r.docs.filter(x=>x.custom);r.docs=ruleDocs(r.reason,r.kind,r.bogeon,r.trip).map(n=>({name:n,done:n in done,date:done[n]||''}));cus.forEach(x=>{if(!r.docs.some(y=>y.name===x.name))r.docs.push(x)});
   }));S._docMig3=1;setTimeout(save,0)})();
 window.__syncReady=true;
+
+/* 입력칸 자동완성(이전에 쓴 글 목록) 끄기 */
+(function(){
+  const off=root=>{(root.querySelectorAll?root.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time]),textarea'):[]).forEach(el=>{if(el.getAttribute('autocomplete')!=='off'){el.setAttribute('autocomplete',el.type==='password'?'new-password':'off');el.setAttribute('autocorrect','off');el.setAttribute('autocapitalize','off')}})};
+  off(document);
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches('input,textarea'))off(n.parentNode||document);else off(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input,textarea')&&t.getAttribute('autocomplete')!=='off'&&t.type!=='password')t.setAttribute('autocomplete','off')},true);
+})();
