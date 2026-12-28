@@ -1006,7 +1006,7 @@ function calDay(ds){
   const sec=(cls,ic,t,n,add,body)=>`<div class="cd-sec ${cls}"><div class="cd-h"><span class="cd-ic">${ic}</span><b>${t}</b>${n?`<em>${n}</em>`:''}<button class="cd-add" onclick="closeModal();${add}">＋ 추가</button></div>${body}</div>`;
   const none=t=>`<div class="cd-none">${t}</div>`;
   const evRow=e=>{const c=CATS[e.cat]||CATS['개인'];const k=e.cat==='학사'?hakNth(e,ds):'';return `<button class="cd-r" onclick="closeModal();openEvent('${e.id}')"><i style="background:${c.color}"></i>${k?`<small class="cd-k">${k}</small>`:''}${e.time?`<b class="evt">${esc(e.time)}</b>`:''}<span>${esc(e.title)}</span><small>${c.label}</small></button>`};
-  openModal(`<div class="cd-top"><h2 style="margin:0">📅 ${kdate(ds)}</h2><span class="agdd ${ds===today()?'today':''}">${ds===today()?'오늘':dday(ds)}</span></div>
+  openModal(`<div class="cd-top"><h2 style="margin:0">📅 ${kdate(ds)}</h2><span class="agdd ${ds===today()?'today':''}">${ds===today()?'오늘':dday(ds)}</span><span style="margin-left:auto"></span>${shortBtn(ds).replace("shortToggle('"+ds+"')","shortToggle('"+ds+"');calDay('"+ds+"')")}</div>
     ${sec('cd-ev',stk('기타'),'일정',evN.length+md.length,`calOpenAdd('ev','${ds}')`,(evN.length||md.length)?evN.map(evRow).join('')+md.map(x=>`<button class="cd-r" onclick="closeModal();openMyDay('${ds}','${x.id}')">${stk(x.type,'cd-stk')}${x.time?`<b class="evt">${esc(x.time)}</b>`:''}<span>${esc(x.name||x.type)}</span><small>내 일과</small></button>`).join(''):none('일정이 없어요'))}
     ${sec('cd-tk',ICONS.clip||'📋','업무',tk.filter(k=>!k.done).length||'',`calOpenAdd('task','${ds}')`,tk.length?tk.map(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<div class="cd-r ${k.done?'done':''}"><button class="cd-box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}');calDay('${ds}')">${k.done?'✓':''}</button>${k.slot?`<small class="cd-k">${slotLabel(k.slot)}</small>`:''}<span onclick="closeModal();openTask('${k.id}')">${esc(k.title)}</span><small style="color:${c.fg}">${c.label.replace(' 업무','')}</small></div>`}).join(''):none('업무가 없어요'))}
     ${sec('cd-ck',ICONS.sunrise||'📝','조·종례',ckL('jo').length+ckL('jong').length||'',`calCk('${ds}')`,(ckL('jo').length||ckL('jong').length)?['jo','jong'].map(k=>ckL(k).length?`<div class="cd-sub">${k==='jo'?'🌅 조회':'🌙 종례'} <small>${ckL(k).filter(x=>x.done).length}/${ckL(k).length}</small></div>`+ckL(k).map(x=>`<div class="cd-r ${x.done?'done':''}"><button class="cd-box" onclick="chkDate='${ds}';toggleChk('${k}','${x.id}');calDay('${ds}')">${x.done?'✓':''}</button><span>${esc(x.text)}</span></div>`).join(''):'').join(''):none('안내할 내용이 없어요'))}
@@ -1938,13 +1938,21 @@ function setDayP(dow,n){const t=TT();t.dayP[dow]=n;if(n>t.periods)t.periods=n;sa
 function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
 
 /* ===== 단축수업: 날짜·요일별 교시 시간 바꾸기 ===== */
-const SHORT_DEF={on:true,start:'2026-12-30',end:'',dows:[2,3,4],times:['08:30-08:55','09:05-09:30','09:40-10:05','10:15-10:40','10:50-11:15','11:25-11:50','12:00-12:25'],lunch:'12:25-13:25',jong:'13:25'};
-function SHORT(){const t=TT();if(!t.short)t.short=JSON.parse(JSON.stringify(SHORT_DEF));return t.short}
-function shortOn(d){const x=SHORT();if(!x.on||!d||d<x.start||(x.end&&d>x.end))return null;return x.dows.includes(parse(d).getDay())?x:null}
+const SHORT_DEF={v:2,dates:['2026-12-30','2026-12-31'],on:false,start:'2026-12-30',end:'',dows:[2,3,4],times:['08:30-08:55','09:05-09:30','09:40-10:05','10:15-10:40','10:50-11:15','11:25-11:50','12:00-12:25'],lunch:'12:25-13:25',jong:'13:25'};
+function SHORT(){const t=TT();if(!t.short)t.short=JSON.parse(JSON.stringify(SHORT_DEF));const x=t.short;if(x.v!==2){x.v=2;x.dates=x.on?['2026-12-30','2026-12-31']:[];x.on=false}x.dates=x.dates||[];return x}
+function shortOn(d){const x=SHORT();if(!d)return null;if(x.dates.includes(d))return x;if(!x.on||d<x.start||(x.end&&d>x.end))return null;return x.dows.includes(parse(d).getDay())?x:null}
+function shortToggle(d){const x=SHORT();const i=x.dates.indexOf(d);const on=!!shortOn(d);
+  if(on&&i<0){toast('이 날은 아래 기간 설정으로 단축수업이에요. 더보기 → 교시 설정에서 바꿔요');return}
+  if(i<0){x.dates.push(d);x.dates.sort();toast(`${kdate(d,false)} 단축수업으로 바꿨어요 ⏱️`)}else{x.dates.splice(i,1);toast(`${kdate(d,false)} 원래 시간표로 돌렸어요`)}
+  save();render()}
+function shortBtn(d){const w=parse(d).getDay();if(w<1||w>5)return '';const on=!!shortOn(d);return `<button class="sh-btn ${on?'on':''}" onclick="event.stopPropagation();shortToggle('${d}')">⏱️ ${on?'단축수업 중':'단축수업'}</button>`}
 function timesOn(d){const sh=shortOn(d);return sh?sh.times:TT().times}
 function shortCard(){const x=SHORT();
-  return `<div class="card"><div class="row between"><h3 style="margin:0">⏱️ 단축수업</h3><label class="nfsw"><input type="checkbox" ${x.on?'checked':''} onchange="SHORT().on=this.checked;save();render()"><span></span></label></div>
-    <p class="muted" style="font-size:12.5px;margin:4px 0 8px">켜 두면 기간 안의 고른 요일은 아래 시간으로 교시·점심·종례가 바뀌어요 (홈·위젯·알림 모두)</p>
+  const up=x.dates.filter(d=>d>=today());
+  return `<div class="card"><h3 style="margin:0">⏱️ 단축수업</h3>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 8px">홈 시간표나 달력 날짜 창의 <b>⏱️ 단축수업</b> 버튼을 누르면 그날만 아래 시간으로 바뀌어요</p>
+    <div class="chips">${up.length?up.map(d=>`<button class="chip on" onclick="shortToggle('${d}')">${kdate(d,false)} ✕</button>`).join(''):'<span class="muted" style="font-size:12.5px">지정한 날이 없어요</span>'}<button class="chip" onclick="pickDate(today(),v=>{if(!SHORT().dates.includes(v))shortToggle(v)})">＋ 날짜 지정</button></div>
+    <div class="row between" style="margin-top:12px"><b style="font-size:13.5px;color:var(--p5)">기간·요일로 자동 적용</b><label class="nfsw"><input type="checkbox" ${x.on?'checked':''} onchange="SHORT().on=this.checked;save();render()"><span></span></label></div>
     <div class="row" style="gap:6px"><input type="date" value="${x.start}" onchange="SHORT().start=this.value;save();render()" style="flex:1;min-width:0"><span>~</span><input type="date" value="${x.end}" onchange="SHORT().end=this.value;save();render()" style="flex:1;min-width:0"></div>
     <div class="muted" style="font-size:11.5px;margin-top:2px">끝나는 날을 비워 두면 끌 때까지 계속 적용돼요</div>
     <div class="chips" style="margin-top:8px">${WD.map((w,i)=>`<button class="chip ${x.dows.includes(i+1)?'on':''}" onclick="const a=SHORT().dows;const k=a.indexOf(${i+1});k<0?a.push(${i+1}):a.splice(k,1);save();render()">${w}</button>`).join('')}</div>
@@ -2093,13 +2101,13 @@ function homeTT(t){
   const st=i=>{const x=hm(rows[i].time);return x?x[0]:null};const en=i=>{const x=hm(rows[i].time);return x&&x[1]?x[1]:null};
   let head='';
   const shT=shortOn(t);
-  if(!isT||!rows.some((r,i)=>st(i)!=null))head=`<b>${isT?'오늘':dayWord(t)} 시간표</b>${shT?'<span class="sh-tag">⏱️ 단축</span>':''}`;
+  if(!isT||!rows.some((r,i)=>st(i)!=null))head=`<b>${isT?'오늘':dayWord(t)} 시간표</b>`;
   else if(cp){const [a,b]=splitSubj(rows[cp-1].cls.now);head=`<span class="htt-live">● ${cp}교시</span><b>${esc(a||'수업 없음')}</b>${b?`<small>${esc(b)}</small>`:''}${en(cp-1)!=null?`<small class="htt-end">~${m2t(en(cp-1))}</small>`:''}`}
   else{let nx=-1;for(let i=0;i<rows.length;i++){if(st(i)!=null&&st(i)>m&&rows[i].cls.now){nx=i;break}}
     if(nx>=0){const [a]=splitSubj(rows[nx].cls.now);const lunch=!shT&&nx===4&&m>=(en(3)||0);head=`<span class="htt-live soft">${m<(st(0)||0)?'수업 전':lunch?'🍚 점심시간':'쉬는 시간'}</span><b>다음 ${nx+1}교시 ${esc(a)}</b><small class="htt-end">${m2t(st(nx))}</small>`}
     else head=`<span class="htt-live soft">오늘 수업 끝</span><b>수고하셨어요 💜</b>`}
   return `<div class="card htt" onclick="openTTSheet('${t}')">
-    <div class="htt-h">${head}<span class="htt-more">›</span></div>
+    <div class="htt-h">${head}<span style="margin-left:auto"></span>${shortBtn(t)}<span class="htt-more" style="margin-left:4px">›</span></div>
     <div class="htt-g" style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))">${rows.map((r,i)=>{const [a,b]=splitSubj(r.cls.now);const past=isT&&en(i)!=null&&en(i)<=m;
       return `<div class="htt-c ${cp===r.p?'now':''} ${past?'past':''} ${r.cls.sw?'sw':''}"><small>${r.p}</small><b>${esc(a||'-')}</b>${b?`<i>${esc(b.replace(/T$/,''))}</i>`:''}</div>`}).join('')}</div>
   </div>`;
@@ -2276,7 +2284,7 @@ function pTimetable(){
   const seen={};const up=TT().swaps.filter(w=>w.date>=t).sort((a,b)=>(a.date+String(a.period).padStart(2,'0')).localeCompare(b.date+String(b.period).padStart(2,'0'))).filter(w=>{if(w.grp!=='day')return true;const k=w.pair+w.date;if(seen[k])return false;seen[k]=1;return true});
   const past=TT().swaps.filter(w=>w.date<t).length;
   return head+datenav(ttDate,'moveTT')+`
-  <div class="card"><h3>🕘 ${kdate(ttDate)} 시간표</h3>${dayTable(ttDate)}
+  <div class="card"><div class="row between"><h3 style="margin:0">🕘 ${kdate(ttDate)} 시간표</h3>${shortBtn(ttDate)}</div>${dayTable(ttDate)}
     <button class="btn full" style="margin-top:12px" onclick="openSwap()">🔄 수업 교체 등록</button></div>
   <div class="card"><h3>🔄 예정된 수업 교체 <span class="more">${up.length}건</span></h3>
     ${up.length?up.map(swapRow).join(''):'<div class="empty">예정된 교체가 없어요</div>'}
