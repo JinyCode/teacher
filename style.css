@@ -1494,3 +1494,7 @@ nav.bottom .ni{width:26px;height:26px}
 .mc.mcb.today .mtop>b{background:var(--p4);color:#fff;border-radius:999px}
 .mcal{margin-bottom:16px}
 .cd-sb{--cb:#F3EEFD;--cc:#7A5FC4}
+.mtop{align-items:flex-start}
+.mtop>b{margin-top:1px}
+.mico{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:2px}
+.mico .mat{margin-right:6px!important}

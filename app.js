@@ -800,9 +800,9 @@ function calMonth(){
     const atI=at?`<span class="mat bad">${CAL_STU}<em>${at}</em></span>`:school?`<span class="mat ok">${CAL_STU}<em>✓</em></span>`:'';
     const sbs=subsOn(ds).filter(x=>!x.closed);const sbm=sbs.reduce((a,x)=>a+subStat(x).missing.length,0);
     const sbI=sbs.length?`<span class="mat ${sbm?'bad':'ok'}">${CAL_DOC}<em>${sbm||'✓'}</em></span>`:'';
-    const cnt=[sbI,tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:''].join('');
+    const cnt=[tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:''].join('');
     cells+=`<button class="mc mcb ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
-      <span class="mtop"><b>${d}</b>${atI}</span><span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
+      <span class="mtop"><b>${d}</b>${atI||sbI?`<span class="mico">${atI||'<span class="mat"></span>'}${sbI}</span>`:''}</span><span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
