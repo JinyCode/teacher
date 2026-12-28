@@ -1939,28 +1939,32 @@ function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
 
 /* ===== 단축수업: 날짜·요일별 교시 시간 바꾸기 ===== */
 const SHORT_DEF={v:2,dates:['2026-12-30','2026-12-31'],on:false,start:'2026-12-30',end:'',dows:[2,3,4],times:['08:30-08:55','09:05-09:30','09:40-10:05','10:15-10:40','10:50-11:15','11:25-11:50','12:00-12:25'],lunch:'12:25-13:25',jong:'13:25'};
-function SHORT(){const t=TT();if(!t.short)t.short=JSON.parse(JSON.stringify(SHORT_DEF));const x=t.short;if(x.v!==2){x.v=2;x.dates=x.on?['2026-12-30','2026-12-31']:[];x.on=false}x.dates=x.dates||[];return x}
-function shortOn(d){const x=SHORT();if(!d)return null;if(x.dates.includes(d))return x;if(!x.on||d<x.start||(x.end&&d>x.end))return null;return x.dows.includes(parse(d).getDay())?x:null}
+function SHORT(){const t=TT();if(!t.short)t.short=JSON.parse(JSON.stringify(SHORT_DEF));const x=t.short;if(!x.sets){x.sets={7:{times:x.times||SHORT_DEF.times,lunch:x.lunch||SHORT_DEF.lunch,jong:x.jong||SHORT_DEF.jong},6:{times:['08:30-09:05','09:15-09:50','10:00-10:35','10:45-11:20','11:30-12:05','12:15-12:50'],lunch:'12:50-13:50',jong:'13:50'}}}if(x.v!==2){x.v=2;x.dates=x.on?['2026-12-30','2026-12-31']:[];x.on=false}x.dates=x.dates||[];return x}
+function shortSetFor(d){const x=SHORT();const n=(TT().dayN&&TT().dayN[d])||periodsOf(parse(d).getDay());return n<=6?x.sets[6]:x.sets[7]}
+function shortOn(d){const x=SHORT();if(!d)return null;let on=x.dates.includes(d);if(!on&&x.on&&d>=x.start&&(!x.end||d<=x.end)&&x.dows.includes(parse(d).getDay()))on=true;return on?shortSetFor(d):null}
 function shortToggle(d){const x=SHORT();const i=x.dates.indexOf(d);const on=!!shortOn(d);
   if(on&&i<0){toast('이 날은 아래 기간 설정으로 단축수업이에요. 더보기 → 교시 설정에서 바꿔요');return}
   if(i<0){x.dates.push(d);x.dates.sort();toast(`${kdate(d,false)} 단축수업으로 바꿨어요 ⏱️`)}else{x.dates.splice(i,1);toast(`${kdate(d,false)} 원래 시간표로 돌렸어요`)}
   save();render()}
 function shortBtn(d){const w=parse(d).getDay();if(w<1||w>5)return '';const on=!!shortOn(d);return `<button class="sh-btn ${on?'on':''}" onclick="event.stopPropagation();shortToggle('${d}')">⏱️ ${on?'단축수업 중':'단축수업'}</button>`}
 function timesOn(d){const sh=shortOn(d);return sh?sh.times:TT().times}
-function shortCard(){const x=SHORT();
-  const up=x.dates.filter(d=>d>=today());
+let SHK=7;
+function shortCard(){const X=SHORT();const x=X.sets[SHK];
+  const up=X.dates.filter(d=>d>=today());
   return `<div class="card"><h3 style="margin:0">⏱️ 단축수업</h3>
     <p class="muted" style="font-size:12.5px;margin:4px 0 8px">홈 시간표나 달력 날짜 창의 <b>⏱️ 단축수업</b> 버튼을 누르면 그날만 아래 시간으로 바뀌어요</p>
     <div class="chips">${up.length?up.map(d=>`<button class="chip on" onclick="shortToggle('${d}')">${kdate(d,false)} ✕</button>`).join(''):'<span class="muted" style="font-size:12.5px">지정한 날이 없어요</span>'}<button class="chip" onclick="pickDate(today(),v=>{if(!SHORT().dates.includes(v))shortToggle(v)})">＋ 날짜 지정</button></div>
-    <div class="row between" style="margin-top:12px"><b style="font-size:13.5px;color:var(--p5)">기간·요일로 자동 적용</b><label class="nfsw"><input type="checkbox" ${x.on?'checked':''} onchange="SHORT().on=this.checked;save();render()"><span></span></label></div>
-    <div class="row" style="gap:6px"><input type="date" value="${x.start}" onchange="SHORT().start=this.value;save();render()" style="flex:1;min-width:0"><span>~</span><input type="date" value="${x.end}" onchange="SHORT().end=this.value;save();render()" style="flex:1;min-width:0"></div>
+    <div class="row between" style="margin-top:12px"><b style="font-size:13.5px;color:var(--p5)">기간·요일로 자동 적용</b><label class="nfsw"><input type="checkbox" ${X.on?'checked':''} onchange="SHORT().on=this.checked;save();render()"><span></span></label></div>
+    <div class="row" style="gap:6px"><input type="date" value="${X.start}" onchange="SHORT().start=this.value;save();render()" style="flex:1;min-width:0"><span>~</span><input type="date" value="${X.end}" onchange="SHORT().end=this.value;save();render()" style="flex:1;min-width:0"></div>
     <div class="muted" style="font-size:11.5px;margin-top:2px">끝나는 날을 비워 두면 끌 때까지 계속 적용돼요</div>
-    <div class="chips" style="margin-top:8px">${WD.map((w,i)=>`<button class="chip ${x.dows.includes(i+1)?'on':''}" onclick="const a=SHORT().dows;const k=a.indexOf(${i+1});k<0?a.push(${i+1}):a.splice(k,1);save();render()">${w}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px">${WD.map((w,i)=>`<button class="chip ${X.dows.includes(i+1)?'on':''}" onclick="const a=SHORT().dows;const k=a.indexOf(${i+1});k<0?a.push(${i+1}):a.splice(k,1);save();render()">${w}</button>`).join('')}</div>
+    <div class="seg ab-seg" style="margin-top:12px"><button class="${SHK===7?'on':''}" onclick="SHK=7;render()">7교시 · 25분 (화수목)</button><button class="${SHK===6?'on':''}" onclick="SHK=6;render()">6교시 · 35분 (월금)</button></div>
+    <div class="muted" style="font-size:11.5px;margin-top:4px">그날 교시 수에 맞춰 자동으로 골라요 — 화요일에 금요일 시간표로 바꾸면 6교시 단축 시간이 적용돼요</div>
     ${x.times.map((v,i)=>`<div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">${i+1}교시</span><input class="stime" data-i="${i}" value="${esc(v)}" placeholder="08:30-08:55" style="flex:1"></div>`).join('')}
     <div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">점심</span><input id="st_lunch" value="${esc(x.lunch)}" style="flex:1"></div>
     <div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">종례</span><input id="st_jong" value="${esc(x.jong)}" style="flex:1"></div>
-    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft sm" onclick="SHORT().times.push('');save();render()">＋ 교시</button>${x.times.length>1?`<button class="btn soft sm" onclick="SHORT().times.pop();save();render()">－ 교시</button>`:''}<button class="btn sm" style="flex:1" onclick="saveShort()">저장</button></div></div>`}
-function saveShort(){const x=SHORT();x.times=[...document.querySelectorAll('.stime')].map(e=>e.value.trim());x.lunch=document.getElementById('st_lunch').value.trim();x.jong=document.getElementById('st_jong').value.trim();save();toast('단축수업 시간을 저장했어요 ⏱️');render()}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft sm" onclick="SHORT().sets[SHK].times.push('');save();render()">＋ 교시</button>${x.times.length>1?`<button class="btn soft sm" onclick="SHORT().sets[SHK].times.pop();save();render()">－ 교시</button>`:''}<button class="btn sm" style="flex:1" onclick="saveShort()">저장</button></div></div>`}
+function saveShort(){const x=SHORT().sets[SHK];x.times=[...document.querySelectorAll('.stime')].map(e=>e.value.trim());x.lunch=document.getElementById('st_lunch').value.trim();x.jong=document.getElementById('st_jong').value.trim();save();toast('단축수업 시간을 저장했어요 ⏱️');render()}
 function swapsOn(d){return TT().swaps.filter(w=>w.date===d)}
 function dayRows(d){
   const t=TT();const dow=parse(d).getDay();const rows=[];
