@@ -783,7 +783,7 @@ let calMode=localStorage.getItem('hr_cal_mode')||'month', listFilter='all', list
 function setCalMode(m){calMode=m;localStorage.setItem('hr_cal_mode',m);render()}
 function viewCal(){
   const head=`<div class="seg2"><button class="${calMode==='month'?'on':''}" onclick="setCalMode('month')">📅 달력</button><button class="${calMode==='list'?'on':''}" onclick="setCalMode('list')">📋 목록</button></div>`;
-  return head+(calMode==='list'?calList():calTop(calSel)+calMonth())+`<button class="calfab" onclick="calPick(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/><circle cx="58" cy="20" r="2" fill="#FFB3C8"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
+  return head+(calMode==='list'?calList():calMonth())+`<button class="calfab" onclick="calDay(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/><circle cx="58" cy="20" r="2" fill="#FFB3C8"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
 }
 function calMonth(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
@@ -799,7 +799,7 @@ function calMonth(){
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 고르고 ＋를 누르면 조·종례·출결·업무·일정·연수·상담을 넣어요</span></div>
+    <div class="cahint2"><span>날짜를 누르면 그날 내용이 모두 보이고, 분류마다 ＋로 추가해요</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
@@ -986,7 +986,27 @@ const CAL_ADD_INFO={md:['일과 스티커를 붙여요','🏷️'],task:['업무
 function calAddMode(k){CAL_ADD=CAL_ADD===k?null:k;render();if(CAL_ADD)toast(`날짜를 누르면 ${CAL_ADD_INFO[CAL_ADD][0]} ${CAL_ADD_INFO[CAL_ADD][1]}`)}
 function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='ck'){calCk(ds);return}if(k==='at'){attDate=ds;ATT_FROM_PICKER=true;openStudentPicker();return}if(k==='ev'){calSel=ds;openEvent(null,'개인')}else if(k==='tr'){calSel=ds;openEvent(null,'연수')}else if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
 function calTap(ds){
-  calSel=ds;CAL_ADD=null;render()}
+  calSel=ds;CAL_ADD=null;render();calDay(ds)}
+function calDay(ds){
+  calSel=ds;
+  const ev=eventsOn(ds).slice().sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1)||(a.time||'').localeCompare(b.time||''));
+  const evN=ev.filter(e=>e.cat!=='연수'),trN=ev.filter(e=>e.cat==='연수');
+  const md=myDaysOn(ds),tk=tasksOn(ds),cs=counselsOn(ds);
+  const ck=S.checklists?.[ds]||{};const ckL=k=>(ck[k]||[]).filter(x=>!x.post);
+  const at=Object.entries(S.attendance?.[ds]||{}).sort((a,b)=>(+(stu(a[0])?.no)||99)-(+(stu(b[0])?.no)||99));
+  const re=`closeModal();setTimeout(()=>{},0);`;
+  const sec=(cls,ic,t,n,add,body)=>`<div class="cd-sec ${cls}"><div class="cd-h"><span class="cd-ic">${ic}</span><b>${t}</b>${n?`<em>${n}</em>`:''}<button class="cd-add" onclick="closeModal();${add}">＋ 추가</button></div>${body}</div>`;
+  const none=t=>`<div class="cd-none">${t}</div>`;
+  const evRow=e=>{const c=CATS[e.cat]||CATS['개인'];const k=e.cat==='학사'?hakNth(e,ds):'';return `<button class="cd-r" onclick="closeModal();openEvent('${e.id}')"><i style="background:${c.color}"></i>${k?`<small class="cd-k">${k}</small>`:''}${e.time?`<b class="evt">${esc(e.time)}</b>`:''}<span>${esc(e.title)}</span><small>${c.label}</small></button>`};
+  openModal(`<div class="cd-top"><h2 style="margin:0">📅 ${kdate(ds)}</h2><span class="agdd ${ds===today()?'today':''}">${ds===today()?'오늘':dday(ds)}</span></div>
+    ${sec('cd-ev',stk('기타'),'일정',evN.length+md.length,`calOpenAdd('ev','${ds}')`,(evN.length||md.length)?evN.map(evRow).join('')+md.map(x=>`<button class="cd-r" onclick="closeModal();openMyDay('${ds}','${x.id}')">${stk(x.type,'cd-stk')}${x.time?`<b class="evt">${esc(x.time)}</b>`:''}<span>${esc(x.name||x.type)}</span><small>내 일과</small></button>`).join(''):none('일정이 없어요'))}
+    ${sec('cd-tk',ICONS.clip||'📋','업무',tk.filter(k=>!k.done).length||'',`calOpenAdd('task','${ds}')`,tk.length?tk.map(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<div class="cd-r ${k.done?'done':''}"><button class="cd-box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}');calDay('${ds}')">${k.done?'✓':''}</button>${k.slot?`<small class="cd-k">${slotLabel(k.slot)}</small>`:''}<span onclick="closeModal();openTask('${k.id}')">${esc(k.title)}</span><small style="color:${c.fg}">${c.label.replace(' 업무','')}</small></div>`}).join(''):none('업무가 없어요'))}
+    ${sec('cd-ck',ICONS.sunrise||'📝','조·종례',ckL('jo').length+ckL('jong').length||'',`calCk('${ds}')`,(ckL('jo').length||ckL('jong').length)?['jo','jong'].map(k=>ckL(k).length?`<div class="cd-sub">${k==='jo'?'🌅 조회':'🌙 종례'} <small>${ckL(k).filter(x=>x.done).length}/${ckL(k).length}</small></div>`+ckL(k).map(x=>`<div class="cd-r ${x.done?'done':''}"><button class="cd-box" onclick="chkDate='${ds}';toggleChk('${k}','${x.id}');calDay('${ds}')">${x.done?'✓':''}</button><span>${esc(x.text)}</span></div>`).join(''):'').join(''):none('안내할 내용이 없어요'))}
+    ${sec('cd-at',ICONS.person||'👤','출결',at.length?at.length+'명':'',`calOpenAdd('at','${ds}')`,at.length?at.map(([sid,r])=>{const m=docsOf(r).filter(z=>!z.done).length;return `<button class="cd-r" onclick="closeModal();attDate='${ds}';ATT_FROM_PICKER=false;openAtt('${sid}')"><span class="cd-nm"><small>${esc(stu(sid)?.no||'')}</small>${esc(stu(sid)?.name||'?')}</span>${reasonTag(r)}${m?`<small class="cd-miss">📎 미제출 ${m}</small>`:''}</button>`}).join(''):none('모두 출석이에요'))}
+    ${sec('cd-tr',ADD_TR_SVG,'연수',trN.length||'',`calOpenAdd('tr','${ds}')`,trN.length?trN.map(evRow).join(''):none('연수가 없어요'))}
+    ${sec('cd-cs',ADD_CS_SVG,'상담',cs.length||'',`calOpenAdd('cs','${ds}')`,cs.length?cs.map(c=>`<button class="cd-r" onclick="closeModal();openCounsel('${c.id}')">${c.time?`<b class="evt">${esc(c.time)}</b>`:''}<span>${esc(sname(c.sid))}</span><small>${esc(c.topic||cStatus(c))}</small></button>`).join(''):none('상담이 없어요'))}
+    <button class="btn soft full" style="margin-top:12px" onclick="closeModal()">닫기</button>`);
+}
 let CALCK_KEY='jo',CALCK_CAT='전달';
 function calCk(ds,keep){
   const c=S.checklists?.[ds]||{};const L=k=>(c[k]||[]).filter(x=>!x.post);

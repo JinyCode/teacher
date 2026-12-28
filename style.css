@@ -1425,3 +1425,27 @@ nav.bottom .ni{width:26px;height:26px}
 .ckm-r{display:flex;gap:6px;align-items:baseline;background:var(--p1);border-radius:10px;padding:6px 10px;font-size:13.5px}
 .ckm-r span{font-size:9px}
 .ckm-r.done{opacity:.55;text-decoration:line-through}
+/* 달력: 날짜 누르면 그날 모든 내용 */
+.cd-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cd-sec{border-radius:16px;padding:10px 12px;margin-top:8px;background:var(--cb,var(--p1))}
+.cd-ev{--cb:#FFF9E6;--cc:#C9A227}.cd-tk{--cb:#EAF8F2;--cc:#2F8A68}.cd-ck{--cb:#F4EFFC;--cc:#6E56B0}
+.cd-at{--cb:#EEF5FD;--cc:#3F6FA8}.cd-tr{--cb:#FFF4E3;--cc:#B0701E}.cd-cs{--cb:#FFF0F6;--cc:#B0476A}
+.cd-h{display:flex;align-items:center;gap:6px}
+.cd-h .cd-ic{width:24px;height:24px;flex:none;display:flex}.cd-h .cd-ic svg{width:24px;height:24px}
+.cd-h b{font-family:'Jua',sans-serif;font-weight:normal;font-size:15.5px;color:var(--cc)}
+.cd-h em{font-style:normal;font-size:11px;font-weight:700;background:#fff;color:var(--cc);border-radius:999px;padding:0 7px}
+.cd-add{margin-left:auto;border:1.5px solid var(--cc);background:#fff;color:var(--cc);border-radius:999px;padding:3px 10px;font-size:12.5px;font-family:'Jua',sans-serif;cursor:pointer}
+.cd-r{display:flex;align-items:center;gap:6px;width:100%;border:0;background:#fff;border-radius:11px;padding:7px 10px;margin-top:6px;text-align:left;font-size:14px;color:var(--text);cursor:pointer}
+.cd-r>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-r>small{flex:none;font-size:11px;color:var(--sub)}
+.cd-r>i{width:4px;align-self:stretch;border-radius:4px;flex:none}
+.cd-r.done>span{text-decoration:line-through;opacity:.55}
+.cd-k{font-size:10.5px!important;background:var(--p2);color:var(--p5)!important;border-radius:999px;padding:0 6px;font-weight:600}
+.cd-box{width:22px;height:22px;flex:none;border-radius:7px;border:2px solid var(--l-bd2);background:#fff;color:#fff;font-weight:700;font-size:12px;cursor:pointer;padding:0}
+.cd-ck .cd-r.done .cd-box,.cd-ck .cd-box:not(:empty){background:#A88FE0;border-color:#A88FE0}
+.cd-sub{font-size:12px;color:var(--cc);margin-top:8px;font-weight:600}.cd-sub small{color:var(--sub);font-weight:normal}
+.cd-none{font-size:12.5px;color:var(--sub);padding:6px 2px 0}
+.cd-nm{font-weight:600;flex:none!important;min-width:58px}.cd-nm small{color:var(--sub);font-weight:normal;margin-right:3px;font-size:11px}
+.cd-miss{color:#C0392B!important;font-weight:600}
+.cd-stk{width:22px;height:22px;flex:none}
+.cd-r>.tag{flex:none!important}
