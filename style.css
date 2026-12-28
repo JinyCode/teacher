@@ -1419,3 +1419,9 @@ nav.bottom .ni{width:26px;height:26px}
 .tkg-d span{font-size:11px;font-weight:700;color:var(--sub);background:#fff;border-radius:999px;padding:0 7px}
 .tkg.late .tkg-d{background:#FFF2F2}.tkg.late .tkg-d b{color:#C0392B}
 .tkg-t{display:flex;justify-content:flex-start;align-items:center}
+.cpk-ck{--cc:#B9A3F0;--cb:#F4EFFC;--ci:#6E56B0}
+.cpk-at{--cc:#8DB8EC;--cb:#EEF5FD;--ci:#3F6FA8}
+.ckmini-list{margin-top:8px;max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.ckm-r{display:flex;gap:6px;align-items:baseline;background:var(--p1);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.ckm-r span{font-size:9px}
+.ckm-r.done{opacity:.55;text-decoration:line-through}

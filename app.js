@@ -799,7 +799,7 @@ function calMonth(){
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
     <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 고르고 ＋를 누르면 업무·일정·연수·상담을 추가해요</span></div>
+    <div class="cahint2"><span>날짜를 고르고 ＋를 누르면 조·종례·출결·업무·일정·연수·상담을 넣어요</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
@@ -984,13 +984,27 @@ function delTask(id){if(!confirm('이 업무를 삭제할까요?'))return;S.task
 let CAL_ADD=null;
 const CAL_ADD_INFO={md:['일과 스티커를 붙여요','🏷️'],task:['업무를 추가해요','📋'],cs:['상담을 잡아요','💬']};
 function calAddMode(k){CAL_ADD=CAL_ADD===k?null:k;render();if(CAL_ADD)toast(`날짜를 누르면 ${CAL_ADD_INFO[CAL_ADD][0]} ${CAL_ADD_INFO[CAL_ADD][1]}`)}
-function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='ev'){calSel=ds;openEvent(null,'개인')}else if(k==='tr'){calSel=ds;openEvent(null,'연수')}else if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
+function calOpenAdd(k,ds){ADD_LIMIT=null;if(k==='ck'){calCk(ds);return}if(k==='at'){attDate=ds;ATT_FROM_PICKER=true;openStudentPicker();return}if(k==='ev'){calSel=ds;openEvent(null,'개인')}else if(k==='tr'){calSel=ds;openEvent(null,'연수')}else if(k==='md')openMyDay(ds);else if(k==='task')openTask(null,ds);else{openCounsel(null,'req');setCDate(ds)}}
 function calTap(ds){
   calSel=ds;CAL_ADD=null;render()}
+let CALCK_KEY='jo',CALCK_CAT='전달';
+function calCk(ds,keep){
+  const c=S.checklists?.[ds]||{};const L=k=>(c[k]||[]).filter(x=>!x.post);
+  openModal(`<h2>📝 ${kdate(ds)} 조·종례</h2>
+    <div class="seg ab-seg" style="margin-top:4px"><button class="${CALCK_KEY==='jo'?'on':''}" onclick="CALCK_KEY='jo';calCk('${ds}',1)">🌅 조회 ${L('jo').length?L('jo').length:''}</button><button class="${CALCK_KEY==='jong'?'on':''}" onclick="CALCK_KEY='jong';calCk('${ds}',1)">🌙 종례 ${L('jong').length?L('jong').length:''}</button></div>
+    <div class="ckmini-list">${L(CALCK_KEY).length?L(CALCK_KEY).map(x=>`<div class="ckm-r ${x.done?'done':''}"><span style="color:${(CK_CATS[x.cat]||CK_CATS['기타']).c}">●</span>${esc(x.text)}</div>`).join(''):'<div class="si-none" style="padding:8px 0">아직 안내할 내용이 없어요</div>'}</div>
+    <label class="lb">분류</label><div class="chips tkcats calck-c">${Object.entries(CK_CATS).map(([k,v])=>`<button class="chip ${CALCK_CAT===k?'on':''}" onclick="CALCK_CAT='${k}';document.querySelectorAll('.calck-c .chip').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${v.e} ${v.label}</button>`).join('')}</div>
+    <label class="lb">안내할 내용</label><input id="calck_t" placeholder="예: 방학식 일정 안내" onkeydown="if(event.key==='Enter'&&!event.isComposing)calCkAdd('${ds}')">
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn soft" style="flex:1" onclick="closeModal();chkDate='${ds}';CHK_TAB='${CALCK_KEY}';go('check')">조·종례 화면 ›</button><button class="btn" style="flex:1" onclick="calCkAdd('${ds}')">추가</button></div>`);
+  if(keep)setTimeout(()=>document.getElementById('calck_t')?.focus(),50);
+}
+function calCkAdd(ds){const v=document.getElementById('calck_t').value.trim();if(!v){toast('안내할 내용을 적어 주세요');return}ensureDay(ds);S.checklists[ds][CALCK_KEY].push({id:uid(),text:v,done:false,cat:CALCK_CAT});save();toast((CALCK_KEY==='jo'?'조회':'종례')+'에 추가했어요 📝');calCk(ds,1)}
 function calPick(ds){
-  const tr=eventsOn(ds).filter(x=>x.cat==='연수').length,n=myDaysOn(ds).length,e=eventsOn(ds).length-tr,t=tasksOn(ds).length,c=counselsOn(ds).length;
+  const ckn=(()=>{const c=S.checklists?.[ds];return c?(c.jo||[]).length+(c.jong||[]).length:0})(),atn=Object.keys(S.attendance?.[ds]||{}).length,tr=eventsOn(ds).filter(x=>x.cat==='연수').length,n=myDaysOn(ds).length,e=eventsOn(ds).length-tr,t=tasksOn(ds).length,c=counselsOn(ds).length;
   openModal(`<h2>📅 ${kdate(ds)}</h2><p class="muted" style="margin-top:-4px">무엇을 추가할까요?</p>
     <div class="cpick">
+      <button class="cpk cpk-ck" onclick="closeModal();calOpenAdd('ck','${ds}')"><span>${ICONS.sunrise||''}</span><b>조·종례</b><small>안내사항${ckn?' · '+ckn+'개':''}</small></button>
+      <button class="cpk cpk-at" onclick="closeModal();calOpenAdd('at','${ds}')"><span>${ICONS.person||''}</span><b>출결</b><small>학생 출결${atn?' · '+atn+'명':''}</small></button>
       <button class="cpk cpk-task" onclick="closeModal();calOpenAdd('task','${ds}')"><span>${ADD_TASK_SVG}</span><b>업무</b><small>할 일${t?' · '+t+'개':''}</small></button>
       <button class="cpk cpk-md" onclick="closeModal();calOpenAdd('ev','${ds}')"><span>${stk('기타')}</span><b>일정</b><small>일정·일과${n+e?' · '+(n+e)+'개':''}</small></button>
       <button class="cpk cpk-tr" onclick="closeModal();calOpenAdd('tr','${ds}')"><span>${ADD_TR_SVG}</span><b>연수</b><small>교육·연수${tr?' · '+tr+'개':''}</small></button>
@@ -3166,7 +3180,7 @@ CK_ICON['교체']=ICONS.swap;
    - 달력(달력·출결·날짜 선택): 손가락을 따라 움직이고, 왼쪽=다음 달 / 오른쪽=이전 달
    - 화면 빈 곳을 옆으로 밀면 탭 이동 (홈 ↔ 조·종례 ↔ 달력 ↔ 출결 ↔ 더보기)
    - 화살표·하단 탭으로 이동할 때도 옆으로 미끄러지듯 바뀌어요 */
-const TAB_ORDER=['home','check','tasks','cal','att','more'];
+const TAB_ORDER=['home','cal','check','tasks','att','more'];
 /* 날짜 화면(홈·조종례·학생): 좌우로 밀거나 ← → 키로 전날·다음날 */
 const DAY_TABS=['home','check','att'];
 function homeMove(n){const b=HOME_D||baseDay();const nd=addDays(b,n);HOME_D=nd===baseDay()?null:nd;HCK_OPEN=false;render()}
