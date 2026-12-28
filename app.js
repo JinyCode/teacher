@@ -791,15 +791,17 @@ function calMonth(){
   for(let d=1;d<=days;d++){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
     const evs=eventsOn(ds);const hak=evs.some(e=>e.cat==='학사');const oth=evs.some(e=>e.cat!=='학사');
-    const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;
-    cells+=`<button class="mc ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
-      ${myDaysOn(ds).length?`<span class="mcstk">${stk(myDaysOn(ds)[0].type)}${myDaysOn(ds).length>1?`<em>${myDaysOn(ds).length}</em>`:''}</span>`:''}<b>${d}</b><span class="md">${oth?'<i class="e"></i>':''}${tk?'<i class="t"></i>':''}${cs?'<i class="c"></i>':''}${sb?'<i class="s"></i>':''}</span></button>`;
+    const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;const at=Object.keys(S.attendance?.[ds]||{}).length;const md=myDaysOn(ds);
+    const lines=[...evs.slice().sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1)||(a.time||'').localeCompare(b.time||'')).map(e=>`<span class="ml ${e.cat==='학사'?'h':e.cat==='연수'?'r':'e'}">${esc(e.title)}</span>`),...md.map(x=>`<span class="ml k">${esc(x.name||x.type)}</span>`)];
+    const more=lines.length>2?`<span class="ml x">+${lines.length-2}</span>`:'';
+    const cnt=[tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:'',at?`<i class="a">${at}</i>`:'',sb?`<i class="s">${sb}</i>`:''].join('');
+    cells+=`<button class="mc mcb ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
+      <b>${d}</b>${md.length?`<span class="mcstk">${stk(md[0].type)}</span>`:''}<span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
-    <div class="mleg"><span><i class="h"></i>학사일정</span><span><i class="e"></i>일정</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="s"></i>제출물</span><span><i class="k"></i>내 일과</span></div>
-    <div class="cahint2"><span>날짜를 누르면 그날 내용이 모두 보이고, 분류마다 ＋로 추가해요</span></div>
+    <div class="mleg mleg2"><span><i class="h"></i>학사</span><span><i class="e"></i>일정</span><span><i class="r"></i>연수</span><span><i class="k"></i>내 일과</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="a"></i>출결</span><span><i class="s"></i>제출물</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */

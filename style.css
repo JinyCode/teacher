@@ -1449,3 +1449,30 @@ nav.bottom .ni{width:26px;height:26px}
 .cd-miss{color:#C0392B!important;font-weight:600}
 .cd-stk{width:22px;height:22px;flex:none}
 .cd-r>.tag{flex:none!important}
+/* 큰 달력: 칸 안 간단 요약 */
+.mcal{padding:10px 8px 10px}
+.mgrid{gap:2px 2px}
+.mc.mcb{height:auto;min-height:84px;justify-content:flex-start;align-items:stretch;padding:4px 2px 3px;gap:2px;border-radius:10px;border-top:1px solid var(--l-bd)}
+.mc.mcb>b{align-self:center;font-size:13.5px;line-height:22px;min-width:22px;height:22px;text-align:center}
+.mc.mcb.today>b{background:var(--p4);color:#fff;border-radius:999px}
+.mc.mcb .mcstk{position:absolute;top:1px;right:1px;width:16px;height:16px}
+.mc.mcb .mcstk svg{width:16px;height:16px}
+.mls{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ml{display:block;font-size:9.5px;line-height:14px;border-radius:4px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:left;font-weight:600}
+.ml.h{background:#E9E0FA;color:#5B43A0}
+.ml.e{background:#E3EFFC;color:#3F6FA8}
+.ml.r{background:#FFEBCF;color:#9A6418}
+.ml.k{background:#FFF4C7;color:#8A6A12}
+.ml.x{background:none;color:var(--sub);font-weight:normal;padding:0 2px}
+.mcn{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:auto}
+.mcn i{font-style:normal;font-size:9px;font-weight:700;border-radius:999px;padding:0 4px;line-height:13px;color:#fff}
+.mcn i.t,.mleg2 i.t{background:#7FCFB3}.mcn i.c,.mleg2 i.c{background:#F2A7C8}.mcn i.a,.mleg2 i.a{background:#8DB8EC}.mcn i.s,.mleg2 i.s{background:#B9A3F0}
+.mleg2 i.h{background:#C9B6F0}.mleg2 i.e{background:#9CC3EE}.mleg2 i.r{background:#F5C27A}.mleg2 i.k{background:#FFE58F}
+.mleg2 i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.mleg2{flex-wrap:wrap;gap:4px 8px;justify-content:center}
+.mc.mcb.hak{background:none}
+.mc.mcb.sel,.mc.mcb.sel.hak{background:var(--p2)}
+.mc.mcb.hak::after,.mc.mcb.hak::before{display:none!important}
+.mc.mcb{border-radius:0;border-top:1px solid var(--l-bd)}
+.mc.mcb.sel{border-radius:10px;border-top-color:transparent}
+.mcal{margin-bottom:84px}
