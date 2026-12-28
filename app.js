@@ -1936,11 +1936,28 @@ function TT(){const t=S.timetable;t.cls=t.cls||{};t.my=t.my||{};t.swaps=t.swaps|
 function periodsOf(dow){const t=TT();return (dow>=1&&dow<=5&&t.dayP&&t.dayP[dow])||t.periods}
 function setDayP(dow,n){const t=TT();t.dayP[dow]=n;if(n>t.periods)t.periods=n;save();render()}
 function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
+
+/* ===== 단축수업: 날짜·요일별 교시 시간 바꾸기 ===== */
+const SHORT_DEF={on:true,start:'2026-12-30',end:'',dows:[2,3,4],times:['08:30-08:55','09:05-09:30','09:40-10:05','10:15-10:40','10:50-11:15','11:25-11:50','12:00-12:25'],lunch:'12:25-13:25',jong:'13:25'};
+function SHORT(){const t=TT();if(!t.short)t.short=JSON.parse(JSON.stringify(SHORT_DEF));return t.short}
+function shortOn(d){const x=SHORT();if(!x.on||!d||d<x.start||(x.end&&d>x.end))return null;return x.dows.includes(parse(d).getDay())?x:null}
+function timesOn(d){const sh=shortOn(d);return sh?sh.times:TT().times}
+function shortCard(){const x=SHORT();
+  return `<div class="card"><div class="row between"><h3 style="margin:0">⏱️ 단축수업</h3><label class="nfsw"><input type="checkbox" ${x.on?'checked':''} onchange="SHORT().on=this.checked;save();render()"><span></span></label></div>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 8px">켜 두면 기간 안의 고른 요일은 아래 시간으로 교시·점심·종례가 바뀌어요 (홈·위젯·알림 모두)</p>
+    <div class="row" style="gap:6px"><input type="date" value="${x.start}" onchange="SHORT().start=this.value;save();render()" style="flex:1;min-width:0"><span>~</span><input type="date" value="${x.end}" onchange="SHORT().end=this.value;save();render()" style="flex:1;min-width:0"></div>
+    <div class="muted" style="font-size:11.5px;margin-top:2px">끝나는 날을 비워 두면 끌 때까지 계속 적용돼요</div>
+    <div class="chips" style="margin-top:8px">${WD.map((w,i)=>`<button class="chip ${x.dows.includes(i+1)?'on':''}" onclick="const a=SHORT().dows;const k=a.indexOf(${i+1});k<0?a.push(${i+1}):a.splice(k,1);save();render()">${w}</button>`).join('')}</div>
+    ${x.times.map((v,i)=>`<div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">${i+1}교시</span><input class="stime" data-i="${i}" value="${esc(v)}" placeholder="08:30-08:55" style="flex:1"></div>`).join('')}
+    <div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">점심</span><input id="st_lunch" value="${esc(x.lunch)}" style="flex:1"></div>
+    <div class="row" style="margin-top:6px"><span class="jua" style="width:48px;color:var(--p5)">종례</span><input id="st_jong" value="${esc(x.jong)}" style="flex:1"></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn soft sm" onclick="SHORT().times.push('');save();render()">＋ 교시</button>${x.times.length>1?`<button class="btn soft sm" onclick="SHORT().times.pop();save();render()">－ 교시</button>`:''}<button class="btn sm" style="flex:1" onclick="saveShort()">저장</button></div></div>`}
+function saveShort(){const x=SHORT();x.times=[...document.querySelectorAll('.stime')].map(e=>e.value.trim());x.lunch=document.getElementById('st_lunch').value.trim();x.jong=document.getElementById('st_jong').value.trim();save();toast('단축수업 시간을 저장했어요 ⏱️');render()}
 function swapsOn(d){return TT().swaps.filter(w=>w.date===d)}
 function dayRows(d){
   const t=TT();const dow=parse(d).getDay();const rows=[];
   for(let p=1;p<=((t.dayN&&t.dayN[d])||periodsOf(dow));p++){
-    const r={p,time:t.times[p-1]||''};
+    const r={p,time:timesOn(d)[p-1]||''};
     ['cls','my'].forEach(w=>{const base=(dow>=1&&dow<=5)?baseCell(w,dow,p):'';const sw=t.swaps.find(x=>x.date===d&&x.which===w&&x.period===p);r[w]={base,now:sw?sw.text:base,sw}});
     rows.push(r);
   }
@@ -1955,6 +1972,7 @@ function chkPhase(){
   const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
   // 조회 07:30~08:20 · 종례 15:30~17:00
   if(m>=PH_JO[0]&&m<PH_JO[1])return 'jo';
+  {const sh=shortOn(fmt(n));const j=sh&&t2m(sh.jong);if(j!=null){if(m>=j&&m<j+60)return 'jong';return null}}
   if(m>=PH_JONG[0]&&m<PH_JONG[1])return 'jong';
   return null;
 }
@@ -2074,10 +2092,11 @@ function homeTT(t){
   const isT=t===today();const cp=isT?curPeriod(t):0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
   const st=i=>{const x=hm(rows[i].time);return x?x[0]:null};const en=i=>{const x=hm(rows[i].time);return x&&x[1]?x[1]:null};
   let head='';
-  if(!isT||!rows.some((r,i)=>st(i)!=null))head=`<b>${isT?'오늘':dayWord(t)} 시간표</b>`;
+  const shT=shortOn(t);
+  if(!isT||!rows.some((r,i)=>st(i)!=null))head=`<b>${isT?'오늘':dayWord(t)} 시간표</b>${shT?'<span class="sh-tag">⏱️ 단축</span>':''}`;
   else if(cp){const [a,b]=splitSubj(rows[cp-1].cls.now);head=`<span class="htt-live">● ${cp}교시</span><b>${esc(a||'수업 없음')}</b>${b?`<small>${esc(b)}</small>`:''}${en(cp-1)!=null?`<small class="htt-end">~${m2t(en(cp-1))}</small>`:''}`}
   else{let nx=-1;for(let i=0;i<rows.length;i++){if(st(i)!=null&&st(i)>m&&rows[i].cls.now){nx=i;break}}
-    if(nx>=0){const [a]=splitSubj(rows[nx].cls.now);const lunch=nx===4&&m>=(en(3)||0);head=`<span class="htt-live soft">${m<(st(0)||0)?'수업 전':lunch?'🍚 점심시간':'쉬는 시간'}</span><b>다음 ${nx+1}교시 ${esc(a)}</b><small class="htt-end">${m2t(st(nx))}</small>`}
+    if(nx>=0){const [a]=splitSubj(rows[nx].cls.now);const lunch=!shT&&nx===4&&m>=(en(3)||0);head=`<span class="htt-live soft">${m<(st(0)||0)?'수업 전':lunch?'🍚 점심시간':'쉬는 시간'}</span><b>다음 ${nx+1}교시 ${esc(a)}</b><small class="htt-end">${m2t(st(nx))}</small>`}
     else head=`<span class="htt-live soft">오늘 수업 끝</span><b>수고하셨어요 💜</b>`}
   return `<div class="card htt" onclick="openTTSheet('${t}')">
     <div class="htt-h">${head}<span class="htt-more">›</span></div>
@@ -2087,7 +2106,7 @@ function homeTT(t){
 }
 /* ========== 🏠 홈 (출결 요약 · 조·종례 · 오늘 업무) ========== */
 function inClassTime(){
-  const n=new Date();if(fmt(n)!==baseDay())return false;const m=n.getHours()*60+n.getMinutes();const t=TT();
+  const n=new Date();if(fmt(n)!==baseDay())return false;const m=n.getHours()*60+n.getMinutes();const t={times:timesOn(fmt(n)),periods:timesOn(fmt(n)).length||TT().periods};
   const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
   const a=first?first[0]:530,b=lastEnd?lastEnd-10:900;return m>=a&&m<b;
 }
@@ -2221,7 +2240,7 @@ function homePhase(t){
 }
 function curPeriod(d){
   if(d!==today())return 0;const n=new Date();const m=n.getHours()*60+n.getMinutes();
-  const t=TT();const pn=periodsOf(parse(d).getDay());for(let i=0;i<pn;i++){const x=(t.times[i]||'').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);if(x){const a=+x[1]*60+ +x[2],b=+x[3]*60+ +x[4];if(m>=a&&m<b)return i+1}}
+  const t={times:timesOn(d)};const pn=(TT().dayN&&TT().dayN[d])||periodsOf(parse(d).getDay());for(let i=0;i<pn;i++){const x=(t.times[i]||'').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);if(x){const a=+x[1]*60+ +x[2],b=+x[3]*60+ +x[4];if(m>=a&&m<b)return i+1}}
   return 0;
 }
 function ttCell(c,mine){
@@ -2305,7 +2324,8 @@ function saveDayBulk(){
   if(v.filter(Boolean).length&&v.length>t.periods&&v.slice(t.periods).some(Boolean))t.periods=Math.min(10,v.length);
   save();toast(WD[M.dow-1]+'요일 시간표를 저장했어요');closeModal();
 }
-function ttSettings(){
+function ttSettings(){return shortCard()+ttSettings0()}
+function ttSettings0(){
   const t=TT();
   return `<div class="card"><h3>⚙️ 교시 설정</h3>
     <label class="lb">요일별 교시 수</label><div class="dayp">${WD.map((w,i)=>`<div class="dayp-r"><b>${w}</b>${[5,6,7,8].map(n=>`<button class="chip sm ${periodsOf(i+1)===n?'on':''}" onclick="setDayP(${i+1},${n})">${n}</button>`).join('')}</div>`).join('')}</div>
@@ -2978,15 +2998,16 @@ function t2m(t){const x=String(t||'').match(/^(\d{1,2}):(\d{2})/);return x?+x[1]
 function nfAutoTime(k){
   const t=TT();const first=hm(t.times[0]);let lastEnd=null;for(let i=t.periods-1;i>=0;i--){const x=hm(t.times[i]);if(x&&x[1]){lastEnd=x[1];break}}
   if(k==='jo')return m2t(PH_JO[0]);
+  {const sh=shortOn(today());if(sh&&t2m(sh.jong)!=null)return sh.jong}
   return m2t(PH_JONG[0]);
 }
 function nfTime(k){const n=NF()[k];return n.time||(k==='jo'||k==='jong'?nfAutoTime(k):'')}
 function nfDevOn(){return localStorage.getItem('hr_notif_dev')==='1'&&'Notification' in window&&Notification.permission==='granted'}
 function slotStart(slot){
-  const t=TT();const per=i=>{const x=hm(t.times[i]);return x?x[0]:null};
+  const t={times:timesOn(today())};const per=i=>{const x=hm(t.times[i]);return x?x[0]:null};
   if(slot==='조회전')return t2m(nfTime('jo'));
   if(slot==='종례후')return t2m(nfTime('jong'));
-  if(slot==='점심'){const x=hm(t.times[3]);return x&&x[1]?x[1]:720}
+  if(slot==='점심'){const sh=shortOn(today());if(sh){const l=hm(sh.lunch);if(l)return l[0]}const x=hm(t.times[3]);return x&&x[1]?x[1]:720}
   const i=+slot-1;return per(i);
 }
 function nfEvents(d){
@@ -3062,7 +3083,7 @@ function wgNowClass(t){
     if(st.done)return `<div class="wg-card wg-now soon exm"><div class="wg-pn"><span>📝</span><small>${k}/${n}일</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live soft">시험 끝</span><b>오늘 시험 수고했어요</b></div></div></div>`;
     if(e)return `<div class="wg-card wg-now ${st.cur?'':'soon'} exm"><div class="wg-pn"><span>${e.p}</span><small>교시</small></div><div class="wg-nb"><div class="wg-nl"><span class="wg-live ${st.cur?'':'soft'}">${st.cur?'● 시험 중':'다음 시험'}</span><b>${esc(e.subj)}</b></div><div class="wg-next">📝 ${esc(S.exam.title)} ${k}일차 · ${esc(e.start)}~${esc(e.end)}${e.pre?' · 예비령 '+esc(e.pre):''}</div><div class="exm-wl">${st.L.map(x=>`<span class="${x===e?'on':''}">${x.p}교시 ${esc(x.subj)}</span>`).join('')}</div></div></div>`;
     return ''}
-  if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);const tt=TT();
+  if(t!==today())return '';const rows=dayRows(t);const cp=curPeriod(t);const tt={times:timesOn(t)};
   const n=new Date();const m=n.getHours()*60+n.getMinutes();
   const subj=s=>{const x=String(s||'').match(/^(.*?)\s*(\S+T)$/);return x?`<b>${esc(x[1])}</b><small>${esc(x[2])}</small>`:`<b>${esc(s||'수업 없음')}</b>`};
   if(cp){const r=rows[cp-1];const nx=rows[cp];const x=hm(tt.times[cp-1]);const pct=x&&x[1]?Math.max(0,Math.min(100,Math.round((m-x[0])/(x[1]-x[0])*100))):0;
