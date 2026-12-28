@@ -785,6 +785,7 @@ function viewCal(){
   const head=`<div class="seg2"><button class="${calMode==='month'?'on':''}" onclick="setCalMode('month')">📅 달력</button><button class="${calMode==='list'?'on':''}" onclick="setCalMode('list')">📋 목록</button></div>`;
   return head+(calMode==='list'?calList():calMonth())+`<button class="calfab" onclick="calDay(calSel)" aria-label="${kdate(calSel,false)}에 추가"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" fill="var(--p3)" stroke="#fff" stroke-width="3"/><path d="M17 24a16 16 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M32 22v20M22 32h20" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M53 5l1.5 3.8 3.8 1.5-3.8 1.5L53 15.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#FFE08A" stroke="#fff" stroke-width="1"/><circle cx="58" cy="20" r="2" fill="#FFB3C8"/></svg><small>${calSel===today()?'오늘':kdate(calSel,false).replace(/\s*\(.*/,'')}</small></button>`;
 }
+const CAL_STU='<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="13" r="8" fill="#FFF1E6" stroke="#6E56B0" stroke-width="1.6"/><path d="M4.6 11.6C5.2 7 8.2 4.6 12 4.6s6.8 2.4 7.4 7c-1.5-1.6-3.4-2.4-5-2.4-.6.9-1.8 1.6-3.3 1.6-1.9 0-3.4-.6-6.5.8z" fill="#8C6A4E" stroke="#6E56B0" stroke-width="1.4" stroke-linejoin="round"/><circle cx="9.4" cy="14" r=".9" fill="#6E56B0"/><circle cx="14.6" cy="14" r=".9" fill="#6E56B0"/><path d="M10.8 16.4q1.2.9 2.4 0" fill="none" stroke="#6E56B0" stroke-width="1.1" stroke-linecap="round"/></svg>';
 function calMonth(){
   const first=new Date(calY,calM,1);const start=first.getDay();const days=new Date(calY,calM+1,0).getDate();const t=today();
   let cells='';for(let i=0;i<start;i++)cells+='<span></span>';
@@ -794,14 +795,16 @@ function calMonth(){
     const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;const at=Object.keys(S.attendance?.[ds]||{}).length;const md=myDaysOn(ds);
     const lines=[...evs.slice().sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1)||(a.time||'').localeCompare(b.time||'')).map(e=>`<span class="ml ${e.cat==='학사'?'h':e.cat==='연수'?'r':'e'}">${esc(e.title)}</span>`),...md.map(x=>`<span class="ml k">${esc(x.name||x.type)}</span>`)];
     const more=lines.length>2?`<span class="ml x">+${lines.length-2}</span>`:'';
-    const cnt=[tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:'',at?`<i class="a">${at}</i>`:'',sb?`<i class="s">${sb}</i>`:''].join('');
+    const school=dw>0&&dw<6&&ds<=t&&activeStudents().length&&!['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'].includes(ds.slice(5))&&!evs.some(e=>e.cat==='학사'&&/휴업|휴일|공휴|성탄|크리스마스|재량/.test(e.title));
+    const atI=at?`<span class="mat bad">${CAL_STU}<em>${at}</em></span>`:school?`<span class="mat ok">${CAL_STU}<em>✓</em></span>`:'';
+    const cnt=[atI,tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:'',sb?`<i class="s">${sb}</i>`:''].join('');
     cells+=`<button class="mc mcb ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
       <b>${d}</b>${md.length?`<span class="mcstk">${stk(md[0].type)}</span>`:''}<span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
     <div class="mgrid ${CAL_ADD?'adding add-'+CAL_ADD:''}" data-swipe="cal">${DOW.map((w,i)=>`<span class="dow ${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}${cells}</div>
-    <div class="mleg mleg2"><span><i class="h"></i>학사</span><span><i class="e"></i>일정</span><span><i class="r"></i>연수</span><span><i class="k"></i>내 일과</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><i class="a"></i>출결</span><span><i class="s"></i>제출물</span></div>
+    <div class="mleg mleg2"><span><i class="h"></i>학사</span><span><i class="e"></i>일정</span><span><i class="r"></i>연수</span><span><i class="k"></i>내 일과</span><span><i class="t"></i>업무</span><span><i class="c"></i>상담</span><span><span class="mat bad">${CAL_STU}<em>1</em></span>출결 특이</span><span><span class="mat ok">${CAL_STU}<em>✓</em></span>모두 출석</span><span><i class="s"></i>제출물</span></div>
   </div>`;
 }
 /* ========== 🏷️ 내 일과 스티커 (중식지도·정문지도·당직 …) ========== */
