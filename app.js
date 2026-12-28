@@ -1939,7 +1939,7 @@ function baseCell(which,dow,p){return ((TT()[which][dow])||[])[p-1]||''}
 function swapsOn(d){return TT().swaps.filter(w=>w.date===d)}
 function dayRows(d){
   const t=TT();const dow=parse(d).getDay();const rows=[];
-  for(let p=1;p<=periodsOf(dow);p++){
+  for(let p=1;p<=((t.dayN&&t.dayN[d])||periodsOf(dow));p++){
     const r={p,time:t.times[p-1]||''};
     ['cls','my'].forEach(w=>{const base=(dow>=1&&dow<=5)?baseCell(w,dow,p):'';const sw=t.swaps.find(x=>x.date===d&&x.which===w&&x.period===p);r[w]={base,now:sw?sw.text:base,sw}});
     rows.push(r);
@@ -2254,7 +2254,7 @@ function pTimetable(){
   if(ttView==='cls'||ttView==='my')return head+baseGrid(ttView);
   if(ttView==='set')return head+`<div class="card"><button class="btn full" onclick="openImport('tt')">📷 사진·엑셀·PDF로 시간표 가져오기</button></div>`+ttSettings();
   const t=today();
-  const up=TT().swaps.filter(w=>w.date>=t).sort((a,b)=>(a.date+a.period).localeCompare(b.date+b.period));
+  const seen={};const up=TT().swaps.filter(w=>w.date>=t).sort((a,b)=>(a.date+String(a.period).padStart(2,'0')).localeCompare(b.date+String(b.period).padStart(2,'0'))).filter(w=>{if(w.grp!=='day')return true;const k=w.pair+w.date;if(seen[k])return false;seen[k]=1;return true});
   const past=TT().swaps.filter(w=>w.date<t).length;
   return head+datenav(ttDate,'moveTT')+`
   <div class="card"><h3>🕘 ${kdate(ttDate)} 시간표</h3>${dayTable(ttDate)}
@@ -2265,6 +2265,8 @@ function pTimetable(){
   </div>`;
 }
 function swapRow(w){
+  if(w.grp==='day'){const n=TT().swaps.filter(x=>x.pair===w.pair&&x.date===w.date&&x.which===w.which).length;const ws=[...new Set(TT().swaps.filter(x=>x.pair===w.pair).map(x=>x.which))];
+    return `<button class="ev" style="background:var(--p0);width:100%;text-align:left" onclick="openSwap('${w.id}')"><span class="bar" style="background:#B9A3F0"></span><div style="flex:1"><div class="row between"><b>${kdate(w.date)} 하루 전체</b><span class="tag" style="background:#FFF3DF">${ws.length>1?'우리반+내 수업':ws[0]==='cls'?'우리반':'내 수업'}</span></div><div><b>${esc((w.memo||'').split(' · ')[0])}</b> <span class="muted">${n}교시</span></div>${w.note?`<div class="muted">${esc(w.note)}</div>`:''}</div></button>`}
   const dow=parse(w.date).getDay();const base=(dow>=1&&dow<=5)?baseCell(w.which,dow,w.period):'';
   return `<button class="ev" style="background:var(--p0);width:100%;text-align:left" onclick="openSwap('${w.id}')"><span class="bar" style="background:#F2A7C8"></span>
     <div style="flex:1"><div class="row between"><b>${kdate(w.date)} ${w.period}교시</b><span class="tag" style="background:${w.which==='cls'?'#F1EBFB':'#E6F7F0'}">${w.which==='cls'?'우리반':'내 수업'}</span></div>
@@ -2313,10 +2315,11 @@ function ttSettings(){
 }
 function saveTimes(){TT().times=[...document.querySelectorAll('.ptime')].map(x=>x.value.trim());save();toast('교시 시간을 저장했어요');render()}
 /* --- 수업 교체: 다른 날·다른 교시 수업과 맞바꾸기 (양쪽에 자동 반영) --- */
-function swapCell(which,d,p){const dow=parse(d).getDay();return (dow>=1&&dow<=5)?baseCell(which,dow,+p):''}
+function swapCell(which,d,p){if(which==='both')which='cls';const dow=parse(d).getDay();return (dow>=1&&dow<=5)?baseCell(which,dow,+p):''}
 function openSwap(id){
   const t=TT();const w=id?t.swaps.find(x=>x.id===id):null;
   const pair=w&&w.pair?t.swaps.find(x=>x.id!==w.id&&x.pair===w.pair):null;
+  if(w&&w.grp==='day'){const g=t.swaps.filter(x=>x.pair===w.pair);M={id,which:g.some(x=>x.which!==w.which)?'both':w.which,mode:'day',dm:w.dm||'dow',aD:w.date,src:String(w.src||5),bD:w.bD||addDays(w.date,1),memo:w.note||'',aP:'1',bP:'2',text:''};renderSwap();return}
   M={id:id||null,which:w?w.which:'cls',mode:w&&!w.pair?'one':'pair',
      aD:w?w.date:ttDate,aP:String(w?w.period:1),bD:pair?pair.date:(w?w.date:ttDate),bP:String(pair?pair.period:2),
      text:w&&!w.pair?w.text:'',memo:w?(w.pair?(w.note||''):(w.memo||'')):''};
@@ -2327,9 +2330,9 @@ function renderSwap(){
   const pchips=(k)=>`<div class="seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n},(_,i)=>`<button class="sg ${M[k]===String(i+1)?'on':''}" onclick="M['${k}']='${i+1}';renderSwap()">${i+1}</button>`).join('')}</div>`;
   const a=swapCell(M.which,M.aD,M.aP),b=swapCell(M.which,M.bD,M.bP);const none=M.which==='my'?'공강':'수업 없음';
   openModal(`<h2>${M.id?'수업 교체 수정':'수업 교체 등록'}</h2>
-    <div class="seg2 small" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button><button class="${!pairMode?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 한 칸만 바꾸기</button></div>
-    <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${M.which==='cls'?'on':''}" onclick="M.which='cls';renderSwap()">🏫 우리반</button><button class="chip ${M.which==='my'?'on':''}" onclick="M.which='my';renderSwap()">👩‍🏫 내 수업</button></div>
-    ${pairMode?`
+    <div class="seg2 small" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button><button class="${M.mode==='one'?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 한 칸만</button><button class="${M.mode==='day'?'on':''}" onclick="M.mode='day';if(M.which!=='my')M.which='both';M.dm=M.dm||'dow';M.src=M.src||'5';M.bD=M.bD||addDays(M.aD,1);renderSwap()">📅 하루 통째로</button></div>
+    <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${M.which==='cls'?'on':''}" onclick="M.which='cls';renderSwap()">🏫 우리반</button><button class="chip ${M.which==='my'?'on':''}" onclick="M.which='my';renderSwap()">👩‍🏫 내 수업</button>${M.mode==='day'?`<button class="chip ${M.which==='both'?'on':''}" onclick="M.which='both';renderSwap()">둘 다</button>`:''}</div>
+    ${M.mode==='day'?swapDayForm():pairMode?`
       <div class="swbox"><div class="swh">A</div><div style="flex:1;min-width:0">${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('aP')}</div><div class="swsub">${kdate(M.aD,false)} ${M.aP}교시 · <b>${a?esc(a):none}</b></div></div></div>
       <div class="swarrow">⇅ 맞바꿔요</div>
       <div class="swbox"><div class="swh">B</div><div style="flex:1;min-width:0">${dateField('sw_b',M.bD,false,'M.bD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('bP')}</div><div class="swsub">${kdate(M.bD,false)} ${M.bP}교시 · <b>${b?esc(b):none}</b></div></div></div>
@@ -2340,7 +2343,37 @@ function renderSwap(){
     <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(M.memo)}" oninput="M.memo=this.value" placeholder="예: 김미산T 출장">
     <div class="row" style="margin-top:16px;gap:10px">${M.id?`<button class="btn warn" onclick="delSwap('${M.id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
 }
+function swapDayForm(){
+  const ws=M.which==='both'?['cls','my']:[M.which];const aw=parse(M.aD).getDay();
+  const srcRows=M.dm==='dow'?(()=>{const n=periodsOf(+M.src);return Array.from({length:n},(_,i)=>ws.map(w=>baseCell(w,+M.src,i+1)||'·').join(' / '))})():null;
+  return `<label class="lb">바꿀 날짜</label>${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}
+    <div class="seg2 small" style="margin:8px 0 4px"><button class="${M.dm==='dow'?'on':''}" onclick="M.dm='dow';renderSwap()">다른 요일 시간표로</button><button class="${M.dm==='swap'?'on':''}" onclick="M.dm='swap';renderSwap()">다른 날과 맞바꾸기</button></div>
+    ${M.dm==='dow'?`<label class="lb">어느 요일 시간표로 운영해요?</label><div class="seg" style="grid-template-columns:repeat(5,1fr)">${WD.map((w,i)=>`<button class="sg ${M.src===String(i+1)?'on':''}" onclick="M.src='${i+1}';renderSwap()">${w}</button>`).join('')}</div>
+      <div class="swres">${kdate(M.aD,false)}${aw>=1&&aw<=5?` (원래 ${WD[aw-1]}요일)`:''} → <b>${WD[+M.src-1]}요일 시간표</b> ${periodsOf(+M.src)}교시<br>${srcRows.map((r,i)=>`· ${i+1}교시 ${esc(r)}`).join('<br>')}</div>`
+    :`<label class="lb">맞바꿀 날짜</label>${dateField('sw_b',M.bD,false,'M.bD=this.value;renderSwap()')}
+      <div class="swres">${kdate(M.aD,false)} 하루 수업 ⇄ ${kdate(M.bD,false)} 하루 수업<br><span class="muted" style="font-size:12px">두 날의 모든 교시가 서로 바뀌어요</span></div>`}`;
+}
+function saveSwapDay(){
+  const t=TT();const ws=M.which==='both'?['cls','my']:[M.which];const pid=uid();t.dayN=t.dayN||{};
+  const memo=M.memo?' · '+M.memo:'';
+  if(M.dm==='swap'&&M.aD===M.bD){toast('두 날짜가 같아요');return}
+  const cellsOf=(w,d)=>{const n=(t.dayN[d])||periodsOf(parse(d).getDay());return Array.from({length:n},(_,i)=>{const sw=t.swaps.find(x=>x.date===d&&x.which===w&&x.period===i+1);return sw?sw.text:swapCell(w,d,i+1)})};
+  const put=(d,w,arr,label)=>{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===w));arr.forEach((txt,i)=>t.swaps.push({id:uid(),pair:pid,grp:'day',dm:M.dm,src:+M.src,bD:M.bD,note:M.memo,date:d,which:w,period:i+1,text:txt,memo:label+memo}))};
+  if(M.dm==='dow'){
+    const n=periodsOf(+M.src);ws.forEach(w=>put(M.aD,w,Array.from({length:n},(_,i)=>baseCell(w,+M.src,i+1)),`📅 ${WD[+M.src-1]}요일 시간표로 운영`));t.dayN[M.aD]=n;
+    toast(`${kdate(M.aD,false)}은 ${WD[+M.src-1]}요일 시간표로 바꿨어요`);
+  }else{
+    const A={},B={};ws.forEach(w=>{A[w]=cellsOf(w,M.aD);B[w]=cellsOf(w,M.bD)});
+    ws.forEach(w=>{put(M.aD,w,B[w],`📅 ${kdate(M.bD,false)} 수업과 맞바꿈`);put(M.bD,w,A[w],`📅 ${kdate(M.aD,false)} 수업과 맞바꿈`)});
+    t.dayN[M.aD]=B[ws[0]].length;t.dayN[M.bD]=A[ws[0]].length;
+    toast(`${kdate(M.aD,false)} ⇄ ${kdate(M.bD,false)} 하루 수업을 맞바꿨어요`);
+  }
+  ttDate=M.aD;save();closeModal();render();
+}
 function saveSwap(){
+  if(M.mode==='day'){
+    if(M.id){const t=TT();const w=t.swaps.find(x=>x.id===M.id);if(w){t.swaps.filter(x=>x.pair===w.pair).forEach(x=>{if(t.dayN)delete t.dayN[x.date]});t.swaps=t.swaps.filter(x=>x.pair!==w.pair)}}
+    M.memo=(document.getElementById('sw_memo')||{}).value||M.memo;saveSwapDay();return}
   const t=TT();M.memo=(document.getElementById('sw_memo')||{}).value||M.memo;
   // 수정이면 기존 기록(짝 포함) 먼저 지우기
   if(M.id){const w=t.swaps.find(x=>x.id===M.id);t.swaps=t.swaps.filter(x=>x.id!==M.id&&!(w&&w.pair&&x.pair===w.pair))}
@@ -2359,7 +2392,7 @@ function saveSwap(){
   }
   ttDate=M.aD;save();closeModal();
 }
-function delSwap(id){const w=TT().swaps.find(x=>x.id===id);if(!confirm(w&&w.pair?'맞바꾼 두 수업을 모두 원래대로 돌릴까요?':'이 수업 교체를 지울까요?\n(기본 시간표로 돌아가요)'))return;TT().swaps=TT().swaps.filter(x=>x.id!==id&&!(w&&w.pair&&x.pair===w.pair));save();closeModal()}
+function delSwap(id){const w=TT().swaps.find(x=>x.id===id);if(!confirm(w&&w.grp==='day'?'하루 시간표 바꾸기를 지우고 원래 시간표로 돌릴까요?':w&&w.pair?'맞바꾼 두 수업을 모두 원래대로 돌릴까요?':'이 수업 교체를 지울까요?\n(기본 시간표로 돌아가요)'))return;if(w&&w.grp==='day'&&TT().dayN)TT().swaps.filter(x=>x.pair===w.pair).forEach(x=>delete TT().dayN[x.date]);TT().swaps=TT().swaps.filter(x=>x.id!==id&&!(w&&w.pair&&x.pair===w.pair));save();closeModal()}
 function clearPastSwaps(){if(!confirm('지난 날짜의 수업 교체 기록을 지울까요?'))return;const t=today();TT().swaps=TT().swaps.filter(x=>x.date>=t);save();render()}
 
 /* --- 백업·설정 --- */
