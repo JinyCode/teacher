@@ -1537,3 +1537,6 @@ nav.bottom .ni{width:26px;height:26px}
 .seg2.swmodes button{white-space:nowrap}
 .seg2.swmodes{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .seg2.swmodes button{white-space:nowrap}
+.swg-ic{width:22px;height:22px;display:inline-flex;flex:none}
+.swg-ic svg{width:22px;height:22px}
+.swg-h i.swg-ic{margin-left:0;margin-right:2px}
