@@ -2283,7 +2283,7 @@ function dayTable(d){
   if(!any){const dw=parse(d).getDay();return `<div class="empty">${dw===0||dw===6?'주말이에요 ☕':'시간표가 비어 있어요. 더보기 › 시간표에서 기본 시간표를 입력해 주세요'}</div>`}
   return `<table class="t tt"><tr><th style="width:52px">교시</th><th>우리반</th><th>내 수업</th></tr>
     ${rows.map(r=>`<tr class="${r.p===cp?'nowp':''}"><td><span class="jua" style="color:var(--p5)">${r.p}</span>${r.p===cp?' 🐾':''}${r.time?`<br><span class="muted" style="font-size:11px">${esc(r.time)}</span>`:''}</td>
-      <td class="${r.cls.sw?'swp':''} ttap" onclick="${r.cls.sw?`openSwap('${r.cls.sw.id}')`:`swapAt('cls','${d}',${r.p})`}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''} ttap" onclick="${r.my.sw?`openSwap('${r.my.sw.id}')`:`swapAt('my','${d}',${r.p})`}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>
+      <td class="${r.cls.sw?'swp':''} ttap" onclick="${r.cls.sw&&r.cls.sw.grp!=='day'?`openSwap('${r.cls.sw.id}')`:`swapAt('cls','${d}',${r.p})`}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''} ttap" onclick="${r.my.sw&&r.my.sw.grp!=='day'?`openSwap('${r.my.sw.id}')`:`swapAt('my','${d}',${r.p})`}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>
     <div class="muted" style="font-size:11.5px;margin-top:6px;text-align:center">칸을 누르면 그 수업을 교체하거나, 교체된 수업을 고칠 수 있어요</div>`;
 }
 let TT_OPEN=localStorage.getItem('hr_tt_open')==='1';
@@ -2405,7 +2405,7 @@ function renderSwap(){
   const A=Array.from({length:len},(_,i)=>curCell(M.which,M.aD,a1+i,M.id)),B=Array.from({length:len},(_,i)=>curCell(M.which,M.bD,b1+i,M.id));
   const bOver=b2>swN(M.bD);
   openModal(`<h2>${M.id?'수업 교체 수정':'수업 교체 등록'}</h2>
-    <div class="seg2 small swmodes" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button>${M.which==='my'?`<button class="${M.mode==='move'?'on':''}" onclick="M.mode='move';renderSwap()">➡️ 이동</button>`:''}<button class="${M.mode==='one'?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 칸 고치기</button><button class="${M.mode==='day'?'on':''}" onclick="M.mode='day';if(M.which!=='my')M.which='both';M.dm=M.dm||'dow';M.src=M.src||'5';M.bD=M.bD||addDays(M.aD,1);renderSwap()">📅 하루 통째로</button></div>
+    <div class="seg2 small swmodes" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="if(M.mode==='day'&&M.id)M.id=null;if(M.which==='both')M.which='cls';M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button>${M.which==='my'?`<button class="${M.mode==='move'?'on':''}" onclick="if(M.mode==='day'&&M.id)M.id=null;if(M.which==='both')M.which='cls';M.mode='move';renderSwap()">➡️ 이동</button>`:''}<button class="${M.mode==='one'?'on':''}" onclick="if(M.mode==='day'&&M.id)M.id=null;if(M.which==='both')M.which='cls';M.mode='one';renderSwap()">✏️ 칸 고치기</button><button class="${M.mode==='day'?'on':''}" onclick="M.mode='day';if(M.which!=='my')M.which='both';M.dm=M.dm||'dow';M.src=M.src||'5';M.bD=M.bD||addDays(M.aD,1);renderSwap()">📅 하루 통째로</button></div>
     <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${M.which==='cls'?'on':''}" onclick="M.which='cls';if(M.mode==='move')M.mode='pair';renderSwap()">🏫 우리반</button><button class="chip ${M.which==='my'?'on':''}" onclick="M.which='my';renderSwap()">👩‍🏫 내 수업</button>${M.mode==='day'?`<button class="chip ${M.which==='both'?'on':''}" onclick="M.which='both';renderSwap()">둘 다</button>`:''}</div>
     ${M.mode==='day'?swapDayForm():M.mode==='move'?`
       <div class="swbox"><div class="swh">A</div><div style="flex:1;min-width:0"><div class="muted" style="font-size:12px;margin-bottom:4px">옮길 수업</div>${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}${swGrid('a')}${hint}<div class="swsub">${kdate(M.aD,false)} ${lab(a1,a2)} · <b>${A.map(x=>esc(x?splitSubj(x)[0]:none)).join(', ')}</b></div></div></div>
@@ -2456,7 +2456,7 @@ function saveSwap(){
     M.memo=(document.getElementById('sw_memo')||{}).value||M.memo;saveSwapDay();return}
   const t=TT();M.memo=(document.getElementById('sw_memo')||{}).value||M.memo;
   // 수정이면 기존 기록(짝 포함) 먼저 지우기
-  if(M.id){const w=t.swaps.find(x=>x.id===M.id);t.swaps=t.swaps.filter(x=>x.id!==M.id&&!(w&&w.pair&&x.pair===w.pair))}
+  if(M.id){const w=t.swaps.find(x=>x.id===M.id);if(w&&w.grp!=='day')t.swaps=t.swaps.filter(x=>x.id!==M.id&&!(w&&w.pair&&x.pair===w.pair))}
   const clear=(d,p)=>{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===M.which&&x.period===+p))};
   const [a1,a2]=swRange('a'),[b1]=swRange('b');const len=a2-a1+1;
   if(M.mode==='move'){
