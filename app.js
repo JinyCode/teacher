@@ -794,17 +794,18 @@ function calMonth(){
   let cells='';for(let i=0;i<start;i++)cells+='<span></span>';
   for(let d=1;d<=days;d++){
     const ds=fmt(new Date(calY,calM,d));const dw=(start+d-1)%7;
+    const hol=holOn(ds);
     const evs=eventsOn(ds);const hak=evs.some(e=>e.cat==='학사');const oth=evs.some(e=>e.cat!=='학사');
     const tk=tasksOn(ds).filter(k=>!k.done).length;const cs=counselsOn(ds).length;const sb=subsOn(ds).length;const at=Object.keys(S.attendance?.[ds]||{}).length;const md=myDaysOn(ds);
-    const lines=[...evs.slice().sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1)||(a.time||'').localeCompare(b.time||'')).map(e=>`<span class="ml ${e.cat==='학사'?'h':e.cat==='연수'?'r':'e'}">${esc(e.title)}</span>`),...md.map(x=>`<span class="ml k">${esc(x.name||x.type)}</span>`)];
+    const lines=[...(hol?[`<span class="ml hol">🌴 ${esc(hol)}</span>`]:[]),...evs.slice().sort((a,b)=>(a.cat==='학사'?0:1)-(b.cat==='학사'?0:1)||(a.time||'').localeCompare(b.time||'')).map(e=>`<span class="ml ${e.cat==='학사'?'h':e.cat==='연수'?'r':'e'}">${esc(e.title)}</span>`),...md.map(x=>`<span class="ml k">${esc(x.name||x.type)}</span>`)];
     const more=lines.length>2?`<span class="ml x">+${lines.length-2}</span>`:'';
-    const school=dw>0&&dw<6&&ds<=t&&activeStudents().length&&!['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'].includes(ds.slice(5))&&!evs.some(e=>e.cat==='학사'&&/휴업|휴일|공휴|성탄|크리스마스|재량/.test(e.title));
+    const school=!hol&&dw>0&&dw<6&&ds<=t&&activeStudents().length&&!['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'].includes(ds.slice(5))&&!evs.some(e=>e.cat==='학사'&&/휴업|휴일|공휴|성탄|크리스마스|재량/.test(e.title));
     const atI=at?`<span class="mat bad">${CAL_STU}<em>${at}</em></span>`:school?`<span class="mat ok">${CAL_STU}<em>✓</em></span>`:'';
     const sbs=subsOn(ds).filter(x=>!x.closed);const sbm=sbs.reduce((a,x)=>a+subStat(x).missing.length,0);
     const sbI=sbs.length?`<span class="mat ${sbm?'bad':'ok'}">${CAL_DOC}<em>${sbm||'✓'}</em></span>`:'';
     const cnt=[tk?`<i class="t">${tk}</i>`:'',cs?`<i class="c">${cs}</i>`:''].join('');
     cells+=`<button class="mc mcb ${dw===0?'sun':dw===6?'sat':''} ${ds===t?'today':''} ${ds===calSel?'sel':''} ${hak?'hak':''}" onclick="calTap('${ds}')">
-      <span class="mtop"><b>${d}</b>${atI||sbI?`<span class="mico">${atI||'<span class="mat"></span>'}${sbI}</span>`:''}</span><span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
+      <span class="mtop"><b class="${hol?'holb':''}">${d}</b>${atI||sbI?`<span class="mico">${atI||'<span class="mat"></span>'}${sbI}</span>`:''}</span><span class="mls">${lines.slice(0,2).join('')}${more}</span>${cnt?`<span class="mcn">${cnt}</span>`:''}</button>`;
   }
   return `<div class="card mcal">
     <div class="calhead"><button class="btn soft sm" onclick="moveMonth(-1)">◀</button><button class="t" onclick="calY=new Date().getFullYear();calM=new Date().getMonth();calSel=today();render()">${calY}년 ${calM+1}월</button><button class="btn soft sm" onclick="moveMonth(1)">▶</button></div>
@@ -1008,7 +1009,9 @@ function calDay(ds){
   const sec=(cls,ic,t,n,add,body)=>`<div class="cd-sec ${cls}"><div class="cd-h"><span class="cd-ic">${ic}</span><b>${t}</b>${n?`<em>${n}</em>`:''}<button class="cd-add" onclick="closeModal();${add}">＋ 추가</button></div>${body}</div>`;
   const none=t=>`<div class="cd-none">${t}</div>`;
   const evRow=e=>{const c=CATS[e.cat]||CATS['개인'];const k=e.cat==='학사'?hakNth(e,ds):'';return `<button class="cd-r" onclick="closeModal();openEvent('${e.id}')"><i style="background:${c.color}"></i>${k?`<small class="cd-k">${k}</small>`:''}${e.time?`<b class="evt">${esc(e.time)}</b>`:''}<span>${esc(e.title)}</span><small>${c.label}</small></button>`};
-  openModal(`<div class="cd-top"><h2 style="margin:0">📅 ${kdate(ds)}</h2><span class="agdd ${ds===today()?'today':''}">${ds===today()?'오늘':dday(ds)}</span><span style="margin-left:auto"></span>${shortBtn(ds).replace("shortToggle('"+ds+"')","shortToggle('"+ds+"');calDay('"+ds+"')")}</div>
+  const hol=holOn(ds);
+  openModal(`<div class="cd-top"><h2 style="margin:0">📅 ${kdate(ds)}</h2><span class="agdd ${ds===today()?'today':''}">${ds===today()?'오늘':dday(ds)}</span><span style="margin-left:auto"></span>${hol?'':shortBtn(ds).replace("shortToggle('"+ds+"')","shortToggle('"+ds+"');calDay('"+ds+"')")}</div>
+    <div class="cd-hol ${hol?'on':''}">${hol?`<span>🌴 <b>${esc(hol)}</b> · 쉬는 날</span><button onclick="holDel('${ds}')">쉬는 날 해제</button>`:`<button onclick="closeModal();holOpen('${ds}')">🌴 쉬는 날(연휴)로 표시</button>`}</div>
     ${sec('cd-ev',stk('기타'),'일정',evN.length+md.length,`calOpenAdd('ev','${ds}')`,(evN.length||md.length)?evN.map(evRow).join('')+md.map(x=>`<button class="cd-r" onclick="closeModal();openMyDay('${ds}','${x.id}')">${stk(x.type,'cd-stk')}${x.time?`<b class="evt">${esc(x.time)}</b>`:''}<span>${esc(x.name||x.type)}</span><small>내 일과</small></button>`).join(''):none('일정이 없어요'))}
     ${sec('cd-tk',ICONS.clip||'📋','업무',tk.filter(k=>!k.done).length||'',`calOpenAdd('task','${ds}')`,tk.length?tk.map(k=>{const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<div class="cd-r ${k.done?'done':''}"><button class="cd-box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}');calDay('${ds}')">${k.done?'✓':''}</button>${k.slot?`<small class="cd-k">${slotLabel(k.slot)}</small>`:''}<span onclick="closeModal();openTask('${k.id}')">${esc(k.title)}</span><small style="color:${c.fg}">${c.label.replace(' 업무','')}</small></div>`}).join(''):none('업무가 없어요'))}
     ${sec('cd-ck',ICONS.sunrise||'📝','조·종례',ckL('jo').length+ckL('jong').length||'',`calCk('${ds}')`,(ckL('jo').length||ckL('jong').length)?['jo','jong'].map(k=>ckL(k).length?`<div class="cd-sub">${k==='jo'?'🌅 조회':'🌙 종례'} <small>${ckL(k).filter(x=>x.done).length}/${ckL(k).length}</small></div>`+ckL(k).map(x=>`<div class="cd-r ${x.done?'done':''}"><button class="cd-box" onclick="chkDate='${ds}';toggleChk('${k}','${x.id}');calDay('${ds}')">${x.done?'✓':''}</button><span>${esc(x.text)}</span></div>`).join(''):'').join(''):none('안내할 내용이 없어요'))}
@@ -1030,6 +1033,17 @@ function calCk(ds,keep){
   if(keep)setTimeout(()=>document.getElementById('calck_t')?.focus(),50);
 }
 function calCkAdd(ds){const v=document.getElementById('calck_t').value.trim();if(!v){toast('안내할 내용을 적어 주세요');return}ensureDay(ds);S.checklists[ds][CALCK_KEY].push({id:uid(),text:v,done:false,cat:CALCK_CAT});save();toast((CALCK_KEY==='jo'?'조회':'종례')+'에 추가했어요 📝');calCk(ds,1)}
+function holOpen(ds){
+  openModal(`<h2>🌴 쉬는 날 표시</h2><p class="muted" style="margin-top:-4px">달력에 연휴로 표시되고, 다음 등교일·출결 ✓·학사 N일차 계산에서 빠져요</p>
+    <label class="lb">이름</label><div class="chips">${['연휴','공휴일','재량휴업일','대체공휴일','방학'].map(n=>`<button class="chip" onclick="document.getElementById('hol_n').value='${n}'">${n}</button>`).join('')}</div>
+    <input id="hol_n" value="연휴" maxlength="20" style="margin-top:6px">
+    <label class="lb">기간</label><div class="row" style="gap:6px"><input type="date" id="hol_a" value="${ds}" style="flex:1;min-width:0"><span>~</span><input type="date" id="hol_b" value="${ds}" style="flex:1;min-width:0"></div>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="closeModal();calDay('${ds}')">취소</button><button class="btn" style="flex:2" onclick="holSave('${ds}')">표시하기</button></div>`)}
+function holSave(ds){const n=document.getElementById('hol_n').value.trim()||'연휴';let a=document.getElementById('hol_a').value||ds,b=document.getElementById('hol_b').value||a;if(b<a)[a,b]=[b,a];
+  S.holidays=S.holidays||{};let x=a,c=0;while(x<=b&&c<62){S.holidays[x]=n;x=addDays(x,1);c++}save();toast(`${kdate(a,false)}${a!==b?' ~ '+kdate(b,false):''} ${n}로 표시했어요 🌴`);render();calDay(ds)}
+function holDel(ds){const n=holOn(ds);if(!n)return;const H=S.holidays;let a=ds,b=ds;while(H[addDays(a,-1)]===n)a=addDays(a,-1);while(H[addDays(b,1)]===n)b=addDays(b,1);
+  const multi=a!==b;if(multi&&confirm(`${kdate(a,false)} ~ ${kdate(b,false)} ${n} 전체를 해제할까요?\n(취소를 누르면 이 날만 해제해요)`)){let x=a;while(x<=b){delete H[x];x=addDays(x,1)}}else delete H[ds];
+  save();toast('쉬는 날 표시를 해제했어요');render();calDay(ds)}
 function calPick(ds){
   const ckn=(()=>{const c=S.checklists?.[ds];return c?(c.jo||[]).length+(c.jong||[]).length:0})(),atn=Object.keys(S.attendance?.[ds]||{}).length,tr=eventsOn(ds).filter(x=>x.cat==='연수').length,n=myDaysOn(ds).length,e=eventsOn(ds).length-tr,t=tasksOn(ds).length,c=counselsOn(ds).length;
   openModal(`<h2>📅 ${kdate(ds)}</h2><p class="muted" style="margin-top:-4px">무엇을 추가할까요?</p>
@@ -2099,6 +2113,7 @@ function examAddDay(){examCollect();pickDate(S.exam.end||today(),v=>{if(!S.exam.
 function examNew(){S.exam={title:'시험',start:today(),end:today(),cls:'',days:{[today()]:[]}};openExam()}
 function examDel(){if(!confirm('시험 시간표를 지울까요? 홈과 위젯에 다시 시간표가 나와요.'))return;delete S.exam;save();closeModal();toast('지웠어요')}
 function homeTT(t){
+  if(holOn(t))return `<div class="card htt"><div class="htt-h"><b>🌴 ${t===today()?'오늘':dayWord(t)}은 ${esc(holOn(t))}</b><span class="muted" style="margin-left:6px;font-size:13px">쉬는 날이에요</span></div></div>`;
   if(S.exam&&examDay(t))return homeExam(t);
   if(!S.exam&&t>=EXAM_PRESET.start&&t<=EXAM_PRESET.end&&!localStorage.getItem('hr_exam_skip'))return `<div class="card htt exm" onclick="openExam()"><div class="htt-h"><span class="exm-tag">📝 기말고사 기간이에요</span><span class="htt-more">›</span></div><div class="htt-h" style="margin-top:4px"><b>우리 반 시험 시간표를 넣어 주세요</b></div><div class="muted" style="font-size:12.5px;margin-top:4px">학년·학과만 고르면 시간표 대신 오늘 시험이 보여요</div></div>`;
   const dow=parse(t).getDay();if(dow<1||dow>5)return '';
@@ -2224,8 +2239,9 @@ function subCheckCard(){
 }
 
 /* 다음 날 일정 알림 */
-function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();while(w===0||w===6){x=addDays(x,1);w=parse(x).getDay()}return x}
-function schoolDays(a,b){let n=0,x=a;while(x<=b){const w=parse(x).getDay();if(w&&w<6)n++;x=addDays(x,1)}return n}
+function holOn(d){return (S.holidays||{})[d]||''}
+function nextSchoolDay(d){let x=addDays(d,1);let w=parse(x).getDay();let g=0;while((w===0||w===6||holOn(x))&&g++<60){x=addDays(x,1);w=parse(x).getDay()}return x}
+function schoolDays(a,b){let n=0,x=a;while(x<=b){const w=parse(x).getDay();if(w&&w<6&&!holOn(x))n++;x=addDays(x,1)}return n}
 function hakNth(e,d){if(!e.endDate||e.endDate===e.date)return '';const tot=schoolDays(e.date,e.endDate)||diff(e.date,e.endDate)+1;const k=schoolDays(e.date,d)||diff(e.date,d)+1;return `${k}일차${tot>1?'/'+tot+'일':''}`}
 function homeAlert(t){
   const n=t;

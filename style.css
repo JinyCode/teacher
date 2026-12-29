@@ -1504,3 +1504,11 @@ nav.bottom .ni{width:26px;height:26px}
 .ppduo{display:inline-flex;gap:3px;flex:none}
 .ppduo .x{padding:4px 7px!important;min-width:0}
 .ppduo .x.ppu{font-weight:700}
+/* 쉬는 날(연휴) */
+.ml.hol{background:#FFE3E3;color:#C0392B}
+.mtop>b.holb{color:#E0566E}
+.cd-hol{margin-top:6px}
+.cd-hol button{border:1.5px dashed #F2A7B5;background:#fff;color:#C0392B;border-radius:12px;padding:7px 12px;font-family:'Jua',sans-serif;font-size:13.5px;cursor:pointer;width:100%}
+.cd-hol.on{display:flex;align-items:center;gap:8px;background:#FFF0F2;border-radius:12px;padding:8px 12px;color:#C0392B;font-size:13.5px}
+.cd-hol.on span{flex:1}
+.cd-hol.on button{width:auto;border-style:solid;padding:4px 10px;font-size:12px}
