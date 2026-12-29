@@ -2312,7 +2312,7 @@ function pTimetable(){
   <div class="card"><h3>🔄 예정된 수업 교체 <span class="more">${up.length}건</span></h3>
     ${up.length?(()=>{const isBoth=w=>w.grp==='day'&&new Set(TT().swaps.filter(x=>x.pair===w.pair).map(x=>x.which)).size>1;
       const G=[['both','🏫👩‍🏫 둘 다',up.filter(isBoth)],['cls','🏫 우리반',up.filter(w=>!isBoth(w)&&w.which==='cls')],['my','👩‍🏫 내 수업',up.filter(w=>!isBoth(w)&&w.which==='my')]];
-      return G.map(([k,t,L])=>L.length?`<div class="swg"><div class="swg-h swg-${k}">${t}<span>${L.length}</span></div>${L.map(swapRow).join('')}</div>`:'').join('')})():'<div class="empty">예정된 교체가 없어요</div>'}
+      return G.map(([k,t,L])=>{if(!L.length)return '';const f=localStorage.getItem('hr_swf_'+k)==='1';return `<div class="swg ${f?'fold':''}"><button class="swg-h swg-${k}" onclick="localStorage.setItem('hr_swf_${k}',${f?"'0'":"'1'"});render()">${t}<span>${L.length}</span><i>${f?'펼치기 ▾':'접기 ▴'}</i></button>${f?'':L.map(swapRow).join('')}</div>`}).join('')})():'<div class="empty">예정된 교체가 없어요</div>'}
     ${past?`<div style="text-align:right;margin-top:8px"><button class="btn soft sm" onclick="clearPastSwaps()">지난 교체 ${past}건 정리</button></div>`:''}
   </div>`;
 }
@@ -2370,7 +2370,7 @@ function saveTimes(){TT().times=[...document.querySelectorAll('.ptime')].map(x=>
 /* --- 수업 교체: 다른 날·다른 교시 수업과 맞바꾸기 (양쪽에 자동 반영) --- */
 function swapCell(which,d,p){if(which==='both')which='cls';const dow=parse(d).getDay();return (dow>=1&&dow<=5)?baseCell(which,dow,+p):''}
 function curCell(which,d,p,skipId){if(which==='both')which='cls';const sw=TT().swaps.find(x=>x.date===d&&x.which===which&&x.period===+p&&x.id!==skipId&&!(skipId&&x.pair&&TT().swaps.find(y=>y.id===skipId)?.pair===x.pair));return sw?sw.text:swapCell(which,d,p)}
-function swapAt(which,d,p){openSwap();Object.assign(M,{which,aD:d,aP:String(p),bD:d,bP:String(p===1?2:1)});renderSwap()}
+function swapAt(which,d,p){openSwap();Object.assign(M,{which,mode:'one',aD:d,aP:String(p),aE:String(p),bD:d,bP:String(p===1?2:1),text:curCell(which,d,p)});renderSwap();setTimeout(()=>{const el=document.getElementById('sw_text');if(el){el.focus();el.select()}},80)}
 function openSwap(id){
   const t=TT();const w=id?t.swaps.find(x=>x.id===id):null;
   const pair=w&&w.pair?t.swaps.find(x=>x.id!==w.id&&x.pair===w.pair):null;
@@ -2380,21 +2380,38 @@ function openSwap(id){
      text:w&&!w.pair?w.text:'',memo:w?(w.pair?(w.note||''):(w.memo||'')):''};
   renderSwap();
 }
+function swN(d){const w=parse(d).getDay();return (TT().dayN&&TT().dayN[d])||((w>=1&&w<=5)?periodsOf(w):TT().periods)}
+function swRange(k){const a=+M[k+'P'];let e=k==='a'?+(M.aE||M.aP):(+M.bP)+((+(M.aE||M.aP))-(+M.aP));return [a,Math.max(a,e)]}
+function swPick(k,p,ev){
+  if(k==='a'){
+    if((ev&&ev.shiftKey&&M.aP)||(M.rngOn&&M.rngStart)){let a=+M.aP,b=p;if(b<a)[a,b]=[b,a];M.aP=String(a);M.aE=String(b);M.rngOn=false;M.rngStart=false}
+    else{M.aP=String(p);M.aE=String(p);M.rngStart=true;if(M.mode==='one'&&!(ev&&ev.shiftKey))M.text=curCell(M.which,M.aD,p,M.id)}}
+  else M.bP=String(p);
+  renderSwap();
+  if(M.mode==='one'&&k==='a')setTimeout(()=>{const el=document.getElementById('sw_text');if(el){el.focus();el.select()}},60);
+}
+function swGrid(k){const d=M[k+'D'];const n=swN(d);const [a,b]=swRange(k);const none=M.which==='my'?'공강':'-';
+  return `<div class="swtt" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({length:n},(_,i)=>{const p=i+1;const t=curCell(M.which,d,p,M.id);const on=p>=a&&p<=b;const sw=TT().swaps.some(x=>x.date===d&&x.which===(M.which==='both'?'cls':M.which)&&x.period===p&&x.id!==M.id);
+    return `<button class="swc ${on?'on':''} ${sw?'was':''}" onclick="swPick('${k}',${p},event)"><small>${p}</small><b>${esc(splitSubj(t)[0]||none)}</b></button>`}).join('')}</div>`}
 function renderSwap(){
-  const n=TT().periods;const pairMode=M.mode==='pair';
-  const pchips=(k)=>`<div class="seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n},(_,i)=>`<button class="sg ${M[k]===String(i+1)?'on':''}" onclick="M['${k}']='${i+1}';renderSwap()">${i+1}</button>`).join('')}</div>`;
-  const a=curCell(M.which,M.aD,M.aP,M.id),b=curCell(M.which,M.bD,M.bP,M.id);const none=M.which==='my'?'공강':'수업 없음';
+  const pairMode=M.mode==='pair';M.aE=M.aE&&+M.aE>=+M.aP?M.aE:M.aP;
+  const [a1,a2]=swRange('a'),[b1,b2]=swRange('b');const len=a2-a1+1;const none=M.which==='my'?'공강':'수업 없음';
+  const lab=(x,y)=>x===y?`${x}교시`:`${x}~${y}교시`;
+  const rngBtn=`<button class="swrng ${M.rngOn?'on':''}" onclick="M.rngOn=!M.rngOn;M.rngStart=false;renderSwap()">↔ 여러 교시 ${M.rngOn?'· 시작 교시를 누르세요':''}</button>`;
+  const hint=`<div class="swhint">칸을 눌러 골라요 · <b>Shift</b>를 누른 채 다른 교시를 누르면 범위로 골라요 ${rngBtn}</div>`;
+  const A=Array.from({length:len},(_,i)=>curCell(M.which,M.aD,a1+i,M.id)),B=Array.from({length:len},(_,i)=>curCell(M.which,M.bD,b1+i,M.id));
+  const bOver=b2>swN(M.bD);
   openModal(`<h2>${M.id?'수업 교체 수정':'수업 교체 등록'}</h2>
-    <div class="seg2 small" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button><button class="${M.mode==='one'?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 한 칸만</button><button class="${M.mode==='day'?'on':''}" onclick="M.mode='day';if(M.which!=='my')M.which='both';M.dm=M.dm||'dow';M.src=M.src||'5';M.bD=M.bD||addDays(M.aD,1);renderSwap()">📅 하루 통째로</button></div>
+    <div class="seg2 small" style="margin:6px 0 4px"><button class="${pairMode?'on':''}" onclick="M.mode='pair';renderSwap()">⇄ 다른 수업과 맞바꾸기</button><button class="${M.mode==='one'?'on':''}" onclick="M.mode='one';renderSwap()">✏️ 칸 고치기</button><button class="${M.mode==='day'?'on':''}" onclick="M.mode='day';if(M.which!=='my')M.which='both';M.dm=M.dm||'dow';M.src=M.src||'5';M.bD=M.bD||addDays(M.aD,1);renderSwap()">📅 하루 통째로</button></div>
     <label class="lb">어느 시간표?</label><div class="chips"><button class="chip ${M.which==='cls'?'on':''}" onclick="M.which='cls';renderSwap()">🏫 우리반</button><button class="chip ${M.which==='my'?'on':''}" onclick="M.which='my';renderSwap()">👩‍🏫 내 수업</button>${M.mode==='day'?`<button class="chip ${M.which==='both'?'on':''}" onclick="M.which='both';renderSwap()">둘 다</button>`:''}</div>
     ${M.mode==='day'?swapDayForm():pairMode?`
-      <div class="swbox"><div class="swh">A</div><div style="flex:1;min-width:0">${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('aP')}</div><div class="swsub">${kdate(M.aD,false)} ${M.aP}교시 · <b>${a?esc(a):none}</b></div></div></div>
-      <div class="swarrow">⇅ 맞바꿔요</div>
-      <div class="swbox"><div class="swh">B</div><div style="flex:1;min-width:0">${dateField('sw_b',M.bD,false,'M.bD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('bP')}</div><div class="swsub">${kdate(M.bD,false)} ${M.bP}교시 · <b>${b?esc(b):none}</b></div></div></div>
-      <div class="swres">바뀐 뒤<br>· ${kdate(M.aD,false)} ${M.aP}교시 → <b>${b?esc(b):none}</b><br>· ${kdate(M.bD,false)} ${M.bP}교시 → <b>${a?esc(a):none}</b></div>`
-    :`<label class="lb">날짜·교시</label>${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}<div style="margin-top:6px">${pchips('aP')}</div>
-      <div class="swsub">원래 수업: <b>${a?esc(a):none}</b></div>
-      <label class="lb">바뀐 수업 (비워 두면 '${none}')</label><input id="sw_text" value="${esc(M.text)}" oninput="M.text=this.value" placeholder="예: 수학 박하늘T">`}
+      <div class="swbox"><div class="swh">A</div><div style="flex:1;min-width:0">${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}${swGrid('a')}${hint}<div class="swsub">${kdate(M.aD,false)} ${lab(a1,a2)} · <b>${A.map(x=>esc(x?splitSubj(x)[0]:none)).join(', ')}</b></div></div></div>
+      <div class="swarrow">⇅ 맞바꿔요${len>1?` (${len}칸씩)`:''}</div>
+      <div class="swbox"><div class="swh">B</div><div style="flex:1;min-width:0">${dateField('sw_b',M.bD,false,'M.bD=this.value;renderSwap()')}${swGrid('b')}<div class="swsub">${kdate(M.bD,false)} ${lab(b1,b2)} · <b>${B.map(x=>esc(x?splitSubj(x)[0]:none)).join(', ')}</b>${len>1?' <span class="muted">(시작 교시만 고르면 돼요)</span>':''}</div>${bOver?'<div class="swsub" style="color:#C0392B">B 쪽 교시가 모자라요</div>':''}</div></div>
+      <div class="swres">바뀐 뒤<br>${A.map((x,i)=>`· ${kdate(M.aD,false)} ${a1+i}교시 → <b>${B[i]?esc(B[i]):none}</b>`).join('<br>')}<br>${B.map((x,i)=>`· ${kdate(M.bD,false)} ${b1+i}교시 → <b>${A[i]?esc(A[i]):none}</b>`).join('<br>')}</div>`
+    :`<label class="lb">날짜·교시</label>${dateField('sw_a',M.aD,false,'M.aD=this.value;renderSwap()')}${swGrid('a')}${hint}
+      <div class="swsub">${lab(a1,a2)} 지금 수업: <b>${A.map(x=>esc(x||none)).join(', ')}</b></div>
+      <label class="lb">${len>1?lab(a1,a2)+' 모두 ':''}바뀐 수업 (비워 두면 '${none}')</label><input id="sw_text" value="${esc(M.text)}" oninput="M.text=this.value" placeholder="예: 수학 박하늘T">`}
     <label class="lb">메모 (선택)</label><input id="sw_memo" value="${esc(M.memo)}" oninput="M.memo=this.value" placeholder="예: 김미산T 출장">
     <div class="row" style="margin-top:16px;gap:10px">${M.id?`<button class="btn warn" onclick="delSwap('${M.id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveSwap()">저장</button></div>`);
 }
@@ -2433,17 +2450,19 @@ function saveSwap(){
   // 수정이면 기존 기록(짝 포함) 먼저 지우기
   if(M.id){const w=t.swaps.find(x=>x.id===M.id);t.swaps=t.swaps.filter(x=>x.id!==M.id&&!(w&&w.pair&&x.pair===w.pair))}
   const clear=(d,p)=>{t.swaps=t.swaps.filter(x=>!(x.date===d&&x.which===M.which&&x.period===+p))};
+  const [a1,a2]=swRange('a'),[b1]=swRange('b');const len=a2-a1+1;
   if(M.mode==='pair'){
-    if(M.aD===M.bD&&M.aP===M.bP){toast('A와 B가 같은 칸이에요');return}
-    const a=curCell(M.which,M.aD,M.aP),b=curCell(M.which,M.bD,M.bP);const pid=uid();
-    clear(M.aD,M.aP);clear(M.bD,M.bP);
-    t.swaps.push({id:uid(),pair:pid,date:M.aD,which:M.which,period:+M.aP,text:b,memo:`⇄ ${kdate(M.bD,false)} ${M.bP}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo});
-    t.swaps.push({id:uid(),pair:pid,date:M.bD,which:M.which,period:+M.bP,text:a,memo:`⇄ ${kdate(M.aD,false)} ${M.aP}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo});
-    toast(`${kdate(M.aD,false)} ${M.aP}교시 ⇄ ${kdate(M.bD,false)} ${M.bP}교시 맞바꿨어요`);
+    if(M.aD===M.bD&&!(b1>a2||b1+len-1<a1)){toast('A와 B 교시가 겹쳐요');return}
+    if(b1+len-1>swN(M.bD)){toast('B 쪽 교시가 모자라요');return}
+    const A=[],B=[];for(let i=0;i<len;i++){A.push(curCell(M.which,M.aD,a1+i));B.push(curCell(M.which,M.bD,b1+i))}
+    for(let i=0;i<len;i++){const pid=uid();clear(M.aD,a1+i);clear(M.bD,b1+i);
+      t.swaps.push({id:uid(),pair:pid,date:M.aD,which:M.which,period:a1+i,text:B[i],memo:`⇄ ${kdate(M.bD,false)} ${b1+i}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo});
+      t.swaps.push({id:uid(),pair:pid,date:M.bD,which:M.which,period:b1+i,text:A[i],memo:`⇄ ${kdate(M.aD,false)} ${a1+i}교시와 교체${M.memo?' · '+M.memo:''}`,note:M.memo})}
+    toast(`${kdate(M.aD,false)} ${len>1?a1+'~'+a2:a1}교시 ⇄ ${kdate(M.bD,false)} ${len>1?b1+'~'+(b1+len-1):b1}교시 맞바꿨어요`);
   }else{
-    const text=((document.getElementById('sw_text')||{}).value||M.text).trim();
-    clear(M.aD,M.aP);t.swaps.push({id:uid(),date:M.aD,which:M.which,period:+M.aP,text,memo:M.memo});
-    toast(`${kdate(M.aD,false)} ${M.aP}교시 교체를 등록했어요`);
+    const text=((document.getElementById('sw_text')||{}).value??M.text).trim();
+    for(let p=a1;p<=a2;p++){clear(M.aD,p);if(text===swapCell(M.which,M.aD,p))continue;t.swaps.push({id:uid(),date:M.aD,which:M.which,period:p,text,memo:M.memo})}
+    toast(`${kdate(M.aD,false)} ${len>1?a1+'~'+a2:a1}교시를 고쳤어요`);
   }
   ttDate=M.aD;save();closeModal();
 }
