@@ -691,20 +691,20 @@ function openPostpone(kind,key,id,d){
   const title=kind==='task'?(S.tasks.find(x=>x.id===id)||{}).title:((S.checklists[d]||{})[key]||[]).find(x=>x.id===id)?.text;
   const go=v=>kind==='task'?`closeModal();postponeTask('${id}','${v}')`:`closeModal();postponeChk('${key}','${id}','${d}','${v}')`;
   openModal(`<h2><i class="ppi">${PP_ICON}</i> 언제로 미룰까요?</h2><div class="muted">${esc(title||'')}</div>
-    <div class="ppopts">${ppOptions(base).map(([v,l,e])=>`<button onclick="${go(v)}"><span>${e}</span><b>${l}</b><small>${kdate(v)}</small></button>`).join('')}
+    <div class="ppopts">${kind!=='task'&&key==='jo'?`<button onclick="closeModal();postponeChk('jo','${id}','${d}','${d}','jong')"><span>🌙</span><b>${d===today()?'오늘':'같은 날'} 종례로</b><small>${kdate(d)} 종례</small></button>`:''}${ppOptions(base).map(([v,l,e])=>`<button onclick="${go(v)}"><span>${e}</span><b>${l}</b><small>${kdate(v)}</small></button>`).join('')}
       <button onclick="closeModal();pickDate('${addDays(base,1)}',v=>{if(v)${kind==='task'?`postponeTask('${id}',v)`:`postponeChk('${key}','${id}','${d}',v)`}},{title:'미룰 날짜'})"><span>📅</span><b>날짜 고르기</b><small>달력에서 골라요</small></button></div>
     <button class="btn soft full" style="margin-top:12px" onclick="closeModal()">취소</button>`);
 }
-function postponeChk(key,id,d,to){
+function postponeChk(key,id,d,to,sec){
   const cl=S.checklists[d];const it=cl&&cl[key].find(x=>x.id===id);if(!it)return;
-  const nd=to||nextSchoolDay(d);if(nd===d)return;
+  const ts=sec||key;const nd=to||nextSchoolDay(d);if(nd===d&&ts===key)return;
   cl[key]=cl[key].filter(x=>x.id!==id);
-  cl[key].push({id:uid(),text:it.text,done:true,post:nd,postSec:key,cat:it.cat,sids:[...(it.sids||[])]});
+  cl[key].push({id:uid(),text:it.text,done:true,post:nd,postSec:ts,cat:it.cat,sids:[...(it.sids||[])]});
   it.done=false;it.postFrom=d;
-  const tg=ensureDay(nd);const same=tg[key].find(x=>x.text===it.text);
-  if(same){same.postFrom=d;same.sids=[...new Set([...(same.sids||[]),...(it.sids||[])])];same.cm=[...(same.cm||[]),...(it.cm||[])]}else tg[key].push(it);
+  const tg=ensureDay(nd);const same=tg[ts].find(x=>x.text===it.text&&!x.post);
+  if(same){same.postFrom=d;same.sids=[...new Set([...(same.sids||[]),...(it.sids||[])])];same.cm=[...(same.cm||[]),...(it.cm||[])]}else tg[ts].push(it);
   const mk=cl[key][cl[key].length-1].id;
-  save();undoToast(`${kdate(nd,false)} ${key==='jo'?'조회':'종례'}로 미뤘어요 ↪`,`unpostponeChk('${key}','${mk}','${d}')`);render();
+  save();undoToast(`${nd===d?'오늘':kdate(nd,false)} ${ts==='jo'?'조회':'종례'}로 미뤘어요 ↪`,`unpostponeChk('${key}','${mk}','${d}')`);render();
 }
 /* 🗑️ 바로 지우기 (되돌리기 가능) */
 let DEL_BUF=null;
@@ -734,7 +734,7 @@ function returnChk(key,id,d){
 function unpostponeChk(key,mid,d){
   const cl=S.checklists[d];const mk=cl&&cl[key].find(x=>x.id===mid);if(!mk||!mk.post)return;
   const tg=S.checklists[mk.post];const sec=mk.postSec||key;let it=null;
-  if(tg){it=tg[sec].find(x=>x.text===mk.text&&x.postFrom===d);if(it)tg[sec]=tg[sec].filter(x=>x!==it)}
+  if(tg){it=tg[sec].find(x=>x.text===mk.text&&x.postFrom===d&&!x.post);if(it)tg[sec]=tg[sec].filter(x=>x!==it)}
   const back=it?{...it}:{id:uid(),text:mk.text,done:false,cat:mk.cat,sids:[...(mk.sids||[])]};
   delete back.postFrom;back.done=false;
   cl[key]=cl[key].map(x=>x.id===mid?back:x);
