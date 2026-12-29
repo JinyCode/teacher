@@ -1512,3 +1512,9 @@ nav.bottom .ni{width:26px;height:26px}
 .cd-hol.on{display:flex;align-items:center;gap:8px;background:#FFF0F2;border-radius:12px;padding:8px 12px;color:#C0392B;font-size:13.5px}
 .cd-hol.on span{flex:1}
 .cd-hol.on button{width:auto;border-style:solid;padding:4px 10px;font-size:12px}
+.tt td.ttap{cursor:pointer}
+.tt td.ttap:active{background:var(--p2)}
+.swg+.swg{margin-top:12px}
+.swg-h{display:flex;align-items:center;gap:6px;font-family:'Jua',sans-serif;font-size:14.5px;margin:4px 0 6px;color:var(--p5)}
+.swg-h span{font-size:11px;background:var(--p2);border-radius:999px;padding:0 8px}
+.swg-cls{color:#6E56B0}.swg-my{color:#2F8A68}.swg-both{color:#B0701E}

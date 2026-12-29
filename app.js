@@ -2283,7 +2283,8 @@ function dayTable(d){
   if(!any){const dw=parse(d).getDay();return `<div class="empty">${dw===0||dw===6?'주말이에요 ☕':'시간표가 비어 있어요. 더보기 › 시간표에서 기본 시간표를 입력해 주세요'}</div>`}
   return `<table class="t tt"><tr><th style="width:52px">교시</th><th>우리반</th><th>내 수업</th></tr>
     ${rows.map(r=>`<tr class="${r.p===cp?'nowp':''}"><td><span class="jua" style="color:var(--p5)">${r.p}</span>${r.p===cp?' 🐾':''}${r.time?`<br><span class="muted" style="font-size:11px">${esc(r.time)}</span>`:''}</td>
-      <td class="${r.cls.sw?'swp':''}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>`;
+      <td class="${r.cls.sw?'swp':''} ttap" onclick="${r.cls.sw?`openSwap('${r.cls.sw.id}')`:`swapAt('cls','${d}',${r.p})`}">${ttCell(r.cls)}</td><td class="${r.my.sw?'swp':''} ttap" onclick="${r.my.sw?`openSwap('${r.my.sw.id}')`:`swapAt('my','${d}',${r.p})`}">${ttCell(r.my,true)}</td></tr>`).join('')}</table>
+    <div class="muted" style="font-size:11.5px;margin-top:6px;text-align:center">칸을 누르면 그 수업을 교체하거나, 교체된 수업을 고칠 수 있어요</div>`;
 }
 let TT_OPEN=localStorage.getItem('hr_tt_open')==='1';
 function toggleTT(){TT_OPEN=!TT_OPEN;localStorage.setItem('hr_tt_open',TT_OPEN?'1':'0');render()}
@@ -2309,7 +2310,9 @@ function pTimetable(){
   <div class="card"><div class="row between"><h3 style="margin:0">🕘 ${kdate(ttDate)} 시간표</h3>${shortBtn(ttDate)}</div>${dayTable(ttDate)}
     <button class="btn full" style="margin-top:12px" onclick="openSwap()">🔄 수업 교체 등록</button></div>
   <div class="card"><h3>🔄 예정된 수업 교체 <span class="more">${up.length}건</span></h3>
-    ${up.length?up.map(swapRow).join(''):'<div class="empty">예정된 교체가 없어요</div>'}
+    ${up.length?(()=>{const isBoth=w=>w.grp==='day'&&new Set(TT().swaps.filter(x=>x.pair===w.pair).map(x=>x.which)).size>1;
+      const G=[['both','🏫👩‍🏫 둘 다',up.filter(isBoth)],['cls','🏫 우리반',up.filter(w=>!isBoth(w)&&w.which==='cls')],['my','👩‍🏫 내 수업',up.filter(w=>!isBoth(w)&&w.which==='my')]];
+      return G.map(([k,t,L])=>L.length?`<div class="swg"><div class="swg-h swg-${k}">${t}<span>${L.length}</span></div>${L.map(swapRow).join('')}</div>`:'').join('')})():'<div class="empty">예정된 교체가 없어요</div>'}
     ${past?`<div style="text-align:right;margin-top:8px"><button class="btn soft sm" onclick="clearPastSwaps()">지난 교체 ${past}건 정리</button></div>`:''}
   </div>`;
 }
@@ -2367,6 +2370,7 @@ function saveTimes(){TT().times=[...document.querySelectorAll('.ptime')].map(x=>
 /* --- 수업 교체: 다른 날·다른 교시 수업과 맞바꾸기 (양쪽에 자동 반영) --- */
 function swapCell(which,d,p){if(which==='both')which='cls';const dow=parse(d).getDay();return (dow>=1&&dow<=5)?baseCell(which,dow,+p):''}
 function curCell(which,d,p,skipId){if(which==='both')which='cls';const sw=TT().swaps.find(x=>x.date===d&&x.which===which&&x.period===+p&&x.id!==skipId&&!(skipId&&x.pair&&TT().swaps.find(y=>y.id===skipId)?.pair===x.pair));return sw?sw.text:swapCell(which,d,p)}
+function swapAt(which,d,p){openSwap();Object.assign(M,{which,aD:d,aP:String(p),bD:d,bP:String(p===1?2:1)});renderSwap()}
 function openSwap(id){
   const t=TT();const w=id?t.swaps.find(x=>x.id===id):null;
   const pair=w&&w.pair?t.swaps.find(x=>x.id!==w.id&&x.pair===w.pair):null;
