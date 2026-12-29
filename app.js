@@ -559,7 +559,7 @@ function chkCat(x){
 function postLabel(x){return `${kdate(x.post,false)} ${x.postSec==='jong'?'종례':'조회'}로 미룸`}
 function chkRow(key,x,d,full){
   if(x.post)return `<div class="chk done post"><span class="box pbox">↪</span><span class="tx" onclick="chkDate='${x.post}';CHK_TAB='${x.postSec||key}';go('check')">${esc(x.text)}<span class="posttag">↪ ${postLabel(x)}</span></span><button class="x ppu" onclick="unpostponeChk('${key}','${x.id}','${d}')" title="미루기 취소">취소</button>${full?`<button class="x del" onclick="if(confirm('미룸 표시를 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" title="삭제">🗑️</button>`:''}</div>`;
-  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${x.postFrom?`<span class="fromtag">${kdate(x.postFrom,false)}에서 미룸</span>`:''}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}${(x.cm||[]).length?`<span class="cmts">${x.cm.map(c=>`<span class="cmt">💬 ${esc(c.t)}</span>`).join('')}</span>`:''}</span>${!full&&!x.done?(x.postFrom?`<button class="x ppu" onclick="returnChk('${key}','${x.id}','${d}')" title="원래 날짜로 되돌리기">↩ 되돌리기</button>`:`<button class="x pp" onclick="openPostpone('chk','${key}','${x.id}','${d}')" title="미루기">${PP_ICON}<span>미루기</span></button>`):''}<button class="x cmb ${(x.cm||[]).length?'on':''}" onclick="chkDate='${d}';openCmt('${key}','${x.id}')" title="코멘트">💬</button>${!full?`<button class="x trash" onclick="delChkNow('${key}','${x.id}','${d}')" title="삭제">🗑️</button>`:''}${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
+  return `<div class="chk ${x.done?'done':''} ${x.pri?'pri':''}"><button class="box" onclick="chkDate='${d}';toggleChk('${key}','${x.id}',event)">${x.done?'✓':''}</button><span class="tx" onclick="chkDate='${d}';openChk('${key}','${x.id}')">${x.pri?'<span class="prib">중요</span> ':''}${esc(x.text)}${x.postFrom?`<span class="fromtag">${kdate(x.postFrom,false)}에서 미룸</span>`:''}${(x.sids||[]).length?`<span class="stuts">${x.sids.map(id=>`<span class="stut">👤 ${esc(stu(id)?stu(id).name:'(삭제됨)')}</span>`).join('')}</span>`:''}${(x.cm||[]).length?`<span class="cmts">${x.cm.map(c=>`<span class="cmt">💬 ${esc(c.t)}</span>`).join('')}</span>`:''}</span>${!full&&!x.done?(x.postFrom?`<span class="ppduo"><button class="x pp" onclick="openPostpone('chk','${key}','${x.id}','${d}')" title="또 미루기">${PP_ICON}</button><button class="x ppu" onclick="returnChk('${key}','${x.id}','${d}')" title="직전으로 되돌리기">↩</button></span>`:`<button class="x pp" onclick="openPostpone('chk','${key}','${x.id}','${d}')" title="미루기">${PP_ICON}<span>미루기</span></button>`):''}<button class="x cmb ${(x.cm||[]).length?'on':''}" onclick="chkDate='${d}';openCmt('${key}','${x.id}')" title="코멘트">💬</button>${!full?`<button class="x trash" onclick="delChkNow('${key}','${x.id}','${d}')" title="삭제">🗑️</button>`:''}${full?`<button class="x star ${x.pri?'on':''}" onclick="chkDate='${d}';togPri('${key}','${x.id}')" title="우선순위">${x.pri?'★':'☆'}</button><button class="x edit" onclick="chkDate='${d}';openChk('${key}','${x.id}')" title="수정">✏️</button><button class="x del" onclick="if(confirm('「'+this.dataset.t+'」 항목을 지울까요?')){chkDate='${d}';delChk('${key}','${x.id}')}" data-t="${esc(x.text)}" title="삭제">🗑️</button>`:''}</div>`;
 }
 let CK_OPEN=localStorage.getItem('hr_ck_open')||'';
 function ckToggle(c){CK_OPEN=CK_OPEN===c?'':c;localStorage.setItem('hr_ck_open',CK_OPEN);render()}
@@ -700,7 +700,7 @@ function postponeChk(key,id,d,to,sec){
   const ts=sec||key;const nd=to||nextSchoolDay(d);if(nd===d&&ts===key)return;
   cl[key]=cl[key].filter(x=>x.id!==id);
   cl[key].push({id:uid(),text:it.text,done:true,post:nd,postSec:ts,cat:it.cat,sids:[...(it.sids||[])]});
-  it.done=false;it.postFrom=d;
+  it.done=false;it.postHist=[...(it.postHist||[]),{d,k:key}];it.postFrom=d;
   const tg=ensureDay(nd);const same=tg[ts].find(x=>x.text===it.text&&!x.post);
   if(same){same.postFrom=d;same.sids=[...new Set([...(same.sids||[]),...(it.sids||[])])];same.cm=[...(same.cm||[]),...(it.cm||[])]}else tg[ts].push(it);
   const mk=cl[key][cl[key].length-1].id;
@@ -729,24 +729,26 @@ function returnChk(key,id,d){
   const it=(S.checklists[d]||{})[key]?.find(x=>x.id===id);if(!it||!it.postFrom)return;const f=it.postFrom;const fc=S.checklists[f];
   let mk=null,mkKey=key;if(fc)['jo','jong'].forEach(k=>{const m=(fc[k]||[]).find(x=>x.post===d&&x.text===it.text);if(m&&!mk){mk=m;mkKey=k}});
   if(mk){unpostponeChk(mkKey,mk.id,f);return}
-  S.checklists[d][key]=S.checklists[d][key].filter(x=>x.id!==id);delete it.postFrom;ensureDay(f)[key].push(it);save();toast(`${kdate(f,false)}로 되돌렸어요 ↩`);render();
+  S.checklists[d][key]=S.checklists[d][key].filter(x=>x.id!==id);{const h=(it.postHist||[]).slice(0,-1);if(h.length){it.postHist=h;it.postFrom=h[h.length-1].d}else{delete it.postHist;delete it.postFrom}}ensureDay(f)[key].push(it);save();toast(`${kdate(f,false)}로 되돌렸어요 ↩`);render();
 }
 function unpostponeChk(key,mid,d){
   const cl=S.checklists[d];const mk=cl&&cl[key].find(x=>x.id===mid);if(!mk||!mk.post)return;
   const tg=S.checklists[mk.post];const sec=mk.postSec||key;let it=null;
   if(tg){it=tg[sec].find(x=>x.text===mk.text&&x.postFrom===d&&!x.post);if(it)tg[sec]=tg[sec].filter(x=>x!==it)}
   const back=it?{...it}:{id:uid(),text:mk.text,done:false,cat:mk.cat,sids:[...(mk.sids||[])]};
-  delete back.postFrom;back.done=false;
+  back.done=false;const h=(back.postHist||[]).slice(0,-1);if(h.length){back.postHist=h;back.postFrom=h[h.length-1].d}else{delete back.postHist;delete back.postFrom}
   cl[key]=cl[key].map(x=>x.id===mid?back:x);
   save();toast('미루기를 취소했어요 ↩');render();
 }
 function postponeTask(id,to){
   const k=S.tasks.find(x=>x.id===id);if(!k)return;const base=k.date<today()?today():k.date;const nd=to||nextSchoolDay(base);if(nd===k.date)return;
-  const from=k.date;k.postFrom=k.postFrom||k.date;k.postPrev=from;k.date=nd;save();undoToast(`${kdate(nd,false)}로 미뤘어요 ↪`,`unpostponeTask('${id}')`);render();
+  const from=k.date;k.postFrom=k.postFrom||k.date;k.postHist=[...(k.postHist||(k.postPrev?[k.postPrev]:[])),from];k.postPrev=from;k.date=nd;save();undoToast(`${kdate(nd,false)}로 미뤘어요 ↪`,`unpostponeTask('${id}')`);render();
 }
 function unpostponeTask(id){
-  const k=S.tasks.find(x=>x.id===id);if(!k||!(k.postPrev||k.postFrom))return;
-  k.date=k.postPrev||k.postFrom;delete k.postPrev;if(k.postFrom===k.date)delete k.postFrom;save();toast('미루기를 취소했어요 ↩');render();
+  const k=S.tasks.find(x=>x.id===id);if(!k)return;const h=(k.postHist||[]).slice();
+  const prev=h.length?h.pop():(k.postPrev||k.postFrom);if(!prev)return;k.date=prev;
+  if(h.length){k.postHist=h;k.postPrev=h[h.length-1]}else{delete k.postHist;delete k.postPrev;delete k.postFrom}
+  save();toast(`${kdate(prev,false)}로 되돌렸어요 ↩`);render();
 }
 function delChk(key,id){const cl=S.checklists[chkDate];cl[key]=cl[key].filter(x=>x.id!==id);save();render()}
 function carryOver(){
@@ -938,7 +940,7 @@ function taskTag(k){const c=TASK_CATS[k.cat]||TASK_CATS['담임'];return `<span 
 function taskItem(k,showDate,noCat){
   const c=TASK_CATS[k.cat]||TASK_CATS['담임'];
   return `<div class="chk ${k.done?'done':''}"><button class="box" style="border-color:${c.color};${k.done?'background:'+c.color:''}" onclick="togTask('${k.id}',event)">${k.done?'✓':''}</button>
-    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':(k.postPrev&&k.postPrev!==k.date?`<button class="x ppu" onclick="event.stopPropagation();unpostponeTask('${k.id}')" title="원래 날짜로 되돌리기">↩ 되돌리기</button>`:`<button class="x pp" onclick="event.stopPropagation();openPostpone('task','','${k.id}','${k.date}')" title="미루기">${PP_ICON}<span>미루기</span></button>`)}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}<button class="x trash" onclick="event.stopPropagation();delTaskNow('${k.id}')" title="삭제">🗑️</button></div>`;
+    <span class="tx" onclick="openTask('${k.id}')">${k.slot?`<span class="slotb ${SLOT_ICON[k.slot]?'sp'+TASK_SLOTS.indexOf(k.slot):''}">${slotTag(k.slot)}</span> `:''}${esc(k.title)}${noCat?'':'<br>'+taskTag(k)}${showDate&&k.date!==today()?` <span class="muted" style="font-size:12px">${kdate(k.date,false)}${!k.done&&k.date<today()?' · 밀림':''}</span>`:''}${k.memo?`<span class="muted" style="font-size:12px"> · ${esc(k.memo)}</span>`:''}${k.alarm&&k.slot&&!k.done?`<span class="tkat">🔔 ${tkAlarmAt(k)||'시간표에 교시 시간 필요'}</span>`:''}</span>${k.done?'':`<button class="x pp" onclick="event.stopPropagation();openPostpone('task','','${k.id}','${k.date}')" title="미루기">${PP_ICON}<span>미루기</span></button>`+((k.postHist&&k.postHist.length)||(k.postPrev&&k.postPrev!==k.date)?`<button class="x ppu" onclick="event.stopPropagation();unpostponeTask('${k.id}')" title="직전으로 되돌리기">↩ 되돌리기</button>`:'')}${k.done?'':`<button class="x tkbell ${k.alarm&&k.slot?'on':''} ${k.slot?'':'off'}" onclick="event.stopPropagation();tkBell('${k.id}')" title="알림" aria-label="${k.alarm?'알림 끄기':'알림 켜기'}">${k.alarm&&k.slot?BELL_ON:BELL_OFF}</button>`}<button class="x trash" onclick="event.stopPropagation();delTaskNow('${k.id}')" title="삭제">🗑️</button></div>`;
 }
 function togTask(id,ev){const k=S.tasks.find(x=>x.id===id);k.done=!k.done;k.doneDate=k.done?today():'';save();if(k.done&&ev)celebrate(ev.clientX,ev.clientY);render()}
 function evKind(cur){return `<div class="evkind"><button class="${cur==='ev'?'on':''}" onclick="${cur==='ev'?'':"swAddType('event',1)"}">📝 일정 쓰기</button><button class="${cur==='md'?'on':''}" onclick="${cur==='md'?'':"swAddType('md',1)"}">${stk('기타')} 일과 스티커</button></div>`}
