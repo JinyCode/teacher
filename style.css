@@ -1540,3 +1540,13 @@ nav.bottom .ni{width:26px;height:26px}
 .swg-ic{width:22px;height:22px;display:inline-flex;flex:none}
 .swg-ic svg{width:22px;height:22px}
 .swg-h i.swg-ic{margin-left:0;margin-right:2px}
+/* 폰에서 업무·안내 줄 글자가 세로로 깨지지 않게 */
+.chk .tx{flex:1 1 auto;min-width:96px;word-break:keep-all;overflow-wrap:anywhere}
+@media (max-width:560px){
+  .chk .x.pp span{display:none}
+  .chk .x.pp,.chk .x.ppu,.chk .x.tkbell,.chk .x.trash{padding:5px 6px!important;min-width:0}
+  .chk .x.ppu{font-size:0!important}
+  .chk .x.ppu::before{content:'↩';font-size:15px;font-weight:700}
+  .chk .ppduo .x.ppu::before{content:none}
+  .chk .ppduo .x.ppu{font-size:15px!important}
+}
