@@ -567,7 +567,7 @@ function togPri(key,id){const it=S.checklists[chkDate][key].find(x=>x.id===id);i
 /* 조·종례 탭: 한 번에 다 보이게 (중요 → 분류별) */
 function chkAll(key,d){
   const cl=ensureDay(d);const list=cl[key];
-  const sw=swapsOn(d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
+  const sw=swapsOn(key==='jong'?nextSchoolDay(d):d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
   const pri=list.filter(x=>x.pri).sort((a,b)=>a.done-b.done);
   let h='';
   if(pri.length)h+=`<div class="ckg prig"><div class="ckgh"><span class="ckgt"><i>${ICONS.star}</i>중요</span><small>${pri.filter(x=>x.done).length}/${pri.length}</small></div>${pri.map(x=>chkRow(key,x,d,true)).join('')}</div>`;
@@ -575,14 +575,14 @@ function chkAll(key,d){
     const items=list.filter(x=>!x.pri&&chkCat(x)===c);const auto=c==='교체'?sw:[];
     if(!items.length&&!auto.length)return;
     h+=`<div class="ckg" style="--gc:${info.c};--gb:${info.bg}"><div class="ckgh"><span class="ckgt"><i>${CK_ICON[c]}</i>${info.label}</span>${items.filter(x=>!x.post).length?`<small>${items.filter(x=>x.done&&!x.post).length}/${items.filter(x=>!x.post).length}</small>`:''}</div>
-      ${auto.map(w=>{const base=swapCell('cls',d,w.period);return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
+      ${auto.map(w=>{const base=swapCell('cls',w.date,w.period);return `<div class="ckauto" onclick="ttDate='${w.date}';ttView='day';go('more','timetable')">🕘 <b>${w.date!==d?dayWord(w.date)+' ':''}${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
       ${items.map(x=>chkRow(key,x,d,true)).join('')}</div>`;
   });
   return h||`<div class="empty">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
 }
 function chkGroups(key,d,full){
   const cl=ensureDay(d);const list=cl[key];
-  const sw=swapsOn(d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
+  const sw=swapsOn(key==='jong'?nextSchoolDay(d):d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
   const groups=Object.entries(CK_CATS).map(([c,info])=>{const items=list.filter(x=>!x.pri&&chkCat(x)===c);const auto=c==='교체'?sw:[];return {c,info,items,auto}}).filter(g=>g.items.length||g.auto.length);
   const pri=list.filter(x=>x.pri&&!x.done);
   const priH=pri.length?`<div class="ckg prig" style="margin-top:8px"><div class="ckgh"><span class="ckgt"><i>${ICONS.star}</i>중요</span></div>${pri.map(x=>chkRow(key,x,d,full)).join('')}</div>`:'';
@@ -591,7 +591,7 @@ function chkGroups(key,d,full){
     return `<button class="cki ${CK_OPEN===g.c?'on':''} ${!left&&!g.auto.length?'fin':''}" style="--gc:${g.info.c};--gb:${g.info.bg}" title="${g.info.label}" onclick="ckToggle('${g.c}')"><span class="ie">${CK_ICON[g.c]}</span><span class="il">${g.info.label.replace(' 관련','').replace('사항','')}</span><b class="ib">${g.auto.length&&!g.items.length?g.auto.length:left?left:'✓'}</b></button>`}).join('')}</div>`;
   const g=groups.find(x=>x.c===CK_OPEN);
   const body=g?`<div class="ckg" style="--gc:${g.info.c};--gb:${g.info.bg}"><div class="ckgh"><span class="ckgt"><i>${CK_ICON[g.c]}</i>${g.info.label}</span>${g.items.length?`<small>${g.items.filter(x=>x.done).length}/${g.items.length}</small>`:''}</div>
-      ${g.auto.map(w=>{const dow=parse(d).getDay();const base=(dow>=1&&dow<=5)?baseCell('cls',dow,w.period):'';return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
+      ${g.auto.map(w=>{const base=swapCell('cls',w.date,w.period);return `<div class="ckauto" onclick="ttDate='${w.date}';ttView='day';go('more','timetable')">🕘 <b>${w.date!==d?dayWord(w.date)+' ':''}${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b>${w.memo?` <span class="muted">· ${esc(w.memo)}</span>`:''}</div>`}).join('')}
       ${g.items.map(x=>chkRow(key,x,d,full)).join('')}${g.c==='교체'?`<div style="text-align:right;margin-top:4px"><button class="btn soft sm" onclick="ttDate='${d}';ttView='day';go('more','timetable')">시간표에서 바꾸기 ›</button></div>`:''}</div>`:`<p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">아이콘을 누르면 펼쳐져요</p>`;
   return priH+icons+body;
 }
@@ -2161,13 +2161,13 @@ function openCleanModal(){
 }
 function chkOpenList(key,d){
   const cl=ensureDay(d);const list=cl[key];
-  const sw=swapsOn(d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
+  const sw=swapsOn(key==='jong'?nextSchoolDay(d):d).filter(w=>w.which==='cls').sort((a,b)=>a.period-b.period);
   const pri=list.filter(x=>x.pri).sort((a,b)=>a.done-b.done);let h='';
   if(pri.length)h+=`<div class="ckg prig"><div class="ckgh"><span class="ckgt"><i>${ICONS.star}</i>중요</span></div>${pri.map(x=>chkRow(key,x,d,false)).join('')}</div>`;
   Object.entries(CK_CATS).forEach(([c,info])=>{
     const items=list.filter(x=>!x.pri&&chkCat(x)===c);const auto=c==='교체'?sw:[];if(!items.length&&!auto.length)return;
     h+=`<div class="ckg" style="--gc:${info.c};--gb:${info.bg}"><div class="ckgh"><span class="ckgt"><i>${CK_ICON[c]}</i>${info.label}</span>${items.filter(x=>!x.post).length?`<small>${items.filter(x=>x.done&&!x.post).length}/${items.filter(x=>!x.post).length}</small>`:''}</div>
-      ${auto.map(w=>{const base=swapCell('cls',d,w.period);return `<div class="ckauto" onclick="ttDate='${d}';ttView='day';go('more','timetable')">🕘 <b>${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b></div>`}).join('')}
+      ${auto.map(w=>{const base=swapCell('cls',w.date,w.period);return `<div class="ckauto" onclick="ttDate='${w.date}';ttView='day';go('more','timetable')">🕘 <b>${w.date!==d?dayWord(w.date)+' ':''}${w.period}교시</b> ${base?`<s>${esc(base)}</s> → `:''}<b>${w.text?esc(w.text):(w.which==='my'?'공강':'수업 없음')}</b></div>`}).join('')}
       ${items.map(x=>chkRow(key,x,d,false)).join('')}</div>`;
   });
   return h||`<div class="empty" style="padding:10px 0">${key==='jo'?'조회':'종례'} 할 일이 없어요</div>`;
