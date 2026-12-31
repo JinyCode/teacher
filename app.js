@@ -290,7 +290,7 @@ let TKF=(()=>{try{return JSON.parse(localStorage.getItem('hr_tk_fold')||'{}')}ca
 const TKF_DEF={today:false,late:false,tom:false,week:false,next:true};
 function tkFolded(k){return k in TKF?TKF[k]:TKF_DEF[k]}
 function tkFold(k){TKF[k]=!tkFolded(k);try{localStorage.setItem('hr_tk_fold',JSON.stringify(TKF))}catch(e){}const el=document.getElementById('tkbody');if(el)el.innerHTML=tkBody()}
-function tkSet(k,v){if(k==='v')TKV=v;else if(k==='c')TKC=TKC===v?'':v;render()}
+function tkSet(k,v){TL_SC='';if(k==='v')TKV=v;else if(k==='c')TKC=TKC===v?'':v;render()}
 function tkSearch(v){TKQ=v;const el=document.getElementById('tkbody');if(el)el.innerHTML=TKV==='time'?tkTimeline():TKV==='cal'?tkCal():tkBody()}
 function tkBody(){
   const T=today(),tm=addDays(T,1),wkEnd=addDays(T,7-(parse(T).getDay()||7));
@@ -313,7 +313,9 @@ function tkBody(){
 
 
 let TKD=null;
-function tkDayMove(n){TKD=addDays(TKD||today(),n);render()}
+function tkDayMove(n){TKD=addDays(TKD||today(),n);TL_SC='';TL_PAST=false;render()}
+let TL_SC='',TL_PAST=false;
+function tlScroll(){const el=document.querySelector('.tl-r.now');if(!el)return;const top=el.getBoundingClientRect().top+window.scrollY-(document.querySelector('header')?.offsetHeight||60)-12;window.scrollTo({top:Math.max(0,top),behavior:'smooth'})}
 function tkTimeline(){
   const d=TKD||today();TKD=d;const T=today();const sh=shortOn(d);const times=timesOn(d);const rows=dayRows(d);
   const L=(S.tasks||[]).filter(k=>k.date===d&&(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
@@ -324,10 +326,12 @@ function tkTimeline(){
   {const j=t2m(sh?sh.jong:nfTime('jong'));if(j!=null)(per[Math.floor(j/60)]=per[Math.floor(j/60)]||[]).push('종례 '+m2t(j))}
   const hs=Object.keys(H).map(Number);const h0=Math.min(7,...hs),h1=Math.max(18,...hs);
   const n=new Date(),nh=n.getHours();
-  let rowsH='';for(let h=h0;h<=h1;h++){const it=(H[h]||[]).sort((a,b)=>a[0]-b[0]||(a[1].done-b[1].done)).map(x=>x[1]);const now=d===T&&h===nh;
+  {const key=d+'|'+nh;if(d===T&&TL_SC!==key){TL_SC=key;setTimeout(tlScroll,60)}}
+  let rowsH='',pastN=0,pastC=0;const hideP=d===T&&!TL_PAST&&nh>h0;
+  for(let h=h0;h<=h1;h++){if(hideP&&h<nh){pastN++;pastC+=(H[h]||[]).filter(x=>!x[1].done).length;continue}const it=(H[h]||[]).sort((a,b)=>a[0]-b[0]||(a[1].done-b[1].done)).map(x=>x[1]);const now=d===T&&h===nh;
     rowsH+=`<div class="tl-r ${it.length?'has':''} ${now?'now':''} ${d===T&&h<nh?'past':''}"><div class="tl-t"><b>${h}:00</b>${per[h]?`<small>${per[h].join('<br>')}</small>`:''}</div><div class="tl-l">${it.length?it.map(k=>taskItem(k,false,true)).join(''):`<button class="tl-add" onclick="ADD_LIMIT=['task'];openTask(null,'${d}');setTimeout(()=>{const e=document.getElementById('tk_time');if(e)e.value='${String(h).padStart(2,'0')}:00'},80)">＋</button>`}</div></div>`}
   return `<div class="card"><div class="ab-nav"><button onclick="tkDayMove(-1)">‹</button><span class="tl-dt"><button class="tl-cal" onclick="pickDate(TKD||today(),v=>{TKD=v;render()})" aria-label="날짜 고르기">${CAL_ICON_SM}</button><b onclick="TKD=null;render()" style="cursor:pointer">${kdate(d)}${d===T?' · 오늘':''}</b></span><button onclick="tkDayMove(1)">›</button></div>${sh?'<div style="text-align:center;margin-top:4px"><span class="sh-tag">⏱️ 단축수업</span></div>':''}${holOn(d)?`<div style="text-align:center;margin-top:4px;color:#C0392B">🌴 ${esc(holOn(d))}</div>`:''}</div>
-    <div class="card tl" style="margin-bottom:84px">${rowsH}${none.length?`<div class="tl-r has"><div class="tl-t"><b>⏳ 미정</b><small>시간 없음</small></div><div class="tl-l">${none.map(k=>taskItem(k,false,true)).join('')}</div></div>`:''}</div>`;
+    <div class="card tl" style="margin-bottom:84px">${d===T&&nh>h0?`<button class="tl-past" onclick="TL_PAST=!TL_PAST;render()">${TL_PAST?'▴ 지난 시간 접기':`▾ 지난 시간 ${h0}:00~${Math.min(nh,h1+1)-1}:00 보기${pastC?` · 남은 업무 ${pastC}개`:''}`}</button>`:''}${rowsH}${none.length?`<div class="tl-r has"><div class="tl-t"><b>⏳ 미정</b><small>시간 없음</small></div><div class="tl-l">${none.map(k=>taskItem(k,false,true)).join('')}</div></div>`:''}</div>`;
 }
 let TKYM=null, TKSEL=null;
 function tkCalMove(n){const [y,m]=(TKYM||today().slice(0,7)).split('-').map(Number);const t=new Date(y,m-1+n,1);TKYM=fmt(t).slice(0,7);render()}
@@ -3406,7 +3410,7 @@ moveChk=function(n,v){const d=v?Math.sign(diff(chkDate,v)):n;RAW.chk(n,v);slideI
 moveAtt=function(n,v){const d=v?Math.sign(diff(attDate,v)):n;RAW.attd(n,v)};
 moveTT=function(n,v){const d=v?Math.sign(diff(ttDate,v)):n;RAW.tt(n,v);slideIn(document.getElementById('main'),d,18)};
 // 탭 이동 애니메이션
-function goTab(t,dir){
+function goTab(t,dir){TL_SC='';
   if(t===tab&&!sub)return;
   const from=TAB_ORDER.indexOf(tab);if(t!=="cal")CAL_ADD=null;ADD_LIMIT=null;tab=t;sub=null;if(t==='check'&&typeof CHK_TAB!=='undefined')CHK_TAB=null;
   render();window.scrollTo(0,0);slideIn(document.getElementById('main'),dir||Math.sign(TAB_ORDER.indexOf(t)-from),30);
