@@ -963,10 +963,10 @@ function openTask(id,date,cat){
   openModal(`${id?'<h2>✏️ 업무 수정</h2>':addTypeSwitch('task')}
     <div class="tkc">
     <label class="lb">분류</label><div class="chips tkcats">${Object.entries(TASK_CATS).map(([key,c])=>`<button class="chip ${k.cat===key?'on':''}" data-g="cat" data-v="${key}" onclick="chipPick(this)">${c.e} ${c.label}</button>`).join('')}</div>
-    <label class="lb">날짜 · 교시</label>${dateField('tk_date',k.date,false,'taskSlots()')}
-    <div id="tk_slots"></div>
+    <label class="lb">날짜</label>${dateField('tk_date',k.date,false,'taskSlots()')}
     <label class="lb">할 일</label><input id="tk_title" value="${esc(k.title)}" placeholder="예: 생활기록부 행발 입력" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveTask()">
-    <input id="tk_memo" class="tkmemo" value="${esc(k.memo||'')}" placeholder="메모 (선택) · 예: 교무부 제출">
+    <label class="lb">메모 <span style="font-size:11px">(선택)</span></label><input id="tk_memo" class="tkmemo" value="${esc(k.memo||'')}" placeholder="예: 교무부 제출">
+    <label class="lb">교시 <span style="font-size:11px">(선택)</span></label><div id="tk_slots"></div>
     <div class="tkopts"><label><input type="checkbox" id="tk_alarm" ${k.alarm?'checked':''}> 🔔 교시 전에 알림</label>${id?`<label><input type="checkbox" id="tk_done" ${k.done?'checked':''}> 완료</label>`:''}</div>
     </div>
     <div class="row" style="margin-top:16px;gap:10px">${id?`<button class="btn warn" onclick="delTask('${id}')">삭제</button>`:''}<button class="btn soft" style="flex:1" onclick="closeModal()">취소</button><button class="btn" style="flex:2" onclick="saveTask()">저장</button></div>`);
