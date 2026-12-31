@@ -1566,3 +1566,13 @@ nav.bottom .ni{width:26px;height:26px}
 .tl-r.now .tl-t b::after{content:' · 지금';font-size:11px;color:#C98A1A}
 .tl-r.past:not(.has){opacity:.5}
 .tl-t{width:70px}.tl-t small{word-break:keep-all}
+.tl-dt{display:flex;align-items:center;gap:6px}
+.tl-cal{border:0;background:var(--p2);border-radius:10px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tl-cal svg{width:20px;height:20px}
+.tl-t b{font-variant-numeric:tabular-nums}
+/* 홈 시간순 할 일 */
+.htl-r{position:relative}
+.htl-r.next{background:#FFF6DD;border-radius:12px;padding:0 6px;margin:4px -6px}
+.htl-now{position:absolute;top:-7px;right:8px;font-size:10.5px;font-weight:700;background:#FFB648;color:#fff;border-radius:999px;padding:1px 8px;z-index:1}
+.htl-r.pastt{opacity:.6}
+.htl .chk:last-child{border-bottom:0}

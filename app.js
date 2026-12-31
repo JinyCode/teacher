@@ -316,27 +316,18 @@ let TKD=null;
 function tkDayMove(n){TKD=addDays(TKD||today(),n);render()}
 function tkTimeline(){
   const d=TKD||today();TKD=d;const T=today();const sh=shortOn(d);const times=timesOn(d);const rows=dayRows(d);
-  const per=i=>{const x=hm(times[i]);return x||null};
   const L=(S.tasks||[]).filter(k=>k.date===d&&(!TKC||k.cat===TKC)&&(!TKQ||(k.title+' '+(k.memo||'')).toLowerCase().includes(TKQ.toLowerCase())));
-  const B=[];const add=(key,label,sub,a,b,ic)=>B.push({key,label,sub,a,b,ic,list:[]});
-  const p1=per(0);add('조회전','조회 전',p1?'~'+m2t(p1[0]):'',0,p1?p1[0]:510,'🌅');
-  rows.forEach((r,i)=>{const x=per(i);const nx=per(i+1);const lunchHere=!sh&&i===3&&nx;
-    const cls=r.cls.now?splitSubj(r.cls.now)[0]:'',my=r.my.now?splitSubj(r.my.now)[0]:'';
-    add(String(i+1),`${i+1}교시`,`${x?m2t(x[0])+'~'+m2t(x[1]):''}${my?' · 내 수업 '+my:cls?' · '+cls:''}`,x?x[0]:null,lunchHere?(x?x[1]:null):(nx?nx[0]:(x?x[1]:null)),'');
-    if(lunchHere)add('점심','점심',`${m2t(x[1])}~${m2t(nx[0])}`,x[1],nx[0],'🍚')});
-  if(sh){const l=hm(sh.lunch);add('점심','점심',sh.lunch,l?l[0]:null,l?l[1]:null,'🍚')}
-  const j=t2m(sh?sh.jong:nfTime('jong'));add('종례후','종례 후',j!=null?m2t(j)+'~':'',B[B.length-1].b??j,1440,'🌙');
-  B.forEach((b,i)=>{if(b.a==null&&i>0)b.a=B[i-1].b});
-  const none=[];
-  L.forEach(k=>{let bk=null;if(k.time){const m=t2m(k.time);bk=B.find(b=>b.a!=null&&b.b!=null&&m>=b.a&&m<b.b)||(m<(B[0].b||0)?B[0]:B[B.length-1])}else if(k.slot)bk=B.find(b=>b.key===k.slot);(bk?bk.list:none).push(k)});
-  B.forEach(b=>b.list.sort((x,y)=>(x.done-y.done)||tkMin(x)-tkMin(y)));
-  const n=new Date(),nm=n.getHours()*60+n.getMinutes();
-  const isNow=b=>d===T&&b.a!=null&&b.b!=null&&nm>=b.a&&nm<b.b;
-  return `<div class="card"><div class="ab-nav"><button onclick="tkDayMove(-1)">‹</button><b onclick="TKD=null;render()" style="cursor:pointer">${kdate(d)}${d===T?' · 오늘':''}</b><button onclick="tkDayMove(1)">›</button></div>${sh?'<div style="text-align:center;margin-top:4px"><span class="sh-tag">⏱️ 단축수업</span></div>':''}${holOn(d)?`<div style="text-align:center;margin-top:4px;color:#C0392B">🌴 ${esc(holOn(d))}</div>`:''}</div>
-    <div class="card tl" style="margin-bottom:84px">${B.map(b=>`<div class="tl-r ${b.list.length?'has':''} ${isNow(b)?'now':''} ${d===T&&b.b!=null&&nm>=b.b?'past':''}">
-      <div class="tl-t"><b>${b.ic?b.ic+' ':''}${b.label}</b><small>${esc(b.sub)}</small></div>
-      <div class="tl-l">${b.list.length?b.list.map(k=>taskItem(k,false,true)).join(''):'<button class="tl-add" onclick="ADD_LIMIT=[\'task\'];openTask(null,\''+d+'\');setTimeout(()=>{M.slot=\''+b.key+'\';taskSlots()},60)">＋</button>'}</div></div>`).join('')}
-      ${none.length?`<div class="tl-r has"><div class="tl-t"><b>⏳ 시간 미정</b></div><div class="tl-l">${none.map(k=>taskItem(k,false,true)).join('')}</div></div>`:''}</div>`;
+  const minOf=k=>{if(k.time){const m=t2m(k.time);if(m!=null)return m}if(k.slot){if(/^\d$/.test(k.slot)){const x=hm(times[+k.slot-1]);if(x)return x[0]}if(k.slot==='조회전')return t2m(nfTime('jo'));if(k.slot==='종례후')return t2m(sh?sh.jong:nfTime('jong'));if(k.slot==='점심'){if(sh){const l=hm(sh.lunch);if(l)return l[0]}const x=hm(times[3]);if(x)return x[1]}}return null};
+  const none=[],H={};L.forEach(k=>{const m=minOf(k);if(m==null)none.push(k);else (H[Math.floor(m/60)]=H[Math.floor(m/60)]||[]).push([m,k])});
+  const per={};rows.forEach((r,i)=>{const x=hm(times[i]);if(x)(per[Math.floor(x[0]/60)]=per[Math.floor(x[0]/60)]||[]).push(`${i+1}교시 ${m2t(x[0])}`)});
+  {const x=sh?hm(sh.lunch):null;if(x)(per[Math.floor(x[0]/60)]=per[Math.floor(x[0]/60)]||[]).push('점심 '+m2t(x[0]))}
+  {const j=t2m(sh?sh.jong:nfTime('jong'));if(j!=null)(per[Math.floor(j/60)]=per[Math.floor(j/60)]||[]).push('종례 '+m2t(j))}
+  const hs=Object.keys(H).map(Number);const h0=Math.min(7,...hs),h1=Math.max(18,...hs);
+  const n=new Date(),nh=n.getHours();
+  let rowsH='';for(let h=h0;h<=h1;h++){const it=(H[h]||[]).sort((a,b)=>a[0]-b[0]||(a[1].done-b[1].done)).map(x=>x[1]);const now=d===T&&h===nh;
+    rowsH+=`<div class="tl-r ${it.length?'has':''} ${now?'now':''} ${d===T&&h<nh?'past':''}"><div class="tl-t"><b>${h}:00</b>${per[h]?`<small>${per[h].join('<br>')}</small>`:''}</div><div class="tl-l">${it.length?it.map(k=>taskItem(k,false,true)).join(''):`<button class="tl-add" onclick="ADD_LIMIT=['task'];openTask(null,'${d}');setTimeout(()=>{const e=document.getElementById('tk_time');if(e)e.value='${String(h).padStart(2,'0')}:00'},80)">＋</button>`}</div></div>`}
+  return `<div class="card"><div class="ab-nav"><button onclick="tkDayMove(-1)">‹</button><span class="tl-dt"><button class="tl-cal" onclick="pickDate(TKD||today(),v=>{TKD=v;render()})" aria-label="날짜 고르기">${CAL_ICON_SM}</button><b onclick="TKD=null;render()" style="cursor:pointer">${kdate(d)}${d===T?' · 오늘':''}</b></span><button onclick="tkDayMove(1)">›</button></div>${sh?'<div style="text-align:center;margin-top:4px"><span class="sh-tag">⏱️ 단축수업</span></div>':''}${holOn(d)?`<div style="text-align:center;margin-top:4px;color:#C0392B">🌴 ${esc(holOn(d))}</div>`:''}</div>
+    <div class="card tl" style="margin-bottom:84px">${rowsH}${none.length?`<div class="tl-r has"><div class="tl-t"><b>⏳ 미정</b><small>시간 없음</small></div><div class="tl-l">${none.map(k=>taskItem(k,false,true)).join('')}</div></div>`:''}</div>`;
 }
 let TKYM=null, TKSEL=null;
 function tkCalMove(n){const [y,m]=(TKYM||today().slice(0,7)).split('-').map(Number);const t=new Date(y,m-1+n,1);TKYM=fmt(t).slice(0,7);render()}
@@ -358,11 +349,12 @@ function tkCal(){
     ${day.length?day.map(k=>taskItem(k,false)).join(''):'<div class="si-none" style="padding:10px 0">이 날은 업무가 없어요</div>'}</div>`;
 }
 function viewTasks(){
+  if(TKV!=='todo'&&TKV!=='time')TKV='todo';
   const all=S.tasks||[],T=today();const open=all.filter(k=>!k.done);
   const late=open.filter(k=>k.date<T).length,td=open.filter(k=>k.date===T).length,tdd=all.filter(k=>k.done&&(k.doneDate===T)).length;
   const cc=c=>open.filter(k=>k.cat===c).length;
   return `<div class="card tk-top"><div class="tk-sum"><span class="${late?'warn':''}"><b>${late}</b>밀린 업무</span><span><b>${td}</b>오늘 할 일</span><span><b>${open.length}</b>남은 전체</span><span class="ok"><b>${tdd}</b>오늘 끝냄</span></div>
-    <div class="seg ab-seg tk4" style="margin-top:10px"><button class="${TKV==='todo'?'on':''}" onclick="tkSet('v','todo')">✅ 체크리스트</button><button class="${TKV==='time'?'on':''}" onclick="tkSet('v','time')">🕘 시간대별</button><button class="${TKV==='cal'?'on':''}" onclick="tkSet('v','cal')">🗓️ 달력</button><button class="${TKV==='done'?'on':''}" onclick="tkSet('v','done')">✓ 끝낸 업무</button></div>
+    <div class="seg ab-seg tk4" style="margin-top:10px"><button class="${TKV==='todo'?'on':''}" onclick="tkSet('v','todo')">✅ 체크리스트</button><button class="${TKV==='time'?'on':''}" onclick="tkSet('v','time')">🕘 시간대별</button></div>
     <div class="tk-cats">${Object.entries(TASK_CATS).map(([k,c])=>`<button class="${TKC===k?'on':''}" style="--cc:${c.color};--cb:${c.bg};--cf:${c.fg}" onclick="tkSet('c','${k}')">${c.e} ${c.label.replace(' 업무','')}${cc(k)?` <b>${cc(k)}</b>`:''}</button>`).join('')}</div>
     <input class="tk-q" placeholder="🔍 업무 찾기" value="${esc(TKQ)}" oninput="tkSearch(this.value)"></div>
     ${TKV==='time'?`<div id="tkbody">${tkTimeline()}</div>`:TKV==='cal'?`<div id="tkbody">${tkCal()}</div>`:`<div class="card" id="tkbody">${tkBody()}</div>`}
@@ -2239,7 +2231,8 @@ function homeTasks(t){
     <div class="row" style="gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><h3 style="margin:0">📋 ${W} 업무 및 상담</h3><span class="tbsum">${sum}</span>
       <span class="htk-add"><button class="btn sm" onclick="homeAdd('task','${t}')">＋ 업무</button><button class="btn sm pink" onclick="homeAdd('counsel','${t}')">＋ 상담</button></span></div>
     ${cs.length?`<div class="tkg" style="--gc:#F2A7C8;--gb:#FFF0F6;--gf:#B0476A"><div class="tkgh"><span>💬 상담</span><small>${cs.length-csLeft}/${cs.length}</small></div>${cs.map(c=>{const st=cStatus(c);return `<div class="chk ${st==='완료'?'done':''}"><span class="box" style="border-color:#F2A7C8;${st==='완료'?'background:#F2A7C8':''}">${st==='완료'?'✓':''}</span><span class="tx" onclick="openCounsel('${c.id}')"><b style="font-weight:normal">${esc(sname(c.sid))}</b>${c.time?` <span class="slotb">${esc(c.time)}</span>`:''}${c.topic?`<br><span class="muted" style="font-size:12px">${esc(c.topic)}</span>`:''}</span>${st==='예정'?`<button class="btn sm soft" onclick="openCounsel('${c.id}','rec')">기록</button>`:''}</div>`}).join('')}</div>`:''}
-    ${groups.filter(g=>g.items.some(k=>!k.done)).map(g=>`<div class="tkg" style="--gc:${g.info.color};--gb:${g.info.bg};--gf:${g.info.fg}"><div class="tkgh"><span>${g.info.e} ${g.info.label}</span><small>${g.items.filter(k=>k.done).length}/${g.items.length}</small></div>${g.items.filter(k=>!k.done).map(k=>taskItem(k,false,true)).join('')}</div>`).join('')}
+    ${(()=>{const U=list.filter(k=>!k.done).sort((a,b)=>tkMin(a)-tkMin(b));if(!U.length)return '';const n=new Date(),nm=n.getHours()*60+n.getMinutes();const ni=t===today()?U.findIndex(k=>tkMin(k)!==9999&&tkMin(k)>=nm-30):-1;
+      return `<div class="tkg htl" style="--gc:#B9A3F0;--gb:#F7F3FD;--gf:#6E56B0"><div class="tkgh"><span>⏰ 시간순 할 일</span><small>${dn}/${list.length}</small></div>${U.map((k,i)=>`<div class="htl-r ${i===ni?'next':''} ${t===today()&&tkMin(k)!==9999&&tkMin(k)<nm-30?'pastt':''}">${i===ni?'<span class="htl-now">다음 할 일</span>':''}${taskItem(k,false)}</div>`).join('')}</div>`})()}
     ${dn?`<button class="tkdone-h" onclick="HT_DONE=!HT_DONE;render()">✓ 끝난 업무 ${dn}개 <span>${HT_DONE?'접기 ▴':'펼치기 ▾'}</span></button>${HT_DONE?`<div class="tkdone">${list.filter(k=>k.done).map(k=>taskItem(k,false)).join('')}</div>`:''}`:''}
     ${!groups.length&&!cs.length&&!moved.length?`<div class="empty" style="padding:10px 0">${W} 업무와 상담이 없어요 ☕</div>`:''}
     ${moved.length?`<div class="tkmoved">${moved.map(k=>`<div class="chk done post"><span class="box pbox">↪</span><span class="tx">${esc(k.title)}<span class="posttag">↪ ${kdate(k.date,false)}로 미룸</span></span><button class="x ppu" onclick="unpostponeTask('${k.id}')" title="미루기 취소">취소</button></div>`).join('')}</div>`:''}
