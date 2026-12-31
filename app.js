@@ -3449,3 +3449,16 @@ window.__syncReady=true;
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches('input,textarea'))off(n.parentNode||document);else off(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
   document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input,textarea')&&t.getAttribute('autocomplete')!=='off'&&t.type!=='password')t.setAttribute('autocomplete','off')},true);
 })();
+
+/* 달력: 마우스 휠로 달 넘기기 */
+(function(){let last=0,acc=0;
+  document.addEventListener('wheel',e=>{
+    if(tab!=='cal'||calMode==='list'||WIDGET)return;
+    if(document.getElementById('modal')?.classList.contains('show'))return;
+    const g=e.target&&e.target.closest&&e.target.closest('.mcal');if(!g)return;
+    if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    e.preventDefault();acc+=e.deltaY;const now=Date.now();
+    if(Math.abs(acc)<40||now-last<350)return;
+    moveMonth(acc>0?1:-1);last=now;acc=0;
+  },{passive:false});
+})();
